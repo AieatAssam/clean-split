@@ -1,0 +1,6 @@
+// Shows what the player's deliveries have changed.
+#pragma once
+#include "CoreMinimal.h"
+#include "Rules/Rules.h"
+class AOreGameMode; class UStaticMeshComponent;
+namespace World { void Start(AOreGameMode* G, UStaticMeshComponent* Ceres); void Tick(double Dt); void Far(FVector Cam); float Lit(); void Show(bool On); const ob::Impact& Seen(); FVector SailBerth(); void Refresh(); bool Showing(); FString Title(float& Alpha); /* a short look at a finished stage of the Works is on: no page over it */ }

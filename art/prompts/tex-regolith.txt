@@ -1,0 +1,3 @@
+Use your built-in image_gen tool to generate exactly ONE image, then stop. No code, no CLI fallback. Then copy the generated file to ./art/concepts/tex-regolith.png and reply with only that path.
+Asteroid regolith: dark charcoal broken stone and dust in natural irregular clusters, some bare dust patches, a few larger angular pebbles, faint differences in grey and brown between stones.
+Square 1:1 material scan for a game texture. Flat, shadowless, even light from all sides; colour information only. Straight down, no perspective, no vignette. No two stones or marks alike, irregular clustering, a wide range of sizes. No text or watermark.

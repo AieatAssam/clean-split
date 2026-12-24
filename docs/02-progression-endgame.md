@@ -1,0 +1,89 @@
+# Progression and endgame
+
+All hours and prices here are **design targets to tune by playtest**, not measurements. About the first 110 hours of unlocks, factories and regions are now playable and simulated: see [The yard, rarity and the loops](06-yard-and-loops.md). Where the two differ, that page is current.
+
+## The hull ladder
+
+Prices are set so that each hull costs a known number of typical sorties. Income is net of fuel, repairs and the lien.
+
+| Tier | Hull | Length | Ore hold | Price | Typical net per sortie | Sorties to next | Sortie length | Reached at | New thing you can do |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | Wren | 18 m | 12 t | inherited | 9,000 | 12 | 35 min | 0 h | Laser, gripper, thumper |
+| 2 | Heron (playable) | 30 m | 36 t | 60,000 and 4 frames | not measured alone | not measured | not measured | about 26 h | Two arms on one rock: both in the marks frees a slab three times the size |
+| 3 | Auk (playable) | 46 m | 84 t | 200,000 and goods | not measured alone | not measured | not measured | about 72 h (first one) | Clamps on, splits monoliths with hydraulic wedges |
+| 3 | Tern (playable) | 38 m | 36 t | 200,000 and goods | not measured alone | not measured | not measured | about 72 h (first one) | Long range, deep sounding, sells surveys as well as ore |
+| 3 | Pelican (playable) | 37 m | 72 t | 200,000 and goods | not measured alone | not measured | not measured | about 72 h (first one) | Bags vapour, makes its own propellant from ice |
+| 4 | Albatross | 140 m | 1,200 t | 3,000,000 | 500,000 | 48 | 75 min | 45.5 h | Swarms, a factory that flies, other hulls dock with it |
+| 5 | Roc | 600 m | 40,000 t | 24,000,000 | 3,000,000 | - | 90 min | 105.5 h | Swallows whole asteroids, moves small ones |
+
+The lien is 160,000 cr, taken as 20% of profit after fuel and repairs. Net income through tiers 1 and 2 is 648,000, so the lien collects 162,000 and clears just as you choose a specialist hull.
+
+These are **fastest-path mining hours**. They assume all profit is saved and leave out refits, failed sorties, docking and story, so real play will run longer.
+
+At 10 hours a week, the Roc arrives around week 11. The story ends around week 6.
+
+**Early hulls never retire.** The Wren fits where the Roc cannot, so hollow rocks, rescues and most Named Rocks still need small hands.
+
+## Four ladders that climb together
+
+1. **Hulls and tools** (credits): what you can do.
+2. **Knowledge** (doing): each rock class has 10 ranks. Ranks shrink the error band on your readings and reveal new planes. They cannot be bought.
+3. **People** (choices): six possible crew, each with a story, a workshop on the ship and a technique only they teach.
+4. **Places** (deliveries): habitats grow in stages you can see on approach: more lights, new docks, gardens, a school, music.
+
+One of the four should always be within one sortie of a step.
+
+## Three disciplines
+
+| Discipline | Early | Middle | Late (pick one) |
+|---|---|---|---|
+| Cut | Pulse beam, relief cuts | Paired beams, shear along crystal bands | **Surgeon**: one perfect core. **Quarryman**: whole faces at once |
+| Haul | Better net, trim saw | Mass driver throws ore home | **Freight**: bulk lines. **Courier**: small, rare, fast |
+| Endure | Storm cellar, patch kit | Self-made propellant, cold running | **Hermit**: months out. **Harbourmaster**: network of depots |
+
+Re-speccing costs a dock visit and a fee, never a restart.
+
+## Something new, on a schedule
+
+| Hours | New verb or place | New question |
+|---|---|---|
+| 0 to 7 | Read, crack, catch. The Shoals. First refinery, steel, glass | How greedy am I? |
+| 7 to 20 | Fabrication, defences, first charter, the Drift | Who backs me? |
+| 20 to 45 | Specialist hull, hollow rocks, crew. Psyche and Saturn's rings | What kind of miner am I? |
+| 45 to 60 | Platinum, relief cuts, the Shade, moving the Fridge. Jupiter Trojans | Who gets the water? |
+| 60 to 105 | Depots, supply lines, first Works | What do I build? |
+| 105 and on | Roc, Deep Field, generations | What do I leave? |
+
+## Endgame: five engines that keep running
+
+1. **The Works.** Five megaprojects, each about 25 hours of supply problems, not a donation bar. Each stage needs different ore, purity and timing, and each one permanently changes the map.
+   - *Ceres Mirror*: a mirror that brings daylight to the crater city.
+   - *Vesta Tether*: a tether that halves the cost of lifting ore.
+   - *Ring Barges*: automated ice barges from Saturn.
+   - *Trojan Yard*: a shipyard that builds hull variants you design.
+   - *Deep Antenna*: an antenna that opens the Deep Field.
+2. **The Deep Field.** Expeditions of 3 to 6 hours past Saturn, saved at any time. No resupply beyond what you make. Each run is generated, with 20 depth ranks that add conditions such as dead comms, brittle hulls or sunlight too faint for solar panels. Go as deep as you dare; everything found counts only when brought home.
+3. **Named Rocks.** Sixty hand-made asteroids, each built around one hard problem, with a record to beat and a history. Miners named them, so expect the Fridge and Kent's Mistake.
+4. **The Weekly Rock.** Everyone in the world gets the same asteroid. Boards for cleanest split, best margin and strangest solution, with replays to watch. Every past week stays playable for ever.
+5. **Generations.** Hand the Wren to an apprentice, as Gunnel did to you. Thirty years pass. What you built stands, the ore you stripped is gone, prices and factions have moved, and you choose one inheritance and up to three conditions. Each new generation runs 25 to 40 hours with a different story spine from a set of four.
+
+### Content budget
+
+| Source | Target hours | Kind |
+|---|---|---|
+| Campaign and hull ladder | 105 | Mostly authored |
+| Works, 5 at about 25 h | 125 | Systems with authored stages |
+| Named Rocks, 60 at about 40 min | 40 | Authored |
+| Three further generations at 25 to 40 h | 75 to 120 | Remixed |
+| **Finite total** | **345 to 390** | |
+| Deep Field and Weekly Rock | open | Generated |
+
+Some of these hours overlap: Works supply runs also earn towards the Roc. At 10 hours a week, even two-thirds of the finite total is about 23 weeks.
+
+## Why it should not go stale, and how we will know
+
+- **Rocks are puzzles made by simulation.** Class, spin, planes, voids, temperature and what is nearby combine.
+- **Scarcity moves.** Heavy mining thins a region and lowers its price, so the best place to be keeps changing.
+- **Automation takes the chores.** Once a technique is mastered, drones can do it at 80% yield. Your hands always beat the machine.
+- **Quiet is a feature.** Low-stress contracts exist at every tier for evenings when you only want to cut rock and listen.
+- **Test for it.** In playtests, log hours between firsts, repeat-sortie rate and the reason players stop. If more than 5 hours pass without a first before hour 60, the pacing has failed.

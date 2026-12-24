@@ -1,0 +1,3 @@
+Use your built-in image_gen tool to generate exactly ONE image, then stop. No code, no CLI fallback. Then copy the generated file to ./art/concepts/tex-nickel-iron.png and reply with only that path.
+Freshly broken iron-nickel meteorite metal, not polished and not etched: hackly torn grey metal, small facets, dark sulphide patches, a few embedded olive-green mineral grains of different sizes, slight brown oxidation at the edges.
+Square 1:1 material scan for a game texture. Flat, shadowless, even light from all sides; colour information only. Straight down, no perspective, no vignette. No two stones or marks alike, irregular clustering, a wide range of sizes. No text or watermark.

@@ -1,0 +1,5 @@
+Use your built-in image_gen tool to generate exactly ONE image, then stop. No code, no CLI fallback. Then copy the generated file to ./art/concepts/scan-rock.png and reply with only that path.
+A single potato-shaped dark carbonaceous asteroid about 90 metres long, centred, isolated on pure black empty space with generous margins all round, extremely detailed boulders, craters, ridges and a deep fissure running diagonally across, hard sidelight from the left. Clean subject for an interface overlay. No ship.
+Look: photorealistic AAA game cinematic frame, landscape 16:9, highest quality, large-format film still, physically based materials, fine dust and debris detail, deep true blacks, restrained natural colour, hard-science engineering like the ISS and lunar landers.
+Lighting: exactly one hard distant sun, crisp shadows, faint bounce light.
+Avoid: weapons, guns, turrets, missiles, combat, explosions of fire, text, lettering, logos, watermark, HUD, multiple suns, coloured nebula, crowded movie-style asteroid field, sleek fighter styling.

@@ -1,0 +1,24 @@
+# built or cached by Unreal
+/Build/
+/Game/Binaries/
+/Game/DerivedDataCache/
+/Game/Intermediate/
+/Game/Saved/
+/Game/Content/Developers/
+
+# written again by the scripts in art/blender and tools
+/assets/game/
+/assets/models/
+/assets/src/
+/assets/*.wav
+/art/rejected/
+/film/*.mp4
+
+# not ours to share: Epic's mannequin, and the 1903 flyer whose pilot is shaped from it
+/Game/Content/Mannequin/
+/Game/Content/Film/SM_Flyer.uasset
+
+.claude/
+.DS_Store
+__pycache__/
+*.blend1

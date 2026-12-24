@@ -1,0 +1,5 @@
+Use your built-in image_gen tool to generate exactly ONE image, then stop. No code, no CLI fallback. Then copy the generated file to ./art/concepts/ceres-habitat.png and reply with only that path.
+Approach to a great human habitat on the dwarf planet Ceres: a cratered charcoal-grey airless landscape with bright white salt deposits, and set inside a crater a city of terraced domes and docking masts glowing warm amber and green from gardens inside, tiny ships arriving with running lights, a tall mooring spire, thousands of small lit windows. Cold dead rock against warm crowded life. Black sky.
+Look: photorealistic AAA game cinematic frame, landscape 16:9, highest quality, large-format film still, physically based materials, fine dust and debris detail, deep true blacks, restrained natural colour, hard-science engineering like the ISS and lunar landers.
+Lighting: exactly one hard distant sun, crisp shadows, faint bounce light.
+Avoid: weapons, guns, turrets, missiles, combat, explosions of fire, text, lettering, logos, watermark, HUD, multiple suns, coloured nebula, crowded movie-style asteroid field, sleek fighter styling.

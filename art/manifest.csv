@@ -1,0 +1,685 @@
+path,source,tool,licence,status
+Film/SM_Berth.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_Buoy.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_Cradle.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_Dunes.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_Flake.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_Flyer.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_Globe.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_Hauler.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_Lander.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_Link.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_Mast.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_Moon.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_Outyard.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_Prints.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_Prop.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_Prospector.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_Rail.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_Rail6.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_Relay.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_Sail.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_Sputnik.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_Stores.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_Tear0.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_Tear1.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_Tear2.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_Tear3.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_Tear4.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_Tear5.uasset,art/blender/film.py,Blender,own work,draft
+Fonts/Barlow-Medium.ttf,github.com/jpt/barlow,Barlow typeface,SIL Open Font License 1.1,draft
+Fonts/Barlow-OFL.txt,github.com/jpt/barlow,Barlow typeface,SIL Open Font License 1.1,draft
+Fonts/Barlow-Regular.ttf,github.com/jpt/barlow,Barlow typeface,SIL Open Font License 1.1,draft
+Mannequin/Character/Mesh/SK_Mannequin.uasset,Unreal Engine 5.9 template content,"Epic Games; body under the 1903 pilot's clothes, never packaged",Unreal Engine EULA,draft
+Mannequin/Character/Mesh/SK_Mannequin_PhysicsAsset.uasset,Unreal Engine 5.9 template content,"Epic Games; body under the 1903 pilot's clothes, never packaged",Unreal Engine EULA,draft
+Mannequin/Character/Mesh/SK_Mannequin_Skeleton.uasset,Unreal Engine 5.9 template content,"Epic Games; body under the 1903 pilot's clothes, never packaged",Unreal Engine EULA,draft
+Maps/Look.umap,tools/build_look.py,Unreal,own work,draft
+Maps/Play.umap,tools/build_look.py,Unreal,own work,draft
+Materials/M_aluminium.uasset,tools/build_look.py,Unreal,own work,draft
+Materials/M_black_anodised.uasset,tools/build_look.py,Unreal,own work,draft
+Materials/M_cable_sleeve.uasset,tools/build_look.py,Unreal,own work,draft
+Materials/M_lamp.uasset,tools/build_look.py,Unreal,own work,draft
+Materials/M_lens.uasset,tools/build_look.py,Unreal,own work,draft
+Materials/M_nozzle_niobium.uasset,tools/build_look.py,Unreal,own work,draft
+Materials/M_radiator.uasset,tools/build_look.py,Unreal,own work,draft
+Materials/M_rock_big.uasset,tools/build_look.py,Unreal,own work,draft
+Materials/M_rock_small.uasset,tools/build_look.py,Unreal,own work,draft
+Materials/M_steel.uasset,tools/build_look.py,Unreal,own work,draft
+Materials/M_stone_inner.uasset,tools/build_look.py,Unreal,own work,draft
+Materials/M_stone_outer.uasset,tools/build_look.py,Unreal,own work,draft
+Materials/M_window.uasset,tools/build_look.py,Unreal,own work,draft
+Materials/M_wren_body.uasset,tools/build_look.py,Unreal,own work,draft
+Materials/M_wren_cabin.uasset,tools/build_look.py,Unreal,own work,draft
+Materials/M_wren_tank0.uasset,tools/build_look.py,Unreal,own work,draft
+Materials/M_wren_tank1.uasset,tools/build_look.py,Unreal,own work,draft
+Meshes/SM_Auk_beam.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Auk_body.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Auk_cabin.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Auk_clamp_0_base.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Auk_clamp_0_fore.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Auk_clamp_0_head.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Auk_clamp_0_upper.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Auk_clamp_1_base.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Auk_clamp_1_fore.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Auk_clamp_1_head.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Auk_clamp_1_upper.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Auk_clamp_2_base.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Auk_clamp_2_fore.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Auk_clamp_2_head.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Auk_clamp_2_upper.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Auk_clamp_3_base.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Auk_clamp_3_fore.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Auk_clamp_3_head.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Auk_clamp_3_upper.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Auk_tanks.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Auk_wedge_0.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Auk_wedge_1.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Auk_wedge_2.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Auk_wedge_3.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Auk_wedge_4.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Heron_arm_cutter_base.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Heron_arm_cutter_fore.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Heron_arm_cutter_head.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Heron_arm_cutter_upper.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Heron_arm_grip_base.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Heron_arm_grip_fore.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Heron_arm_grip_head.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Heron_arm_grip_upper.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Heron_body.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Heron_cabin.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Pebble_00.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Pebble_01.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Pebble_02.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Pebble_03.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Pebble_04.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Pebble_05.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Pebble_06.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Pebble_07.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Pebble_08.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Pebble_09.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Pebble_10.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Pebble_11.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Pebble_12.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Pebble_13.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Pebble_14.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Pebble_15.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Pebble_16.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Pebble_17.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Pebble_18.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Pebble_19.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Pebble_20.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Pebble_21.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Pebble_22.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Pebble_23.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Pebble_24.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Pebble_25.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Pebble_26.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Pebble_27.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Pelican_arm_cutter_base.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Pelican_arm_cutter_fore.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Pelican_arm_cutter_head.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Pelican_arm_cutter_upper.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Pelican_arm_grip_base.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Pelican_arm_grip_fore.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Pelican_arm_grip_head.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Pelican_arm_grip_upper.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Pelican_bag_folded.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Pelican_bag_open.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Pelican_body.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Pelican_cabin.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Pelican_hoop_l1.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Pelican_hoop_l2.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Pelican_hoop_l3.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Pelican_hoop_u1.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Pelican_hoop_u2.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Pelican_hoop_u3.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Stone_00.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Stone_01.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Stone_02.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Stone_03.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Stone_04.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Stone_05.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Stone_06.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Stone_07.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Stone_08.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Stone_09.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Stone_11.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Stone_13.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Stone_15.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Stone_16.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Stone_17.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Stone_18.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Stone_19.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Stone_20.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Stone_21.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Stone_22.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Stone_23.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Stone_24.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Stone_25.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Stone_26.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Stone_27.uasset,art/blender/stones.py,Blender,own work,draft
+Meshes/SM_Tern_arm_cutter_base.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Tern_arm_cutter_fore.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Tern_arm_cutter_head.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Tern_arm_cutter_upper.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Tern_arm_grip_base.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Tern_arm_grip_fore.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Tern_arm_grip_head.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Tern_arm_grip_upper.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Tern_body.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Tern_cabin.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Tern_ear.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Wren_arm_cutter_base.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Wren_arm_cutter_fore.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Wren_arm_cutter_head.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Wren_arm_cutter_upper.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Wren_arm_grip_base.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Wren_arm_grip_fore.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Wren_arm_grip_head.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Wren_arm_grip_upper.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Wren_body.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/SM_Wren_cabin.uasset,art/blender/wren_game.py,Blender,own work,draft
+Meshes/boulder_a.uasset,art/blender/boulders.py,Blender,own work,draft
+Meshes/boulder_b.uasset,art/blender/boulders.py,Blender,own work,draft
+Meshes/rock_big.uasset,art/blender/bake.py,Blender,own work,draft
+Meshes/rock_hollow.uasset,art/blender/bake.py,Blender,own work,draft
+Meshes/rock_hollow_spots.uasset,art/blender/bake.py,Blender,own work,draft
+Meshes/rock_ice.uasset,art/blender/bake.py,Blender,own work,draft
+Meshes/rock_ice_spots.uasset,art/blender/bake.py,Blender,own work,draft
+Meshes/rock_metal.uasset,art/blender/bake.py,Blender,own work,draft
+Meshes/rock_metal_spots.uasset,art/blender/bake.py,Blender,own work,draft
+Meshes/rock_monolith.uasset,art/blender/bake.py,Blender,own work,draft
+Meshes/rock_monolith_spots.uasset,art/blender/bake.py,Blender,own work,draft
+Meshes/rock_rubble_a.uasset,art/blender/bake.py,Blender,own work,draft
+Meshes/rock_rubble_a_spots.uasset,art/blender/bake.py,Blender,own work,draft
+Meshes/rock_rubble_b.uasset,art/blender/bake.py,Blender,own work,draft
+Meshes/rock_rubble_b_spots.uasset,art/blender/bake.py,Blender,own work,draft
+Meshes/rock_small.uasset,art/blender/bake.py,Blender,own work,draft
+Meshes/rock_spinner.uasset,art/blender/bake.py,Blender,own work,draft
+Meshes/rock_spinner_spots.uasset,art/blender/bake.py,Blender,own work,draft
+Play/MI_fresh_hollow.uasset,tools/build_play.py,Unreal,own work,draft
+Play/MI_fresh_ice.uasset,tools/build_play.py,Unreal,own work,draft
+Play/MI_fresh_metal.uasset,tools/build_play.py,Unreal,own work,draft
+Play/MI_fresh_monolith.uasset,tools/build_play.py,Unreal,own work,draft
+Play/MI_fresh_rubble_a.uasset,tools/build_play.py,Unreal,own work,draft
+Play/MI_fresh_rubble_b.uasset,tools/build_play.py,Unreal,own work,draft
+Play/MI_fresh_spinner.uasset,tools/build_play.py,Unreal,own work,draft
+Play/MI_loose_hollow.uasset,tools/build_play.py,Unreal,own work,draft
+Play/MI_loose_ice.uasset,tools/build_play.py,Unreal,own work,draft
+Play/MI_loose_metal.uasset,tools/build_play.py,Unreal,own work,draft
+Play/MI_loose_monolith.uasset,tools/build_play.py,Unreal,own work,draft
+Play/MI_loose_rubble_a.uasset,tools/build_play.py,Unreal,own work,draft
+Play/MI_loose_rubble_b.uasset,tools/build_play.py,Unreal,own work,draft
+Play/MI_loose_spinner.uasset,tools/build_play.py,Unreal,own work,draft
+Play/MI_skin_hollow.uasset,tools/build_play.py,Unreal,own work,draft
+Play/MI_skin_ice.uasset,tools/build_play.py,Unreal,own work,draft
+Play/MI_skin_metal.uasset,tools/build_play.py,Unreal,own work,draft
+Play/MI_skin_monolith.uasset,tools/build_play.py,Unreal,own work,draft
+Play/MI_skin_rubble_a.uasset,tools/build_play.py,Unreal,own work,draft
+Play/MI_skin_rubble_b.uasset,tools/build_play.py,Unreal,own work,draft
+Play/MI_skin_spinner.uasset,tools/build_play.py,Unreal,own work,draft
+Play/MPC_Env.uasset,tools/build_play.py,Unreal,own work,draft
+Play/M_air.uasset,tools/build_play.py,Unreal,own work,draft
+Play/M_beam.uasset,tools/build_play.py,Unreal,own work,draft
+Play/M_dust.uasset,tools/build_play.py,Unreal,own work,draft
+Play/M_earth.uasset,tools/build_play.py,Unreal,own work,draft
+Play/M_flame.uasset,tools/build_play.py,Unreal,own work,draft
+Play/M_fresh_play.uasset,tools/build_play.py,Unreal,own work,draft
+Play/M_ghost.uasset,tools/build_play.py,Unreal,own work,draft
+Play/M_glare.uasset,tools/build_play.py,Unreal,own work,draft
+Play/M_glow.uasset,tools/build_play.py,Unreal,own work,draft
+Play/M_halo.uasset,tools/build_play.py,Unreal,own work,draft
+Play/M_loose.uasset,tools/build_play.py,Unreal,own work,draft
+Play/M_planet.uasset,tools/build_play.py,Unreal,own work,draft
+Play/M_point.uasset,tools/build_play.py,Unreal,own work,draft
+Play/M_rock_big_play.uasset,tools/build_play.py,Unreal,own work,draft
+Play/M_rock_small_play.uasset,tools/build_play.py,Unreal,own work,draft
+Play/M_skin.uasset,tools/build_play.py,Unreal,own work,draft
+Play/M_stars.uasset,tools/build_play.py,Unreal,own work,draft
+Play/M_sun.uasset,tools/build_play.py,Unreal,own work,draft
+Play/SM_Ball.uasset,tools/build_play.py,Unreal,own work,draft
+Play/W_aluminium.uasset,tools/build_play.py,Unreal,own work,draft
+Play/W_auk_body.uasset,tools/build_play.py,Unreal,own work,draft
+Play/W_auk_cabin.uasset,tools/build_play.py,Unreal,own work,draft
+Play/W_auk_tank0.uasset,tools/build_play.py,Unreal,own work,draft
+Play/W_auk_tank1.uasset,tools/build_play.py,Unreal,own work,draft
+Play/W_black_anodised.uasset,tools/build_play.py,Unreal,own work,draft
+Play/W_body.uasset,tools/build_play.py,Unreal,own work,draft
+Play/W_cabin.uasset,tools/build_play.py,Unreal,own work,draft
+Play/W_heron_body.uasset,tools/build_play.py,Unreal,own work,draft
+Play/W_heron_cabin.uasset,tools/build_play.py,Unreal,own work,draft
+Play/W_heron_tank0.uasset,tools/build_play.py,Unreal,own work,draft
+Play/W_heron_tank1.uasset,tools/build_play.py,Unreal,own work,draft
+Play/W_lens.uasset,tools/build_play.py,Unreal,own work,draft
+Play/W_nozzle_niobium.uasset,tools/build_play.py,Unreal,own work,draft
+Play/W_pelican_body.uasset,tools/build_play.py,Unreal,own work,draft
+Play/W_pelican_cabin.uasset,tools/build_play.py,Unreal,own work,draft
+Play/W_pelican_tank0.uasset,tools/build_play.py,Unreal,own work,draft
+Play/W_pelican_tank1.uasset,tools/build_play.py,Unreal,own work,draft
+Play/W_radiator.uasset,tools/build_play.py,Unreal,own work,draft
+Play/W_steel.uasset,tools/build_play.py,Unreal,own work,draft
+Play/W_tank0.uasset,tools/build_play.py,Unreal,own work,draft
+Play/W_tank1.uasset,tools/build_play.py,Unreal,own work,draft
+Play/W_tern_body.uasset,tools/build_play.py,Unreal,own work,draft
+Play/W_tern_cabin.uasset,tools/build_play.py,Unreal,own work,draft
+Play/W_tern_tank0.uasset,tools/build_play.py,Unreal,own work,draft
+Play/W_tern_tank1.uasset,tools/build_play.py,Unreal,own work,draft
+Play/W_window.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_amber.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_bare.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_blackfoil.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_block.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_cloth.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_dark.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_deck.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_film.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_foil.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_glass.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_grey.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_hair.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_hot.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_kit.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_lamp.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_mirror.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_moon.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_orange.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ore.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_print.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_radiator.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_red.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_room.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_sand.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_shirt.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_skin.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_solar.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_steel.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_suit.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_white.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_wood.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_yellow.uasset,tools/build_play.py,Unreal,own work,draft
+Sound/S_Beam.uasset,tools/sounds.py,"Synthesised, numpy",own work,draft
+Sound/S_Burst.uasset,tools/sounds.py,"Synthesised, numpy",own work,draft
+Sound/S_Clank.uasset,tools/sounds.py,"Synthesised, numpy",own work,draft
+Sound/S_Echo.uasset,tools/sounds.py,"Synthesised, numpy",own work,draft
+Sound/S_G01.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G02.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G03.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G04.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G05.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G06.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G07.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G08.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G09.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G10.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G11.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G12.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G13.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G14.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G15.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G16.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G17.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G18.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G19.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G20.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G21.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G22.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G23.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G24.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G25.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G26.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G27.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_Good.uasset,tools/sounds.py,"Synthesised, numpy",own work,draft
+Sound/S_Hab.uasset,tools/sounds.py,"Synthesised, numpy",own work,draft
+Sound/S_Knock.uasset,tools/sounds.py,"Synthesised, numpy",own work,draft
+Sound/S_L00.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_L01.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_L02.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_L03.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_L04.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_L05.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_L06.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_L08.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_L09.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_L10.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_L11.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_Ping.uasset,tools/sounds.py,"Synthesised, numpy",own work,draft
+Sound/S_Place.uasset,tools/sounds.py,"Synthesised, numpy",own work,draft
+Sound/S_R1.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R10.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R11.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R12.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R13.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R14.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R15.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R16.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R17.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R18.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R19.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R2.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R20.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R21.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R22.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R23.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R24.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R25.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R26.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R27.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R28.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R29.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R3.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R30.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R31.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R32.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R33.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R34.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R4.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R5.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R6.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R7.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R8.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R9.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_Score.uasset,tools/make_score.py,"Synthesised, numpy",own work,draft
+Sound/S_Split.uasset,tools/sounds.py,"Synthesised, numpy",own work,draft
+Sound/S_Thrust.uasset,tools/sounds.py,"Synthesised, numpy",own work,draft
+Sound/S_Tick.uasset,tools/sounds.py,"Synthesised, numpy",own work,draft
+Sound/S_Vo00.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_Vo01.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_Vo02.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_Vo03.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_Vo04.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_Vo05.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_Vo06.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_Vo07.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_Vo08.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_Vo09.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_Vo11.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_Vo12.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_Vo14.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_Vo15.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_Vo16.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_Vo17.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_Vo18.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_Warn.uasset,tools/sounds.py,"Synthesised, numpy",own work,draft
+Sound/S_Works.uasset,tools/sounds.py,"Synthesised, numpy",own work,draft
+Textures/auk_body_color.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/auk_body_metal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/auk_body_rough.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/auk_cabin_color.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/auk_cabin_metal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/auk_cabin_rough.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/auk_tank0_color.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/auk_tank0_metal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/auk_tank0_normal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/auk_tank0_rough.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/auk_tank1_color.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/auk_tank1_metal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/auk_tank1_normal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/auk_tank1_rough.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/basalt_color.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
+Textures/basalt_normal.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
+Textures/basalt_rough.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
+Textures/breccia_mask.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
+Textures/breccia_normal.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
+Textures/city_lights.uasset,tools/make_film_maps.py,"Generated, numpy",own work,draft
+Textures/crag_mask.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
+Textures/crag_normal.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
+Textures/dust_mask.uasset,tools/make_film_maps.py,"Generated, numpy",own work,draft
+Textures/dust_normal.uasset,tools/make_film_maps.py,"Generated, numpy",own work,draft
+Textures/earth_clouds.uasset,"owner's own project aetherdrift, Art/make_cinematic_textures.py","Generated, numpy",own work,draft
+Textures/earth_land.uasset,tools/make_earth_maps.py,NASA Blue Marble; fine cloud from our own map,"Free to use, credit NASA Earth Observatory",draft
+Textures/earth_lights.uasset,"owner's own project aetherdrift, Art/make_cinematic_textures.py","Generated, numpy",own work,draft
+Textures/earth_sky.uasset,tools/make_earth_maps.py,NASA Blue Marble; fine cloud from our own map,"Free to use, credit NASA Earth Observatory",draft
+Textures/earth_surface.uasset,"owner's own project aetherdrift, Art/make_cinematic_textures.py","Generated, numpy",own work,draft
+Textures/foil_color.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
+Textures/foil_normal.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
+Textures/foil_rough.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
+Textures/galaxy.uasset,art/blender/sky.py,"Generated, numpy",own work,draft
+Textures/grain_mask.uasset,tools/make_film_maps.py,"Generated, numpy",own work,draft
+Textures/grain_normal.uasset,tools/make_film_maps.py,"Generated, numpy",own work,draft
+Textures/heron_body_color.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/heron_body_metal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/heron_body_rough.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/heron_cabin_color.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/heron_cabin_metal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/heron_cabin_rough.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/heron_tank0_color.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/heron_tank0_metal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/heron_tank0_normal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/heron_tank0_rough.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/heron_tank1_color.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/heron_tank1_metal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/heron_tank1_normal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/heron_tank1_rough.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/iron_color.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
+Textures/iron_metal.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
+Textures/iron_normal.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
+Textures/iron_rough.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
+Textures/paint_color.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
+Textures/paint_normal.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
+Textures/paint_rough.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
+Textures/pelican_body_color.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/pelican_body_metal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/pelican_body_rough.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/pelican_cabin_color.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/pelican_cabin_metal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/pelican_cabin_rough.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/pelican_tank0_color.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/pelican_tank0_metal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/pelican_tank0_normal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/pelican_tank0_rough.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/pelican_tank1_color.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/pelican_tank1_metal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/pelican_tank1_normal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/pelican_tank1_rough.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/planet_color.uasset,art/blender/sky.py,"Generated, numpy",own work,draft
+Textures/planet_lights.uasset,art/blender/sky.py,"Generated, numpy",own work,draft
+Textures/planet_normal.uasset,art/blender/sky.py,"Generated, numpy",own work,draft
+Textures/regolith_color.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
+Textures/regolith_normal.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
+Textures/regolith_rough.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
+Textures/rock_big_color.uasset,art/blender/bake.py,Codex image + Blender,own work,draft
+Textures/rock_big_metal.uasset,art/blender/bake.py,Codex image + Blender,own work,draft
+Textures/rock_big_normal.uasset,art/blender/bake.py,Codex image + Blender,own work,draft
+Textures/rock_big_rough.uasset,art/blender/bake.py,Codex image + Blender,own work,draft
+Textures/rock_hollow_mask.uasset,art/blender/bake.py,Codex image + Blender,own work,draft
+Textures/rock_hollow_normal.uasset,art/blender/bake.py,Codex image + Blender,own work,draft
+Textures/rock_ice_mask.uasset,art/blender/bake.py,Codex image + Blender,own work,draft
+Textures/rock_ice_normal.uasset,art/blender/bake.py,Codex image + Blender,own work,draft
+Textures/rock_metal_mask.uasset,art/blender/bake.py,Codex image + Blender,own work,draft
+Textures/rock_metal_normal.uasset,art/blender/bake.py,Codex image + Blender,own work,draft
+Textures/rock_monolith_mask.uasset,art/blender/bake.py,Codex image + Blender,own work,draft
+Textures/rock_monolith_normal.uasset,art/blender/bake.py,Codex image + Blender,own work,draft
+Textures/rock_rubble_a_mask.uasset,art/blender/bake.py,Codex image + Blender,own work,draft
+Textures/rock_rubble_a_normal.uasset,art/blender/bake.py,Codex image + Blender,own work,draft
+Textures/rock_rubble_b_mask.uasset,art/blender/bake.py,Codex image + Blender,own work,draft
+Textures/rock_rubble_b_normal.uasset,art/blender/bake.py,Codex image + Blender,own work,draft
+Textures/rock_small_color.uasset,art/blender/bake.py,Codex image + Blender,own work,draft
+Textures/rock_small_metal.uasset,art/blender/bake.py,Codex image + Blender,own work,draft
+Textures/rock_small_normal.uasset,art/blender/bake.py,Codex image + Blender,own work,draft
+Textures/rock_small_rough.uasset,art/blender/bake.py,Codex image + Blender,own work,draft
+Textures/rock_spinner_mask.uasset,art/blender/bake.py,Codex image + Blender,own work,draft
+Textures/rock_spinner_normal.uasset,art/blender/bake.py,Codex image + Blender,own work,draft
+Textures/rubble_mask.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
+Textures/rubble_normal.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
+Textures/sail_mask.uasset,tools/make_film_maps.py,"Generated, numpy",own work,draft
+Textures/sail_normal.uasset,tools/make_film_maps.py,"Generated, numpy",own work,draft
+Textures/sand_mask.uasset,tools/make_film_maps.py,"Generated, numpy",own work,draft
+Textures/sand_normal.uasset,tools/make_film_maps.py,"Generated, numpy",own work,draft
+Textures/stars.uasset,art/blender/sky.py,"Generated, numpy",own work,draft
+Textures/tern_body_color.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/tern_body_metal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/tern_body_rough.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/tern_cabin_color.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/tern_cabin_metal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/tern_cabin_rough.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/tern_tank0_color.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/tern_tank0_metal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/tern_tank0_normal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/tern_tank0_rough.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/tern_tank1_color.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/tern_tank1_metal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/tern_tank1_normal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/tern_tank1_rough.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/wren_body_color.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/wren_body_metal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/wren_body_rough.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/wren_cabin_color.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/wren_cabin_metal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/wren_cabin_rough.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/wren_tank0_color.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/wren_tank0_metal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/wren_tank0_normal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/wren_tank0_rough.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/wren_tank1_color.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/wren_tank1_metal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/wren_tank1_normal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Textures/wren_tank1_rough.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
+Ui/T_Item_0.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_1.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_10.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_11.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_12.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_13.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_14.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_15.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_16.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_17.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_18.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_19.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_2.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_20.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_21.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_22.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_23.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_24.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_25.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_26.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_27.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_28.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_29.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_3.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_30.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_31.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_32.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_33.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_34.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_35.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_4.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_5.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_6.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_7.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_8.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_Item_9.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_M_Assembly.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_M_AutoCutter.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_M_Conveyor.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_M_Decoy.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_M_Drone.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_M_Electrolyser.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_M_Fabricator.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_M_Fence.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_M_GlassFurnace.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_M_Hangar.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_M_Hopper.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_M_MassDriver.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_M_Net.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_M_PolymerReactor.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_M_Radiator.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_M_Reactor.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_M_Retort.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_M_Separator.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_M_Silo.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_M_SinterPress.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_M_Smelter.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_M_Solar.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_M_Vault.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_M_Wall.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Ui/T_M_Watch.uasset,tools/build_ui.py,Rendered in Blender from the game's own models,own work,draft
+Yard/SM_ArmBase.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_ArmBoom.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_ArmFore.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_ArmGrab.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_ArmTurret.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Assembly.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_AutoCutter.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Barge.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Cart.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Catwalk.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Console.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Conveyor.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_ConveyorArm.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_CrewArm.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_CrewBar.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_CrewBoot.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_CrewChest.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_CrewFore.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_CrewHand.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_CrewHead.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_CrewHips.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_CrewShin.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_CrewThigh.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Deck.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Decoy.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Drone.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Electrolyser.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Fabricator.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Fence.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_GlassFurnace.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_GoodsCase.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_GoodsDrum.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_GoodsIngot.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_GoodsRack.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Hab.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Hangar.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_HomeMast.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Hopper.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_MassDriver.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Net.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_OreLumpA.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_OreLumpB.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Pad.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_PolymerReactor.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Radiator.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Reactor.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Retort.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Rig.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Seal.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Separator.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Silo.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_SinterPress.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Smelter.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Solar.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Suit.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Valve.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Vault.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Wall.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Watch.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Wheel.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_WkBarge.uasset,art/blender/works.py,Blender,own work,draft
+Yard/SM_WkBerth.uasset,art/blender/works.py,Blender,own work,draft
+Yard/SM_WkBlock.uasset,art/blender/works.py,Blender,own work,draft
+Yard/SM_WkBlock3.uasset,art/blender/works.py,Blender,own work,draft
+Yard/SM_WkCabin.uasset,art/blender/works.py,Blender,own work,draft
+Yard/SM_WkClimber.uasset,art/blender/works.py,Blender,own work,draft
+Yard/SM_WkCollar.uasset,art/blender/works.py,Blender,own work,draft
+Yard/SM_WkCounter.uasset,art/blender/works.py,Blender,own work,draft
+Yard/SM_WkCrate.uasset,art/blender/works.py,Blender,own work,draft
+Yard/SM_WkCube.uasset,art/blender/works.py,Blender,own work,draft
+Yard/SM_WkDish.uasset,art/blender/works.py,Blender,own work,draft
+Yard/SM_WkGantry.uasset,art/blender/works.py,Blender,own work,draft
+Yard/SM_WkGround.uasset,art/blender/works.py,Blender,own work,draft
+Yard/SM_WkHorn.uasset,art/blender/works.py,Blender,own work,draft
+Yard/SM_WkHut.uasset,art/blender/works.py,Blender,own work,draft
+Yard/SM_WkKeel.uasset,art/blender/works.py,Blender,own work,draft
+Yard/SM_WkLoadArm.uasset,art/blender/works.py,Blender,own work,draft
+Yard/SM_WkMast.uasset,art/blender/works.py,Blender,own work,draft
+Yard/SM_WkPetalA.uasset,art/blender/works.py,Blender,own work,draft
+Yard/SM_WkPetalB.uasset,art/blender/works.py,Blender,own work,draft
+Yard/SM_WkPilot.uasset,art/blender/works.py,Blender,own work,draft
+Yard/SM_WkPlates.uasset,art/blender/works.py,Blender,own work,draft
+Yard/SM_WkRing.uasset,art/blender/works.py,Blender,own work,draft
+Yard/SM_WkSlip.uasset,art/blender/works.py,Blender,own work,draft
+Yard/SM_WkStack.uasset,art/blender/works.py,Blender,own work,draft
+Yard/SM_WkTools.uasset,art/blender/works.py,Blender,own work,draft
+Yard/SM_WorkLamp.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Wreck.uasset,art/blender/yard.py,Blender,own work,draft

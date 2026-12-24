@@ -1,0 +1,58 @@
+// The Auk: how she gets on to a rock, holds on with four clamp legs, and drives five wedges with one hammer.
+#include "Ore.h"
+#include "Components/StaticMeshComponent.h"
+#include "Input.h"
+#include "Story.h"
+using namespace ob;
+// Pivots in metres as she was modelled, nose to -X. In the game that is the body part's own space with Y the other way round.
+struct FClaw { const TCHAR* Name; int Up; double X, Y, Z; };  // Up: row of the part it hangs from, -1 the body
+static const FClaw Claws[] = {{TEXT("tanks"), -1, 10.9, 0, .9}, {TEXT("beam"), -1, -19.75, 0, -1.75}, {TEXT("wedge_0"), 1, -20.87, -4.8, -1.75}, {TEXT("wedge_1"), 1, -20.87, -2.4, -1.75}, {TEXT("wedge_2"), 1, -20.87, 0, -1.75}, {TEXT("wedge_3"), 1, -20.87, 2.4, -1.75}, {TEXT("wedge_4"), 1, -20.87, 4.8, -1.75},
+	{TEXT("clamp_0_base"), -1, -14.25, -5.92, .5}, {TEXT("clamp_0_upper"), 7, -14.25, -5.92, .5}, {TEXT("clamp_0_fore"), 8, -15.5811, -9.0893, 2.4375}, {TEXT("clamp_0_head"), 9, -16.0652, -10.2418, -5.35}, {TEXT("clamp_1_base"), -1, -14.25, 5.92, .5}, {TEXT("clamp_1_upper"), 11, -14.25, 5.92, .5}, {TEXT("clamp_1_fore"), 12, -15.5811, 9.0893, 2.4375}, {TEXT("clamp_1_head"), 13, -16.0652, 10.2418, -5.35},
+	{TEXT("clamp_2_base"), -1, -7.10, -5.92, .5}, {TEXT("clamp_2_upper"), 15, -7.10, -5.92, .5}, {TEXT("clamp_2_fore"), 16, -5.77, -9.09, 2.44}, {TEXT("clamp_2_head"), 17, -5.28, -10.24, -5.35}, {TEXT("clamp_3_base"), -1, -7.10, 5.92, .5}, {TEXT("clamp_3_upper"), 19, -7.10, 5.92, .5}, {TEXT("clamp_3_fore"), 20, -5.77, 9.09, 2.44}, {TEXT("clamp_3_head"), 21, -5.28, 10.24, -5.35}};
+static FVector In(const FClaw& c) { return FVector(c.X, -c.Y, c.Z) * 100; }
+static constexpr double Tip0 = -525, Sole = 115, WedgeX = 2087;  // the wedge points when drawn up, the ankle above the sole, and the row's place ahead of her middle, in centimetres
+void AOrePawn::MakeClaws() {
+	for (const auto& c : Claws) { auto* m = CreateDefaultSubobject<UStaticMeshComponent>(FName(*FString::Printf(TEXT("auk_%s"), c.Name))); m->SetupAttachment(c.Up < 0 ? Part[TEXT("body")].Get() : Claw[c.Up].Get()); m->SetRelativeLocation(In(c) - (c.Up < 0 ? FVector::ZeroVector : In(Claws[c.Up]))); m->SetCollisionEnabled(ECollisionEnabled::NoCollision); m->bCastInsetShadow = true; m->SetVisibility(false); Claw.Add(m); }
+	MakeSack(); Ear = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("tern_ear")); Ear->SetupAttachment(Part[TEXT("body")].Get()); Ear->SetRelativeLocation(FVector(-535, 0, 615)); Ear->SetCollisionEnabled(ECollisionEnabled::NoCollision); Ear->bCastInsetShadow = true; Ear->SetVisibility(false);
+}
+void AOrePawn::WearClaws(bool on) { for (int i = 0; i < Claw.Num(); i++) { if (on && !Claw[i]->GetStaticMesh()) Claw[i]->SetStaticMesh(G()->Mesh(*FString::Printf(TEXT("/Game/Meshes/SM_Auk_%s"), Claws[i].Name))); Claw[i]->SetVisibility(on); } if (!on) GripWay = 0; Grip = 0; }
+bool AOrePawn::Feel(const FTransform& P, double x, double y, double& z, FVector* n) const {  // how high the rock stands under a point of the ship, in the ship's own space
+	UPrimitiveComponent* m = G()->Rocks[GripRock].Mesh; FHitResult h; const FVector a = P.TransformPositionNoScale(FVector(x, y, 1500)), b = P.TransformPositionNoScale(FVector(x, y, -3500)); if (!m->LineTraceComponent(h, a, b, FCollisionQueryParams(NAME_None, false))) return false; z = P.InverseTransformPositionNoScale(h.ImpactPoint).Z; if (n) *n = P.InverseTransformVectorNoScale(h.ImpactNormal); return true;
+}
+void AOrePawn::GetOn() {  // work out where she will stand: the wedge row over the cut, the chest behind it, low enough to bite and high enough to clear
+	auto* g = G(); if (GripWay || HotRock < 0) return; GripRock = HotRock; const FTransform T(g->Rocks[GripRock].Mesh->GetComponentQuat(), g->Rocks[GripRock].Mesh->GetComponentLocation()); const FVector C = T.GetLocation(), P = g->Rocks[GripRock].Mesh->GetComponentTransform().TransformPosition(HotLocal);
+	const FVector out = (P - C).GetSafeNormal(); FVector f = GetActorUpVector(); f = (f - out * (f | out)).GetSafeNormal(); if (f.IsNearlyZero()) f = GetActorRightVector(); const double R = FVector::Dist(P, C); const FQuat lean = FQuat::FindBetweenNormals(out, (out * R - f * FMath::Min(560., R * .56)).GetSafeNormal()); const FVector n2 = lean.RotateVector(out);  // straight up from a place a little behind the cut
+	f = (f - n2 * (f | n2)).GetSafeNormal(); const FQuat Q = FRotationMatrix::MakeFromXZ(f, n2).ToQuat(); FTransform W(Q, P - Q.RotateVector(FVector(WedgeX, 0, Tip0))); double lift = -1e9, z;
+	for (double x = 300; x <= 1900; x += 320) for (double y = -330; y <= 330; y += 330) if (Feel(W, x, y, z)) lift = FMath::Max(lift, z + 330);  // under the chest
+	for (double x = -650; x <= 200; x += 280) for (double y = -260; y <= 260; y += 260) if (Feel(W, x, y, z)) lift = FMath::Max(lift, z + 570);  // under the cages
+	for (int i = 0; i < NWedges; i++) if (Feel(W, WedgeX, -480 + 240 * i, z)) lift = FMath::Max(lift, z - Tip0 + 20);
+	if (lift < -1e8) { g->Say(TEXT("Nothing here to stand on")); bCrack = false; return; } W.AddToTranslation(Q.GetUpVector() * lift);
+	for (int i = 0; i < NWedges; i++) { Reach_[i] = Feel(W, WedgeX, -480 + 240 * i, z) ? FMath::Clamp(Tip0 - z, 0., 290.) : 290; }
+	for (int i = 0; i < 4; i++) {  // each foot goes to the nearest place the leg can reach, swinging fore or aft if it must
+		const FVector H = In(Claws[7 + i * 4]), K = In(Claws[9 + i * 4]), F = In(Claws[10 + i * 4]); const FVector u = FVector(K.X - H.X, K.Y - H.Y, 0).GetSafeNormal(); const double s0 = (F - H) | u; Foot[i] = F + FVector(0, 0, 60); FootN[i] = FVector::UpVector; Held[i] = false;
+		for (int k = 0; k < 7 * 15 && !Held[i]; k++) { const int k1 = k % 15, k2 = k / 15; const FVector v = u.RotateAngleAxis((k2 % 2 ? -1 : 1) * ((k2 + 1) / 2) * 16., FVector::UpVector); const double s = s0 + (k1 % 2 ? -1 : 1) * ((k1 + 1) / 2) * 55; if (s < 90 || s > 900) continue; const FVector at = H + v * s; FVector m; if (!Feel(W, -at.X, -at.Y, z, &m)) continue; const FVector A(at.X, at.Y, z + Sole); const double d = FVector::Dist(A, H); if (d < 520 || d > 1240 || m.Z < .15) continue; Foot[i] = A; FootN[i] = FVector(-m.X, -m.Y, m.Z); Held[i] = true; } }
+	GripRel = W.GetRelativeTransform(T); GripFrom = GetActorTransform().GetRelativeTransform(T); GripWay = 1; Grip = 0; Vel = FVector::ZeroVector; g->Say(TEXT("Getting a grip")); g->Sound(TEXT("Clank"), .5f, .6f);
+}
+void AOrePawn::GetOff() { if (GripWay != 1 && GripWay != 2) return; GripWay = 3; G()->Sound(TEXT("Clank"), .7f, .55f); }
+void AOrePawn::Hold(float Dt) {  // she is on the rock, or on her way: the rock carries her, turning or not
+	auto* g = G(); if (!g->Rocks.IsValidIndex(GripRock)) { GripWay = 0; return; } const FTransform T(g->Rocks[GripRock].Mesh->GetComponentQuat(), g->Rocks[GripRock].Mesh->GetComponentLocation()); const double was = Grip; Grip = FMath::Clamp(Grip + Dt / (GripWay == 3 ? -3.0 : 4.8), 0., 1.); if (GripWay == 2) Grip = 1;
+	const FTransform A = GripFrom * T, B = GripRel * T; const double e = FMath::SmoothStep(0., 1., Grip), turn = FMath::SmoothStep(.05, .8, Grip); const FVector mid = B.GetLocation() + B.GetUnitAxis(EAxis::Z) * 1500, p = FMath::Lerp(FMath::Lerp(A.GetLocation(), mid, e), FMath::Lerp(mid, B.GetLocation(), e), e);
+	SetActorLocationAndRotation(p, FQuat::Slerp(A.GetRotation(), B.GetRotation(), turn)); Look = GetActorRotation(); Vel = FVector::ZeroVector; Near = GripRock;
+	if (GripWay == 1 && Grip >= 1) { GripWay = 2; Shake = FMath::Max(Shake, .5); g->Sound(TEXT("Clank"), 1, .5f); int n = 0; for (int i = 0; i < 4; i++) { n += Held[i]; if (Held[i]) { const FVector at = Claw[10 + i * 4]->GetComponentLocation(); for (int k = 0; k < 5; k++) g->Pebble(at, GetActorUpVector() * Rnd(80, 260) + FMath::VRand() * 180, Rnd(.02, .07), 6); } } g->Say(n >= 4 ? TEXT("Four feet down") : n == 3 ? TEXT("Three feet down. She will hold") : TEXT("Not much to stand on, but she holds")); }
+	if (GripWay == 3 && Grip <= 0) { GripWay = 0; if (Then != -9) { const int to = Then; Then = -9; Transit(to, to < 0); } } if (GripWay == 2 && !bCrack && !Waiting && !g->Freeing(GripRock) && g->Clock - EaseAt > .9 && g->Clock - LetTime > .9) GetOff();
+	if (GripWay == 2 && !Cutting && Wish.Size() > .5) { bCrack = false; GetOff(); } (void)was;
+}
+void AOrePawn::Drive(float Dt) {  // the hammer works one wedge at a time
+	auto* g = G(); auto& S = g->S; Heating = false; if (GripWay != 2 || !bCrack) return; if (S.toolHeat < .6) Choke = false; if (Choke || !Heat(S, Crack, Dt, 1)) { if (!Choke) { g->Say(TEXT("Hammer too hot. It starts again when it has cooled")); g->Sound(TEXT("Warn"), .5f); } Choke = Cutting = true; Cool(S, Dt * 1.5, false); return; }
+	Heating = Cutting = true; const int at = Crack.wedged ? Crack.at : 2; const FVector tip = Claw[2 + at]->GetComponentTransform().TransformPosition(FVector(0, 0, Tip0 + 175)); Aim = tip; Blow += Dt * 3.4; if (Blow >= 1) { Blow -= 1; const double u = Crack.wedged ? Uneven(Crack) / WedgeBurst : 0; g->Sound(TEXT("Knock"), .55f, float(.62 + .5 * Crack.strain)); if (u > .55 && g->Clock - KnockAt > .9) { KnockAt = g->Clock; g->Sound(TEXT("Hab"), .5f, .7f); g->Sound(TEXT("Echo"), float(.3 + .5 * u), .5f); }
+		Shake = FMath::Max(Shake, .10 + .16 * u); if (Player) Input::Rumble(Cast<APlayerController>(GetController()), float(.18 + .5 * u), .08f); for (int i = 0; i < 4; i++) g->Pebble(tip, GetActorUpVector() * Rnd(120, 520) + FMath::VRand() * 260, Rnd(.02, .08), 6); for (int i = 0; i < 5; i++) g->Pebble(tip, GetActorUpVector() * Rnd(120, 620) + FMath::VRand() * 200, Rnd(.004, .014), 3); }
+	if (Crack.strain >= .985) { Release(); return; } if (Crack.wedged) { double lo, hi; Window(Crack, lo, hi); g->Widen(GripRock, Crack.strain >= lo && Crack.strain <= hi && Uneven(Crack) <= LevelSet); }
+}
+void AOrePawn::Legs(float Dt) {
+	if (Worn != 2) return; const double w = FMath::SmoothStep(.55, 1., Grip), down = FMath::SmoothStep(.88, 1., Grip); double least = 90; for (double r : Reach_) least = FMath::Min(least, r);
+	Claw[1]->SetRelativeLocation(In(Claws[1]) - FVector(0, 0, least * down)); for (int i = 0; i < NWedges; i++) { const double s = bCrack && GripWay == 2 ? (Crack.wedged ? Crack.wedge[i] : Crack.strain) : 0; Sunk[i] = FMath::FInterpTo(Sunk[i], s * 85, Dt, s > .01 ? 14 : 3); const bool hit = Heating && (Crack.wedged ? Crack.at == i : true); const double kick = hit ? 5 * FMath::Square(FMath::Max(0., 1 - Blow * 2.5)) : 0; Claw[2 + i]->SetRelativeLocation(In(Claws[2 + i]) - In(Claws[1]) - FVector(0, 0, FMath::Min(240., (Reach_[i] - least) * down + Sunk[i] + kick))); }
+	for (int i = 0; i < 4; i++) {
+		const FVector H = In(Claws[7 + i * 4]), K = In(Claws[9 + i * 4]), F = In(Claws[10 + i * 4]), A = FMath::Lerp(F + FVector(0, 0, 40 * (1 - down) * FMath::Min(1., Grip * 4)), Foot[i], w), d = A - H; const FVector u = FVector(d.X, d.Y, 0).GetSafeNormal(); const double L1 = FVector::Dist(H, K), L0 = FVector::Dist(K, F), D = d.Size(), ext = FMath::Clamp(D - FVector::Dist(H, F), 0., 110.), L2 = L0 + ext;
+		const double c = FMath::Clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1., 1.), base = FMath::Atan2(d.Z, d | u), an = base + FMath::Acos(c); const FVector K2 = H + (u * FMath::Cos(an) + FVector(0, 0, FMath::Sin(an))) * L1; const FQuat q1 = FQuat::FindBetweenNormals((K - H).GetSafeNormal(), (K2 - H).GetSafeNormal()), q2 = FQuat::FindBetweenNormals((F - K).GetSafeNormal(), (A - K2).GetSafeNormal());
+		Claw[8 + i * 4]->SetRelativeRotation(q1); Claw[9 + i * 4]->SetRelativeRotation(q1.Inverse() * q2); Claw[10 + i * 4]->SetRelativeLocation((F - K) * (L2 / L0)); Claw[10 + i * 4]->SetRelativeRotation(FQuat::Identity);  /* the press rod is part of the foot, so the foot stays square to the shin */ }
+}

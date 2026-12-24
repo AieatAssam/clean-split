@@ -1,0 +1,255 @@
+"""Model the Wren, 18 m tug, nose towards -X. Every part has a job, noted where it is made.
+blender -b --factory-startup -P art/blender/wren.py -- [samples] [out] [view]"""
+import bpy, bmesh, numpy as np, sys, pathlib, math, time
+from mathutils import Vector as V, Matrix, Euler
+ROOT = pathlib.Path(__file__).resolve().parents[2]; sys.path.insert(0, str(ROOT/"art/blender")); sys.dont_write_bytecode = True
+import nz
+A = sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else []
+SP, OUT, VIEW = int(A[0]) if A else 32, A[1] if len(A) > 1 else "wren.png", A[2] if len(A) > 2 else "hero"
+T = time.time(); say = lambda *m: print("LOG", round(time.time()-T, 1), *m, flush=True)
+bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; rng = np.random.default_rng(5)
+# ---------------------------------------------------------------- materials
+def img(n, s, cs):
+    i = bpy.data.images.load(str(ROOT/f"assets/tex/{n}_{s}.png"), check_existing=True); i.colorspace_settings.name = cs; return i
+def mat(name, col, rough, metal=0, tex=None, scale=.6, wear=0, bump=0, dirt=.0, spec=.5):
+    m = bpy.data.materials.new(name); t = m.node_tree; b = next(n for n in t.nodes if n.type == "BSDF_PRINCIPLED"); N = t.nodes.new; L = t.links.new
+    def mix(f, a, c, mode="MIX"):
+        x = N("ShaderNodeMix"); x.data_type = "RGBA"; x.blend_type = mode; i = [q for q in x.inputs if q.enabled]
+        for q, v in zip(i, (f, a, c)):
+            if isinstance(v, bpy.types.NodeSocket): L(v, q)
+            else: q.default_value = v
+        return next(q for q in x.outputs if q.enabled)
+    def rng_(s, lo, hi, a=0, c=1):
+        r = N("ShaderNodeMapRange"); L(s, r.inputs[0]); [setattr(r.inputs[k+1], "default_value", v) for k, v in enumerate((lo, hi, a, c))]; return r.outputs[0]
+    geo = N("ShaderNodeNewGeometry")
+    def noise(s, d=6):
+        x = N("ShaderNodeTexNoise"); x.inputs["Scale"].default_value = s; x.inputs["Detail"].default_value = d; L(geo.outputs["Position"], x.inputs["Vector"]); return x.outputs[0]
+    c = (*col, 1); r = rough
+    def tx(k, cs):
+        q = N("ShaderNodeTexImage"); q.projection = "BOX"; q.projection_blend = .25; q.image = img(tex, k, cs); mp = N("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (scale,)*3
+        L(geo.outputs["Position"], mp.inputs[0]); L(mp.outputs[0], q.inputs[0]); return q.outputs[0]
+    if tex: c = mix(1., tx("color", "sRGB"), c, "MULTIPLY"); r = tx("rough", "Non-Color")
+    # panel to panel tone shift, as real panels are painted and replaced at different times
+    oi = N("ShaderNodeObjectInfo"); c = mix(rng_(oi.outputs["Random"], 0, 1, 0, .30), c, (.50, .47, .41, 1), "MULTIPLY") if wear else c
+    if dirt:
+        d = rng_(noise(1.1, 9), .44, .70, 0, dirt); c = mix(d, c, (.17, .155, .14, 1))
+        sp = N("ShaderNodeSeparateXYZ"); L(geo.outputs["Position"], sp.inputs[0]); nz_ = N("ShaderNodeSeparateXYZ"); L(geo.outputs["Normal"], nz_.inputs[0])
+        def mul(a, k): x = N("ShaderNodeMath"); x.operation = "MULTIPLY"; L(a, x.inputs[0]); L(k, x.inputs[1]) if isinstance(k, bpy.types.NodeSocket) else setattr(x.inputs[1], "default_value", k); return x.outputs[0]
+        # asteroid dust sticks where the ship faces its work: nose, belly and arms
+        c = mix(mul(mul(rng_(sp.outputs[0], -3.5, -9.5), rng_(sp.outputs[2], .9, -1.6, .12, 1)), rng_(noise(2.3, 12), .38, .66, .1, .85)), c, (.115, .108, .10, 1))
+        # chips down to grey primer, clustered not uniform
+        ch = mul(rng_(noise(14, 12), .655, .672), rng_(noise(.9, 3), .50, .60)); c = mix(ch, c, (.24, .24, .235, 1))
+        # scuffs from gloves, tethers and gravel
+        st = N("ShaderNodeTexNoise"); st.inputs["Scale"].default_value = 3; st.inputs["Detail"].default_value = 8; mp2 = N("ShaderNodeMapping"); mp2.inputs["Scale"].default_value = (1.2, 14, 14); mp2.inputs["Rotation"].default_value = (.4, .3, .5); L(geo.outputs["Position"], mp2.inputs[0]); L(mp2.outputs[0], st.inputs["Vector"])
+        c = mix(mul(rng_(st.outputs[0], .64, .72, 0, .5), rng_(noise(.7, 3), .45, .62)), c, (.30, .285, .265, 1))
+    if wear:
+        bv = N("ShaderNodeBevel"); bv.samples = 4; bv.inputs[0].default_value = .022; dt = N("ShaderNodeVectorMath"); dt.operation = "DOT_PRODUCT"; L(bv.outputs[0], dt.inputs[0]); L(geo.outputs["Normal"], dt.inputs[1])
+        e = rng_(dt.outputs["Value"], .995, .90); k = N("ShaderNodeMath"); k.operation = "MULTIPLY"; L(e, k.inputs[0]); L(rng_(noise(5, 10), .53, .60), k.inputs[1]); w = N("ShaderNodeMath"); w.operation = "MULTIPLY"; L(k.outputs[0], w.inputs[0]); w.inputs[1].default_value = wear
+        c = mix(w.outputs[0], c, (.33, .32, .31, 1)); L(w.outputs[0], b.inputs["Metallic"])
+    else: b.inputs["Metallic"].default_value = metal
+    if isinstance(c, bpy.types.NodeSocket): L(c, b.inputs["Base Color"])
+    else: b.inputs["Base Color"].default_value = c
+    if isinstance(r, bpy.types.NodeSocket): L(r, b.inputs["Roughness"])
+    else: L(rng_(noise(3, 8), .3, .7, max(.02, rough-.08), rough+.08), b.inputs["Roughness"])
+    b.inputs["Specular IOR Level"].default_value = spec
+    if bump: q = N("ShaderNodeBump"); q.inputs["Distance"].default_value = bump; L(tx("height", "Non-Color"), q.inputs["Height"]); L(q.outputs[0], b.inputs["Normal"])
+    return m
+WHITE = mat("paint_white", (.74, .725, .69), .5, tex="paint", wear=.9, dirt=.45, bump=.0006); ORANGE = mat("paint_orange", (.43, .115, .035), .55, tex="paint", wear=.9, dirt=.5, bump=.0006)
+GREY = mat("paint_grey", (.20, .205, .21), .55, tex="paint", wear=.8, dirt=.4); ALU = mat("aluminium", (.50, .50, .50), .55, .55); STEEL = mat("steel", (.30, .29, .28), .45, .7); DARK = mat("black_anodised", (.025, .025, .027), .45, 0)
+NOZ = mat("nozzle_niobium", (.20, .185, .175), .36, 1); FOIL = mat("mli_foil", (1, .98, .95), .3, 1, tex="foil", scale=.75, bump=.012); RAD = mat("radiator", (.045, .046, .05), .6, 0); YEL = mat("eva_yellow", (.72, .42, .03), .5, tex="paint", wear=.6); CABLE = mat("cable_sleeve", (.07, .066, .06), .7)
+GLASS = bpy.data.materials.new("window"); gt = GLASS.node_tree; go = next(n for n in gt.nodes if n.type == "OUTPUT_MATERIAL"); gx = gt.nodes.new("ShaderNodeMixShader"); gx.inputs[0].default_value = .10
+ga = gt.nodes.new("ShaderNodeBsdfTransparent"); ga.inputs[0].default_value = (.62, .60, .55, 1); gb = gt.nodes.new("ShaderNodeBsdfGlossy"); gb.inputs["Roughness"].default_value = .03; gt.links.new(ga.outputs[0], gx.inputs[1]); gt.links.new(gb.outputs[0], gx.inputs[2]); gt.links.new(gx.outputs[0], go.inputs[0])
+LENS = mat("lens", (.01, .012, .02), .03, 0, spec=1)
+LINER = mat("cabin_liner", (.42, .41, .38), .75); LAMP = bpy.data.materials.new("lamp"); lb = next(n for n in LAMP.node_tree.nodes if n.type == "BSDF_PRINCIPLED"); lb.inputs["Emission Color"].default_value = (1, .95, .88, 1); lb.inputs["Emission Strength"].default_value = 9
+# ---------------------------------------------------------------- builders
+def add(name, bm, m, bevel=.012, smooth=False, seg=2):
+    me = bpy.data.meshes.new(name); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); sc.collection.objects.link(o)
+    for x in (m if isinstance(m, (list, tuple)) else [m]): me.materials.append(x)
+    if bevel: b = o.modifiers.new("bev", "BEVEL"); b.width = bevel; b.segments = seg; b.limit_method = "ANGLE"; b.angle_limit = math.radians(32); b.harden_normals = True
+    me.shade_smooth() if smooth or bevel else None
+    return o
+def frame(a, b, up=V((0, 0, 1))):
+    z = (b-a).normalized(); x = up.cross(z); x = x.normalized() if x.length > 1e-3 else V((1, 0, 0)); return Matrix((x, z.cross(x), z)).transposed().to_4x4()
+def box(name, c, s, m, bevel=.015, rot=None):
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1); bmesh.ops.scale(bm, vec=s, verts=bm.verts); o = add(name, bm, m, bevel); o.location = c
+    if rot: o.rotation_euler = rot
+    return o
+def rod(name, a, b, r, m, r2=None, seg=20, bevel=0, up=V((0, 0, 1))):
+    a, b = V(a), V(b); bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r if r2 is None else r2, depth=(b-a).length); o = add(name, bm, m, bevel or min(.012, r*.2)); o.matrix_world = Matrix.Translation((a+b)/2)@frame(a, b, up); return o
+def beam(name, a, b, w, h, m, bevel=.012, up=V((0, 0, 1))):
+    a, b = V(a), V(b); bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1); bmesh.ops.scale(bm, vec=(w, h, (b-a).length), verts=bm.verts); o = add(name, bm, m, bevel); o.matrix_world = Matrix.Translation((a+b)/2)@frame(a, b, up); return o
+def lathe(name, prof, m, seg=96, axis=V((1, 0, 0)), at=V(), smooth=True):
+    """prof: list of (x along axis, radius)."""
+    bm = bmesh.new(); R = [[bm.verts.new((x, r*math.cos(t), r*math.sin(t))) for t in np.linspace(0, 2*math.pi, seg, endpoint=False)] for x, r in prof]
+    for p, q in zip(R, R[1:]):
+        for i in range(seg): bm.faces.new((p[i], p[(i+1) % seg], q[(i+1) % seg], q[i]))
+    o = add(name, bm, m, 0, smooth); o.data.set_sharp_from_angle(angle=math.radians(38)); o.matrix_world = Matrix.Translation(at)@V((1, 0, 0)).rotation_difference(axis).to_matrix().to_4x4(); return o
+def hose(name, pts, r, m):
+    c = bpy.data.curves.new(name, "CURVE"); c.dimensions = "3D"; c.bevel_depth = r; c.bevel_resolution = 3; s = c.splines.new("NURBS"); s.points.add(len(pts)-1); s.use_endpoint_u = True; s.order_u = 4
+    for p, q in zip(s.points, pts): p.co = (*q, 1)
+    c.materials.append(m); o = bpy.data.objects.new(name, c); sc.collection.objects.link(o); return o
+def mark(g, pivot=(0, 0, 0)):
+    """Tag everything built since the last mark, so the game export knows which parts move together."""
+    for o in sc.objects:
+        if "grp" not in o: o["grp"] = g; o["pivot"] = tuple(pivot)
+bolt_me = None
+def bolts(pts, n, r=.011):
+    """Flush fasteners along panel edges."""
+    global bolt_me
+    if bolt_me is None: bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=8, radius1=1, radius2=.8, depth=.5); bolt_me = bpy.data.meshes.new("bolt"); bm.to_mesh(bolt_me); bm.free(); bolt_me.materials.append(ALU)
+    for p in pts: o = bpy.data.objects.new("bolt", bolt_me); sc.collection.objects.link(o); o.matrix_world = Matrix.Translation(p)@V((0, 0, 1)).rotation_difference(n).to_matrix().to_4x4()@Matrix.Scale(r, 4)
+def panel(name, q, m, inset=.012, th=.02, pitch=.24, screws=True):
+    """One removable hull panel: thin slab with a real gap to its neighbours."""
+    q = [V(p) for p in q]; c = sum(q, V())/len(q); n = (q[1]-q[0]).cross(q[-1]-q[0]).normalized()
+    if n.dot(c-V((-6.4, 0, 0))) < 0: q = q[::-1]; n = -n
+    q = [p+(c-p).normalized()*inset for p in q]; bm = bmesh.new(); f = bm.faces.new([bm.verts.new(p+n*th) for p in q]); g = bmesh.ops.extrude_face_region(bm, geom=[f]); bmesh.ops.translate(bm, vec=-n*th, verts=[x for x in g["geom"] if isinstance(x, bmesh.types.BMVert)])
+    add(name, bm, m, .006); 
+    if screws:
+        for a, b in zip(q, q[1:]+q[:1]):
+            L = (b-a).length; k = int(L/pitch); i = [p+(c-p).normalized()*.045 for p in (a, b)]
+            if k > 1: bolts([i[0].lerp(i[1], (j+.5)/k)+n*(th+.001) for j in range(k)], n)
+    return c, n
+def lerpq(q, u0, u1, v0, v1):
+    f = lambda u, v: q[0].lerp(q[1], u).lerp(q[3].lerp(q[2], u), v); return [f(u0, v0), f(u1, v0), f(u1, v1), f(u0, v1)]
+# ---------------------------------------------------------------- crew cabin: pressure shell under removable panels
+def ring(x, w, lo, hi, c, ct): return [V((x, y, z)) for y, z in ((-w, lo+c), (-w, hi-ct), (-w+ct*.9, hi), (w-ct*.9, hi), (w, hi-ct), (w, lo+c), (w-c, lo), (-w+c, lo))]
+S = [ring(-9.0, 1.05, -.95, -.05, .38, .30), ring(-7.55, 1.72, -1.55, 1.45, .62, .78), ring(-5.7, 1.80, -1.6, 1.62, .66, .74), ring(-4.0, 1.06, -1.06, 1.06, .34, .34)]
+bm = bmesh.new(); R = [[bm.verts.new((p.x, p.y*.965, p.z*.965)) for p in s] for s in S]
+for a, b in zip(R, R[1:]):
+    for i in range(8):
+        if (a is R[0] and i in (1, 2, 3)) or (a is R[1] and i in (1, 3)): continue  # openings behind the windows
+        bm.faces.new((a[i], a[(i+1) % 8], b[(i+1) % 8], b[i]))
+bm.faces.new(R[0]); bm.faces.new(R[-1]); add("pressure_shell", bm, LINER, 0)
+# what you can see through the glass: seat, console, stowage, one work lamp
+box("seat_back", (-6.15, 0, -.15), (.16, .55, 1.0), CABLE, .05, (0, .12, 0)); box("seat_pan", (-6.45, 0, -.62), (.62, .55, .14), CABLE, .05); box("headrest", (-6.05, 0, .52), (.12, .30, .22), CABLE, .05)
+box("console", (-7.6, 0, -.62), (.35, 1.7, .5), GREY, .04, (0, -.5, 0)); [box("display", (-7.41, y, -.36), (.03, .44, .28), DARK, .01, (0, -.5, 0)) for y in (-.5, 0, .5)]; box("cabin_floor", (-6.3, 0, -1.2), (2.8, 2.2, .05), GREY, 0)
+for y in (-1.25, 1.25): box("locker", (-5.6, y, -.2), (1.1, .5, 1.5), WHITE, .03); [box("locker_strap", (-5.6, y-math.copysign(.26, y), z), (1.0, .015, .05), YEL, .004) for z in (-.5, .1)]
+box("cabin_lamp", (-6.1, 0, 1.45), (.45, .10, .03), LAMP, .005)
+def window(q, k):
+    """Three-part window: painted frame, bolted retainer, coated pane."""
+    q = [V(p) for p in q]; c = sum(q, V())/4; n = (q[1]-q[0]).cross(q[3]-q[0]).normalized(); In = lambda d: [p+(c-p).normalized()*d for p in q]
+    for nm, a, b, h0, m in (("frame", .012, .17, .05, WHITE), ("retainer", .17, .235, .035, GREY)):
+        bm = bmesh.new(); vs = [[bm.verts.new(p+n*h) for p in In(d)] for d, h in ((a, 0), (a, h0), (b, h0), (b, -.03))]
+        for x, y in zip(vs, vs[1:]):
+            for i in range(4): bm.faces.new((x[i], x[(i+1) % 4], y[(i+1) % 4], y[i]))
+        add(f"win_{nm}_{k}", bm, m, .007)
+    e = In(.2); [bolts([e[i].lerp(e[(i+1) % 4], (j+.5)/9)+n*.036 for j in range(9)], n, .013) for i in range(4)]
+    bm = bmesh.new(); bm.faces.new([bm.verts.new(p+n*.004) for p in In(.22)]); add(f"win_pane_{k}", bm, GLASS, 0)
+k = 0
+for s, (a, b) in enumerate(zip(S, S[1:])):
+    for i in range(8):
+        q = [b[i], b[(i+1) % 8], a[(i+1) % 8], a[i]]; q = [V(p) for p in q]; c = sum(q, V())/4; n = (q[1]-q[0]).cross(q[3]-q[0])
+        if n.dot(c-V((c.x+.3, 0, 0))) < 0: q = [q[1], q[0], q[3], q[2]]
+        if s == 0 and i in (1, 2, 3): window(q, k); k += 1; continue
+        if s == 1 and i in (1, 3): window(lerpq(q, 0, 1, .42, 1), k); k += 1; q = lerpq(q, 0, 1, 0, .42); z_ = V((0, -math.copysign(.10, sum(p.y for p in q)), 0)); bm = bmesh.new(); bm.faces.new([bm.verts.new(p+z_) for p in lerpq(q, 0, 1, 0, 1.25)]); add("cabin_liner", bm, LINER, 0)
+        nu, nv = max(1, round((q[1]-q[0]).length/1.3)), max(1, round((q[3]-q[0]).length/1.0))
+        for u in range(nu):
+            for v in range(nv):
+                m = ORANGE if (s == 0 and i in (0, 4)) or (s == 1 and i in (0, 4) and v == nv-1) or (s == 2 and i in (0, 2, 4) and v == nv-1) else GREY if (s, i, u, v) in ((1, 0, 0, 0), (2, 6, 0, 0)) else WHITE; panel(f"hull_{s}{i}{u}{v}", lerpq(q, u/nu, (u+1)/nu, v/nv, (v+1)/nv), m)
+panel("nose", [S[0][j] for j in (0, 1, 4, 5)][::-1], WHITE)
+def rail(a, b, n):
+    """EVA handrail: how a crew member moves along the hull."""
+    a, b, n = V(a), V(b), V(n).normalized(); rod("rail", a+n*.09, b+n*.09, .016, YEL); [rod("rail_post", p, p+n*.09, .018, ALU) for p in (a.lerp(b, .06), a.lerp(b, .94))]
+rail((-5.5, -1.80, -.2), (-4.4, -1.36, -.15), (.35, -1, 0)); rail((-6.9, -.35, 1.60), (-5.2, -.35, 1.55), (0, 0, 1)); rail((-6.9, .35, 1.60), (-5.2, .35, 1.55), (0, 0, 1)); rail((-7.3, -1.78, -.75), (-6.0, -1.83, -.75), (0, -1, 0))
+hatch = V((-6.05, 0, 1.63)); lathe("hatch", [(0, 0), (.09, .30), (.11, .40), (.10, .47), (.03, .50), (0, .56), (-.03, .56)], WHITE, axis=V((0, 0, 1)), at=hatch); bolts([hatch+V((.52*math.cos(t), .52*math.sin(t), .02)) for t in np.linspace(0, 6.28, 20, endpoint=False)], V((0, 0, 1)), .016)
+for y in (-.55, .55): # work lamps
+    p = V((-8.55, y, -1.12)); box("lamp_body", p, (.30, .24, .20), GREY, .02, (0, -.35, 0)); box("lamp_face", p+V((-.15, 0, -.05)), (.02, .18, .13), LAMP, .004, (0, -.35, 0))
+mark("cabin")
+# ---------------------------------------------------------------- truss spine: carries thrust from engine to cabin
+H = .86; X = np.linspace(-4.0, 4.4, 7); cor = [(-H, -H), (-H, H), (H, H), (H, -H)]
+lathe("fwd_ring", [(-.06, .9), (-.06, 1.22), (.06, 1.22), (.06, .9)], ALU, 64, at=V((-3.93, 0, 0)))
+for y, z in cor: rod("longeron", (X[0], y, z), (X[-1], y, z), .062, WHITE)
+for j, x in enumerate(X):
+    for a, b in zip(cor, cor[1:]+cor[:1]):
+        rod("batten", (x, *a), (x, *b), .042, WHITE)
+        if j < 6: p, q = (a, b) if j % 2 else (b, a); rod("diagonal", (x, *p), (X[j+1], *q), .034, WHITE)
+    for y, z in cor: box("node", (x, y, z), (.19, .17, .17), ALU, .02); bolts([V((x+d, y*1.0+math.copysign(.086, y), z+e)) for d in (-.06, .06) for e in (-.05, .05)], V((0, math.copysign(1, y), 0)), .014)
+for k, (x, y, z, s) in enumerate(((-3.2, -.35, -.42, (.9, .55, .5)), (-3.2, .4, -.4, (.8, .5, .55)), (-1.9, -.42, -.45, (.7, .45, .42)), (-1.75, .3, .35, (.95, .6, .4)), (.2, -.4, -.5, (.7, .45, .35)), (-3.1, -.2, .42, (.7, .8, .35)))): # avionics and batteries
+    box("avionics", (x, y, z), s, WHITE if k % 3 else GREY, .02); [box("cooling_fin", (x-s[0]*.35+j*s[0]*.1, y, z+s[2]/2+.02), (.012, s[1]*.8, .05), ALU, .002) for j in range(8)]; bolts([V((x+sx*s[0]*.44, y+math.copysign(s[1]/2+.002, y), z+sz*s[2]*.4)) for sx in (-1, 1) for sz in (-1, 1)], V((0, math.copysign(1, y), 0)), .016)
+for y in (-.42, .42): lathe("helium_bottle", [(-.62, 0), (-.6, .1), (-.5, .21), (-.36, .26), (.36, .26), (.5, .21), (.6, .1), (.62, 0)], CABLE, at=V((-.55, y, .38))) # pressurises the tanks
+for k in range(7): # propellant lines and harness, clipped to the longerons
+    y, z = -.62+.2*k, -.70+(.05 if k % 2 else 0); r = .035 if k < 3 else .018; hose("line", [(-4, y, z), (-2.5, y, z), (-1, y+.04*(k % 3), z+.03), (1, y, z), (2.6, y, z), (4.5, y*.8, z*.7)], r, ALU if k < 3 else CABLE)
+# ---------------------------------------------------------------- propellant tanks: crumpled insulation under straps
+def tank(c, r, seed):
+    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=8, radius=1); d = np.array([v.co for v in bm.verts], np.float32); p = d*r
+    w = p+nz.fbm(p, 2, 3, .5, seed)[:, None]*.12; d1, d2, i = nz.cells(w, 3.2, seed); h = (np.abs(nz.fbm(w, 2.6, 4, .55, seed+3)))*-.030+(i-.5)*.016*np.clip((d2-d1)*3, 0, 1)-.012*np.exp(-((d2-d1)/.05)**2)
+    for ax in range(3): h = h*(1-np.exp(-(d[:, ax]/.03)**2)*.8)
+    p = p+d*h[:, None]
+    for v, q in zip(bm.verts, p): v.co = q
+    o = add("tank_mli", bm, FOIL, 0, True); o.location = c
+    for ax in ((1, 0, 0), (0, 0, 1)): lathe("tank_strap", [(-.045, r-.02), (-.045, r+.016), (.045, r+.016), (.045, r-.02)], ALU, 128, V(ax), c)
+    s = math.copysign(1, c.y)
+    for dx in (-1, 1):
+        for z in (-H, H): rod("tank_strut", (c.x+dx*1.4, s*H, z), (c.x+dx*.45, c.y-s*r*.62, c.z+z*.72), .040, WHITE)
+    hose("feed", [(c.x+.2, c.y, c.z-r), (c.x+.3, c.y, c.z-r-.18), (c.x+.6, c.y*.8, -1.25), (c.x+1.2, s*.7, -.9), (c.x+2, s*.4, -.6)], .045, ALU); lathe("sump", [(-.12, .0), (-.12, .16), (.08, .2)], ALU, 32, V((0, 0, 1)), c+V((.2, 0, -r)))
+tank(V((2.0, -2.02, .05)), 1.22, 3); tank(V((2.0, 2.02, .05)), 1.22, 8)
+# ---------------------------------------------------------------- radiators: shed heat from the cutter and reactor
+def radiator(x, y, lean):
+    M = Matrix.Translation((x, y, H+.32))@Euler((lean, 0, 0)).to_matrix().to_4x4(); W, Hh = 2.5, 2.35
+    def loc(o): o.matrix_world = M@o.matrix_world; return o
+    loc(box("rad_core", (0, 0, .35+Hh/2), (W, .035, Hh), RAD, .004)).matrix_world = M@Matrix.Translation((0, 0, .35+Hh/2))
+    for j in range(46):
+        o = box("rad_fin", (0, 0, 0), (.010, .085, Hh-.1), RAD, 0); o.matrix_world = M@Matrix.Translation((-W/2+.06+j*(W-.12)/45, 0, .35+Hh/2))
+    for a, b in (((-W/2, .35), (W/2, .35)), ((-W/2, .35+Hh), (W/2, .35+Hh)), ((-W/2, .35), (-W/2, .35+Hh)), ((W/2, .35), (W/2, .35+Hh))): rod("rad_frame", M@V((a[0], 0, a[1])), M@V((b[0], 0, b[1])), .038, ALU)
+    for dx in (-.8, .8): rod("rad_leg", M@V((dx, 0, .35)), V((x+dx, math.copysign(H, y), H)), .036, WHITE); rod("rad_hinge", M@V((dx-.14, 0, .35)), M@V((dx+.14, 0, .35)), .065, STEEL)
+    hose("coolant", [M@V((-.8, .05, .35)), M@V((-.9, .12, .1)), (x-.9, y*.8, H+.1), (x-.9, y*.6, .7)], .022, CABLE)
+radiator(-2.3, -.62, .22); radiator(-2.3, .62, -.22)
+# ---------------------------------------------------------------- engine section
+lathe("aft_drum", [(4.42, .95), (4.42, 1.16), (4.5, 1.2), (5.02, 1.2), (5.03, 1.185), (5.05, 1.2), (5.55, 1.2), (5.56, 1.185), (5.58, 1.2), (6.1, 1.2), (6.2, 1.12), (6.2, .5)], WHITE); lathe("aft_band", [(5.05, 1.2), (5.05, 1.206), (5.55, 1.206), (5.55, 1.2)], ORANGE)
+for x in (4.62, 4.95, 5.12, 5.48, 5.66, 6.02): bolts([V((x, 1.203*math.cos(t), 1.203*math.sin(t))) for t in np.linspace(0, 6.283, 40, endpoint=False)], V((1, 0, 0)), .012)
+lathe("thrust_cone", [(6.2, .8), (6.45, .46), (6.62, .40), (6.62, .28)], STEEL); lathe("chamber", [(6.6, .0), (6.6, .26), (6.68, .30), (7.0, .30), (7.14, .24), (7.26, .165), (7.34, .16)], NOZ)
+bell = lambda e: [(7.34+1.66*t, .16+.80*math.sin(t*math.pi/2)**.86*(1-.12*t)+e) for t in np.linspace(0, 1, 40)]; lathe("bell", bell(0)+bell(-.022)[::-1], NOZ, 160)
+for t in (.12, .34, .62, .985): x, r = 7.34+1.66*t, .16+.80*math.sin(t*math.pi/2)**.86*(1-.12*t); lathe("bell_hoop", [(x-.02, r-.01), (x-.02, r+.024), (x+.02, r+.024), (x+.02, r-.01)], NOZ, 128)
+for t in np.linspace(.4, 6.683, 4, endpoint=False): # gimbal struts and pump plumbing
+    c, s = math.cos(t), math.sin(t); rod("gimbal_actuator", (6.2, .86*c, .86*s), (6.75, .5*c, .5*s), .05, STEEL); rod("actuator_rod", (6.7, .53*c, .53*s), (7.08, .30*c, .30*s), .027, ALU); hose("prop_line", [(6.2, .6*math.cos(t+.7), .6*math.sin(t+.7)), (6.45, .72*math.cos(t+.7), .72*math.sin(t+.7)), (6.8, .5*math.cos(t+.8), .5*math.sin(t+.8)), (7.0, .28*math.cos(t+.9), .28*math.sin(t+.9))], .038, ALU)
+rod("turbopump", (6.36, -.62, .28), (6.86, -.62, .28), .15, STEEL)
+for t in np.radians((45, 135, 225, 315)): # attitude thrusters
+    c, s = math.cos(t), math.sin(t); p = V((5.85, 1.34*c, 1.34*s)); n = V((0, c, s)); w = V((0, -s, c)); rod("rcs_pod", p-n*.14, p+n*.10, .13, GREY)
+    for d in (V((1, 0, 0)), V((-1, 0, 0)), w, -w): q = p+n*.06+d*.10; lathe("rcs_bell", [(0, .03), (.05, .032), (.12, .055), (.20, .078), (.20, .072), (.06, .025)], NOZ, 28, d, q)
+# ---------------------------------------------------------------- ore basket: holds loads that weigh nothing but still have momentum
+top = [V((x, y, -1.75)) for x, y in ((-2.7, -1.2), (2.9, -1.2), (3.3, -.8), (3.3, .8), (2.9, 1.2), (-2.7, 1.2), (-3.1, .8), (-3.1, -.8))]; bot = [V((p.x*.74, p.y*.62, -3.05)) for p in top]
+for r, rad in ((top, .055), (bot, .04)): [rod("basket_rim", a, b, rad, ALU) for a, b in zip(r, r[1:]+r[:1])]
+for a, b in zip(top, bot): rod("basket_rib", a, b, .036, ALU)
+for x in (-1, .9): [rod("basket_rib", (x, s*1.2, -1.75), (x*.74, s*.744, -3.05), .036, ALU) for s in (-1, 1)]; rod("basket_floor", (x*.74, -.744, -3.05), (x*.74, .744, -3.05), .03, ALU)
+def net(q):
+    q = [V(p) for p in q]; nu, nv = max(2, int((q[1]-q[0]).length/.085)), max(2, int((q[3]-q[0]).length/.085)); bm = bmesh.new(); f = lambda u, v: q[0].lerp(q[1], u).lerp(q[3].lerp(q[2], u), v); g = {}
+    for i in range(nu*2+1):
+        for j in range(nv*2+1):
+            if (i+j) % 2 == 0: g[i, j] = bm.verts.new(f(i/nu/2, j/nv/2))
+    for i in range(1, nu*2):
+        for j in range(1, nv*2):
+            if (i+j) % 2: bm.faces.new((g[i-1, j], g[i, j-1], g[i+1, j], g[i, j+1]))
+    o = add("net", bm, STEEL, 0); w = o.modifiers.new("w", "WIREFRAME"); w.thickness = .011; w.use_boundary = True
+for i in range(8): net([top[i], top[(i+1) % 8], bot[(i+1) % 8], bot[i]])
+net([bot[0], bot[1], bot[4], bot[5]])
+for x in (-2.6, 2.7):
+    for s in (-1, 1): rod("basket_hanger", (x, s*H, -H), (x, s*1.15, -1.72), .045, WHITE); rod("basket_brace", (x+(1.1 if x < 0 else -1.1), s*H, -H), (x, s*1.15, -1.72), .032, WHITE); box("latch", (x, s*1.2, -1.72), (.22, .16, .24), YEL, .02)
+mark("body")
+# ---------------------------------------------------------------- arms
+def joint(p, ax, r=.17, w=.36):
+    ax = V(ax).normalized(); p = V(p); rod("joint", p-ax*w/2, p+ax*w/2, r, GREY, seg=40, bevel=.018); rod("joint_cap", p-ax*(w/2+.03), p+ax*(w/2+.03), r*.62, STEEL, seg=32); [bolts([p+ax*sd*(w/2+.002)+ (ax.orthogonal().normalized()*(r*.8)).copy()@Matrix.Identity(3) if False else p+ax*sd*(w/2+.002)+Matrix.Rotation(t, 3, ax)@(ax.orthogonal().normalized()*r*.8) for t in np.linspace(0, 6.28, 8, endpoint=False)], ax*sd, .013) for sd in (-1, 1)]
+def arm(y, el, wr, head):
+    sh = V((-7.2, y, -1.72)); el, wr = V(el), V(wr); ax = (0, 1, 0); box("shoulder", sh+V((0, 0, .12)), (.5, .42, .3), GREY, .03); joint(sh+V((0, 0, -.12)), ax, .2, .42); sh = sh+V((0, 0, -.12)); mark(f'arm_{head}_base', sh)
+    d = (el-sh).normalized(); beam("upper_arm", sh+d*.16, el-d*.14, .24, .26, WHITE, .03); beam("arm_band", sh+d*.5, sh+d*.8, .246, .266, ORANGE, .03); mark(f"arm_{head}_upper", sh); joint(el, ax, .165, .36); e = (wr-el).normalized(); beam("forearm", el+e*.14, wr-e*.1, .19, .21, WHITE, .025); rod("forearm_ram", el+e*.25+V((0, 0, .17)), wr-e*.25+V((0, 0, .15)), .032, STEEL); joint(wr, ax, .13, .28); mark(f"arm_{head}_fore", el)
+    hose("arm_harness", [sh+V((.1, .2, .1)), sh.lerp(el, .5)+V((.05, .24, -.05)), el+V((.12, .26, 0)), el.lerp(wr, .5)+V((0, .2, -.12)), wr+V((0, .15, .02))], .026, CABLE); mark(f"arm_{head}_base", sh); return wr, e
+wr, e = arm(-.75, (-8.2, -.85, -2.75), (-9.7, -.9, -2.85), "cutter"); a = V((-1, 0, -.12)).normalized(); p = wr+a*.12 # cutter: focusing optics in a cooled barrel
+lathe("cutter", [(0, .1), (.02, .19), (.16, .2), (.18, .25), (.52, .25), (.54, .28), (.66, .28), (.68, .25), (.70, .21), (.60, .20)], STEEL, 80, a, p); lathe("cutter_lens", [(.60, .205), (.625, .15), (.64, .08), (.645, 0)], LENS, 64, a, p); [lathe("cutter_fin", [(x, .24), (x, .285), (x+.012, .285), (x+.012, .24)], ALU, 64, a, p) for x in np.linspace(.22, .48, 9)]; box("cutter_camera", p+V((-.3, 0, .33)), (.26, .13, .12), GREY, .015)
+mark("arm_cutter_head", wr); wr, e = arm(.75, (-8.1, .95, -2.7), (-9.2, 1.0, -3.25), "grip"); a = V((-1, 0, -.35)).normalized(); rod("palm", wr+a*.1, wr+a*.36, .15, GREY, .19, 40, .02)
+for t in (math.pi/2, math.pi*7/6, math.pi*11/6): # three fingers self-centre on any shape
+    o1 = V((0, 1, 0)); o2 = a.cross(o1).normalized(); r = o1*math.cos(t)+o2*math.sin(t); b0, b1, b2 = wr+a*.34+r*.15, wr+a*.62+r*.33, wr+a*.95+r*.16; tn = a.cross(r); beam("finger", b0, b1, .085, .10, WHITE, .015, tn); beam("fingertip", b1, b2, .075, .085, STEEL, .015, tn); rod("knuckle", b0-tn*.07, b0+tn*.07, .058, GREY); rod("knuckle", b1-tn*.065, b1+tn*.065, .052, GREY)
+mark("arm_grip_head", wr)
+# ---------------------------------------------------------------- comms and navigation
+mast = V((-4.6, .55, 1.35)); rod("mast", mast, mast+V((.1, .1, 1.1)), .03, WHITE); lathe("dish", [(0, .02), (.03, .14), (.09, .28), (.17, .40), (.175, .40), (.10, .275), (.04, .13), (.012, 0)], WHITE, 64, V((-.5, -.4, .8)).normalized(), mast+V((.1, .1, 1.1)))
+box("star_tracker", (-4.5, -.5, 1.36), (.34, .22, .2), WHITE, .02, (0, .3, 0)); rod("tracker_baffle", (-4.55, -.5, 1.45), (-4.66, -.5, 1.72), .07, DARK, .09)
+mark("body"); say("parts", len(sc.objects))
+# ---------------------------------------------------------------- render: one sun, black sky
+w = bpy.data.worlds.new("w"); sc.world = w; next(n for n in w.node_tree.nodes if n.type == "BACKGROUND").inputs[1].default_value = 0
+sl = bpy.data.lights.new("sun", "SUN"); sl.energy = 5; sl.angle = math.radians(.24); so = bpy.data.objects.new("sun", sl); sc.collection.objects.link(so)
+loc, tgt, lens, sun = {"hero": ((-19, -18, 3.2), (-1.5, 0, -.75), 50, (.62, .55, -.56)), "aft": ((15, -13, 5.5), (.9, 0, -.4), 46, (-.45, .75, -.48)), "nose": ((-13.5, -6.2, .2), (-7.4, -.2, -.8), 60, (.55, .70, -.46))}[VIEW]
+so.rotation_euler = V(sun).to_track_quat("-Z", "Y").to_euler(); cd = bpy.data.cameras.new("c"); cd.lens = lens; cam = bpy.data.objects.new("c", cd); sc.collection.objects.link(cam); cam.location = loc; cam.rotation_euler = (V(tgt)-V(loc)).to_track_quat("-Z", "Y").to_euler(); sc.camera = cam
+sc.render.engine = "CYCLES"; cp = bpy.context.preferences.addons["cycles"].preferences; cp.compute_device_type = "METAL"; cp.get_devices()
+for dv in cp.devices: dv.use = dv.type == "METAL"
+sc.cycles.device = "GPU"; sc.cycles.samples = SP; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 6; sc.render.resolution_x, sc.render.resolution_y = 1600, 900
+sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
+sc.render.filepath = str(ROOT/"art/renders"/OUT); bpy.ops.render.render(write_still=True); say("rendered")
+bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/"assets/models/wren.blend"), compress=True); say("saved")

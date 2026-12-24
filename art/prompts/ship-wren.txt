@@ -1,0 +1,7 @@
+Use your built-in image_gen tool to generate exactly ONE image, then stop. Do not write code or use any CLI fallback. Afterwards copy the generated file to ./art/concepts/ship-wren.png and reply with only the path.
+Asset type: hero ship reference for a hard-science space mining game, landscape 16:9, highest quality.
+Primary request: photorealistic three-quarter front view of a small one-person asteroid mining tug named Wren, about 18 metres long, floating in black space.
+Subject: compact faceted crew cabin at the front with a multi-pane cupola window glowing warm amber from inside; exposed white truss spine behind it; two spherical foil-wrapped propellant tanks nestled either side of the spine; an open mesh ore basket slung beneath; two folded multi-joint manipulator arms at the chin, one ending in a blunt round cutting-laser lens housing and the other in a three-finger gripper; two flat dark radiator panels raised as fins; a single bell engine at the rear; small attitude thruster clusters.
+Materials: worn off-white painted panels with broad burnt-orange bands, scuffed metal, crinkled gold foil, regolith dust staining, patched mismatched panel. Real aerospace hardware like ISS and lunar landers, functional and beautiful.
+Lighting: one single hard sun from upper left, crisp black shadows, very faint cool bounce light. Deep black background with a sparse, subtle star field.
+Avoid: weapons, guns, turrets, missiles, text, lettering, logos, watermark, multiple suns, nebula, wings, sleek fighter styling.

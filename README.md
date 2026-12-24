@@ -1,0 +1,31 @@
+# Clean Split
+
+A non-combat asteroid mining game set in our solar system. Free to play on macOS, then iPad and iPhone. Engine: Unreal 5.9. First playable: an opening film made in the engine, a first shift near Earth with Gunnel teaching, the sixteen-month voyage, then twenty-one jobs at Ceres for Rosa, which open the Drift, the Shade and the Deep Field and follow the numbers in Gunnel's log. They end with a claim form and one name to put on it. After that come five ships, 24 named rocks, a second yard, survey sales and the Works, five building projects of five stages each. Played with keys and mouse, a controller or touch.
+
+- [Game design](docs/01-game-design.md): loops, rocks, hazards, story, decisions, crew
+- [Progression and endgame](docs/02-progression-endgame.md): hull ladder, economy, months-long endgame
+- [Look, technology, roadmap](docs/03-art-tech-roadmap.md): engine choice, destruction, gates, risks
+- [The yard, rarity and loops](docs/06-yard-and-loops.md): factories, materials, discovery, defence, pacing results
+- [Interface](docs/07-interface.md): how other space games do it, and the rules ours follows
+- [Quality bar](docs/05-quality-bar.md): how we keep AI slop out, with `tools/slop_check.py`
+- [Research](docs/04-research.md): what the genre teaches, with sources
+- `bible/`: the illustrated design bible. Preview with `python3 -m http.server 8123 -d bible`
+- `art/blender/`: scripts that build the models and maps; `art/renders/` holds real 3D renders of them
+- `art/`: Codex concept renders, their prompts and `generate.py`
+
+Images in `art/concepts/` are AI concepts. Images in `art/renders/` are Blender renders of our models. Neither is engine output, except `art/renders/unreal_look.png`, which is a screenshot of the packaged app.
+
+The app is built into `Build/Mac/Clean Split.app`. `tools/play.sh hands` plays the game with a stand-in player that reads the prompts and presses real keys, sticks or glass (`HAND=keys|pad|touch`). iPhone and iPad layouts are tested on the Mac only, until the iOS platform files are added to the engine.
+
+## Building from this repository
+
+You need a Mac, Unreal Engine 5.9 and Xcode. Compile with `tools/compile.sh`, then open `Game/Overburden.uproject`.
+
+Some files are left out, so a fresh copy is not the whole game:
+
+- **The 1903 flyer in the opening film.** Its pilot is shaped from Epic's mannequin, which cannot be shared here.
+- **`assets/game/` and `assets/models/`.** These are exported models and maps, written again by the scripts in `art/blender/` and `tools/`. You need them only to run `tools/play.sh build`.
+
+## Licence
+
+Apache 2.0, see [LICENSE](LICENSE). [NOTICE](NOTICE) lists the exceptions.

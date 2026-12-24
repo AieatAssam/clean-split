@@ -1,0 +1,72 @@
+# Quality bar: no AI slop
+
+**Aim:** work that is specific, correct and finished. This is about quality, not hiding how it was made. If AI-made content ships to players, we disclose it where the store asks.
+
+**Fail one line and the asset, screen or text goes back.** `python3 tools/slop_check.py` covers the lines marked *auto*. A person checks the rest.
+
+## Assets and textures
+
+| Signal | Test | From gate |
+|---|---|---|
+| Placeholder AI art left in a release. [Crimson Desert](https://www.engadget.com/gaming/crimson-desert-developer-apologizes-and-promises-to-replace-ai-generated-art-183716439.html) had to apologise for this | *auto* Every file in the game's Content folder is listed in `art/manifest.csv` with source, tool, licence and status. A release build fails on anything not `final` | 0 |
+| Concept images used as game art | *auto* Nothing from `art/concepts` or `art/rejected` is in Content. Unreal repacks files on import, so this relies on an honest `source` entry in the manifest | 0 |
+| [Lighting baked into the colour texture](https://gamedeveloper.com/art/how-devs-can-spot-ai-generated-3d-models) | *auto* for uneven brightness across the tile. By eye: turn the sun a full circle; no painted shadow stays put | 0 |
+| Visible seams or repeats | *auto* for seams. By eye: tile 4 by 4 at play distance; no stone is recognisable twice | 0 |
+| Flat, plastic surfaces | Real height, normal, roughness and metal maps, compared with a photo of the real material | 0 |
+| [Fused, featureless meshes, jumbled UVs, wasteful triangle counts](https://gamedeveloper.com/art/how-devs-can-spot-ai-generated-3d-models) | Written triangle budget, clean UVs, separate moving parts. No raw image-to-3D output | 0 |
+| Random detail with no purpose | Point at any part of a ship and say what it does. If nobody can, delete it | 0 |
+| Garbled lettering | All signs, labels and decals are typeset by hand. Never generated as pixels | 0 |
+
+**Codex images** are allowed as concept art and as raw material for a texture. They never ship as they come out: every shipped map is rebuilt, corrected and tested. Prefer free scans and NASA or USGS data for real places.
+
+## Space that behaves like space
+
+These are the faults we found in our own concept frames.
+
+| Signal | Test |
+|---|---|
+| Smoke, mist or swirling dust | Loose material is solid grains on straight paths |
+| Visible beams and light shafts | None in vacuum. A cutting beam shows only at the rock and in debris crossing it |
+| Things hanging or pouring | No dangling charms, open mugs or loose cloth in free fall |
+| Pretty but false materials | Compare with photos. Broken meteorite iron is torn and dull; its crystal pattern shows only when cut, polished and etched |
+| Evenly spaced, equal chunks | One break gives unequal pieces along an uneven plane |
+| Amber glow on everything | Colour comes from a named source. White work lamps by default |
+| Same hero angle every time | No two store or trailer shots share a camera angle |
+
+## Unreal defaults
+
+This list is our own judgment.
+
+- Set exposure, bloom, flare, vignette, motion blur and tone mapping ourselves, and record the values. Start with flare, vignette and motion blur off.
+- No template level, Starter Content, default sky, default font, default icon or splash screen.
+- Fast debris on black is the worst case for ghosting. Check it frame by frame.
+- No purple or cyan glow, glass panels or gradient buttons in the interface.
+- Every action has its own sound, camera response and failure response.
+
+## Names, story and text
+
+| Signal | Test |
+|---|---|
+| [Stock AI names such as Elara Voss and Aris Thorne](https://maxread.substack.com/p/who-is-elara-voss) | *auto* Banned list |
+| One surname from each continent, each with a job and a cute quirk | Names come from who settled the place (below) |
+| Grand names for ordinary things | Companies sound like companies. Rocks have catalogue numbers and rude nicknames |
+| [Stock phrasing: "testament to", "not just X but Y", groups of three](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) | *auto* Fails on clusters, not on one word |
+| Speeches that explain the theme | Read it aloud. People at work talk about work |
+| Synthetic voices | None without the owner's explicit decision |
+
+**Who settled Ceres.** The first crews were contract miners from Kiruna in Sweden, Antofagasta in Chile and Jharkhand in India. Most families still carry those names. Newcomers are the exception and people remark on it.
+
+## Honest shop window
+
+- Screenshots and trailers are captured from the running game. Concept art is never shown as gameplay.
+- [Steam requires disclosure](https://partner.steamgames.com/doc/gettingstarted/contentsurvey) of AI-made art, sound, story or translation that ships. The manifest is the record we answer from.
+- Apple [rejects placeholder content](https://developer.apple.com/app-store/review/guidelines/) and misleading marketing.
+
+## Sign-off at every gate
+
+1. `python3 tools/slop_check.py` passes, and `--release` before any public build.
+2. Engine captures sit beside **real reference photos**: Bennu and Ryugu surfaces, ISS and Apollo hardware in hard sun, broken iron meteorites. Concept frames guide composition only.
+3. The owner looks at the captures and says yes. We cannot judge our own work reliably.
+4. Someone who has not seen the game plays it and is asked, "What looks or feels cheap?"
+
+No check can promise that nobody will ever call something slop. These catch the known causes before players do.
