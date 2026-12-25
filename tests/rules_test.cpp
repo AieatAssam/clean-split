@@ -13,6 +13,7 @@ static bool Open(int i) { const U x = U(i); return Unlocks[i].playable || x == U
 #define CHECK(x) do { if (!(x)) { fails++; printf("FAIL %d: %s\n", __LINE__, #x); } } while (0)
 #include "late.h"
 #include "goals.h"
+#include "life.h"
 int main() {
 	{ // cheapest way to own every item if you start by buying: no chain of buy, craft, sell may profit
 		std::array<double, NItems> c; for (int i = 0; i < NItems; i++) c[i] = Items[i].buyable ? Items[i].price * BuyMarkup : std::numeric_limits<double>::infinity();
@@ -93,6 +94,6 @@ int main() {
 		CHECK(mk(.5, .5) == std::make_pair(Release::Clean, true)); CHECK(mk(.5, -1) == std::make_pair(Release::Clean, false)); CHECK(mk(-1, .5) == std::make_pair(Release::Clean, false)); CHECK(mk(.5, 2).first == Release::Burst); s.toolHeat = 0; CHECK(mk(2, .5).first == Release::Burst && s.toolHeat == 1); CHECK(mk(-1, -1).first == Release::Nothing);
 		int slabs[3] = {}, bursts[3] = {}; for (int way = 0; way < 3; way++) for (int i = 0; i < 600; i++) { State q; q.ship = 1; q.rng = 5 + i * 13; auto c = Begin(q, Rock(i % NRocks)); Sound(q, c, nullptr, 4); for (int k = 0; k < 4000 && c.strain < c.est - .01; k++) { q.toolHeat = 0; c.rest = way == 0 ? c.strain2 > c.strain + .02 : way == 1; Heat(q, c, .02); } const auto r = Let(q, c); slabs[way] += r == Release::Clean && c.slab; bursts[way] += r == Release::Burst; }
 		printf("  Heron, of 600: watching both %d slabs %d bursts; second arm resting %d slabs %d bursts; ignoring it %d slabs %d bursts\n", slabs[0], bursts[0], slabs[1], bursts[1], slabs[2], bursts[2]); CHECK(slabs[0] > 400); CHECK(slabs[1] == 0 && bursts[1] < 120); CHECK(bursts[2] > 300); }
-	fails += Late(); fails += Forward();
+	fails += Late(); fails += Forward(); fails += Living();
 	printf(fails ? "%d failed\n" : "all rules tests pass\n", fails); return fails > 0;
 }

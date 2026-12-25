@@ -241,7 +241,7 @@ constexpr HullDef Wren{"Wren", 9, 12, 6, 4.2, 350}, Heron{"Heron", 24, 36, 18, 3
 constexpr int NShips = 7; constexpr HullDef Ships[NShips] = {Wren, Heron, Auk, Tern, Pelican, Albatross, Roc};
 constexpr U HullUnlock[NShips] = {U::Count, U::Heron, U::Auk, U::Tern, U::Pelican, U::Albatross, U::Roc};
 constexpr double SlabSize = 3, RestLoss = .05;  // SlabSize: a slab against a piece. RestLoss: strain the second arm gives back each second it rests
-constexpr int MaxOutposts = 6; constexpr double RigCost = 30000, ShieldCost = 9000;
+constexpr int MaxOutposts = 6; constexpr double RigCost = 30000, RigMend = 9000, ShieldCost = 9000;
 constexpr double LienStart = 160000, LienShare = .20, CrewShare = .20, CrewSpeed = .20, RescueShare = .15, DroneYield = .8, ExhaustV = 1800, DeltaVHome = 150, HoursPerSecond = 1. / 60;
 // ---------------------------------------------------------------- specialist hulls
 constexpr int NWedges = 5; constexpr double BlockSize = 7, BlockVein = 1.8, WedgeRate = 3.6, WedgeShift = .3, LevelSet = .09, WedgeBurst = .24;  // BlockSize: a block against a piece. BlockVein: how much more of a vein a whole block keeps than a piece, which crushes some. WedgeShift: seconds the hammer takes to move over. LevelSet: how even the five must be for a whole block. WedgeBurst: how uneven they may get before the rock goes
@@ -295,8 +295,8 @@ constexpr WorkDef Works_[NWorks] = {
   {"Main dish", {{{Item::Glass, 75}, {Item::Magnet, 13}, {Item::Pgm, 1.1}, None}}},
   {"First light", {{{Item::Core, 8}, {Item::Pgm, 1.8}, {Item::Presolar, 0.5}, None}}}}}}};
 // ---------------------------------------------------------------- named rocks. The table is in Named.h; NAMED_FIELDS.md explains every field
-enum class Twist : uint8_t { Plain, Deaf, Narrow, Creeping, Leaking, Drifting, Hot, OneChance, Clock, SmallHands, Liar, Brittle };
-constexpr const char* TwistNames[] = {"", "Knocks tell you nothing about the split", "Half the usual room between the marks", "Strain keeps creeping up with the heat off", "Strain drains away with the heat off", "The split point moves while you heat", "The tool heats up two and a half times as fast", "Little room between the marks, and the first burst ends it", "Six minutes from the first cut", "Only the Wren fits, and there is little room between the marks", "The first three knocks point to the wrong place", "Letting go too soon bursts it"};
+enum class Twist : uint8_t { Plain, Deaf, Narrow, Creeping, Leaking, Drifting, Hot, OneChance, Clock, SmallHands, Liar, Brittle, Closing, Slowing };
+constexpr const char* TwistNames[] = {"", "Knocks tell you nothing about the split", "Half the usual room between the marks", "Strain keeps creeping up with the heat off", "Strain drains away with the heat off", "The split point moves while you heat", "The tool heats up two and a half times as fast", "Little room between the marks, and the first burst ends it", "Six minutes from the first cut", "Only the Wren fits, and there is little room between the marks", "The first three knocks point to the wrong place", "Letting go too soon bursts it", "Every clean split leaves less room for the next", "Every clean split makes the next one slower to heat"};
 enum class Measure : uint8_t { Share, Vein, Run, Pace };
 constexpr const char* MeasureNames[] = {"% of the rock split clean", "% of the vein kept", "clean splits in a row", "clean tonnes a minute"};
 struct NamedDef { const char* id; const char* name; const char* text; int zone; Rock rock; double radius, tonnes; Item vein; double left; Twist twist; Measure measure; double target; };
@@ -305,3 +305,4 @@ constexpr int MaxNamed = 64; constexpr double NamedPay = 10000, ClockHours = 6, 
 #include "Named.h"
 namespace ob { constexpr int NNamed = int(sizeof(Named) / sizeof(Named[0])); static_assert(NNamed <= MaxNamed); }
 #include "Deeds.h"
+#include "Life.h"

@@ -105,7 +105,7 @@ The Awning page shows Section 19 filling in, the warming rate falling from 0.90 
 
 In the tests a wall on the right side stops every strike of a stream that otherwise lands more than two hits a time. A yard left untended for 3,000 hours can still be repaired. Nothing is ever destroyed outright.
 
-**Outposts** go on rock you have sounded four times. They hold 30 tonnes, take up to 3 shields (6 with armour) and can be damaged, never lost.
+**Outposts** go on rock you have sounded four times. They hold 30 tonnes, take up to 3 shields (6 with armour) and can be damaged, never lost. A damaged rig can be mended for up to 9,000 cr, and the haulers mend slowly as they call. A rig on a finished rock can be taken home: the frames and the motor come back, the 30,000 cr does not.
 
 ## Supplies
 
@@ -115,7 +115,7 @@ In the tests a wall on the right side stops every strike of a stream that otherw
 
 **Playable now.**
 
-- **Named rocks.** 24 rocks that people tell stories about. Each breaks one rule and has a mark to beat. They are found on the chart, and a try can always be repeated.
+- **Named rocks.** 48 rocks that people tell stories about. Each breaks one rule and has a mark to beat. They are found on the chart, and a try can always be repeated.
 - **The claim.** When the last job is done, Rosa puts a form on the table. The water in number fourteen can go to the city, the Awning, or Water and Power. It is signed once and changes prices and letters from then on.
 - **The Works.** Ceres Mirror, Vesta Tether, Ring Barges, Trojan Yard and Deep Antenna. A stage finished is news in the yard and a lasting change to the rules.
 
@@ -123,17 +123,26 @@ In the tests a wall on the right side stops every strike of a stream that otherw
 
 `tests/pacing.cpp` plays the real rules with four simple bots for 220 hours. Bots are not people. This finds dead ends and runaway income. It cannot find fun. Figures are medians over several yards.
 
-| Bot | Credits an hour | Lien cleared | Last region | First big hull | Works all built | Typical longest wait for something new: to 60 h, 60 to 120 h |
-|---|---|---|---|---|---|---|
-| Careful, builds factories | 77,100 | 21 h | 76 h | 72 h | 187 h | 2.9 h, 5.0 h |
-| Careful, never builds | 32,600 | 22 h | never | never | never | 50 h, 40 h |
-| Careless, builds factories | 65,100 | 26 h | 106 h | 94 h | 24 of 25 stages | 5.1 h, 7.9 h |
-| Leaves the yard running | 0 | never | never | never | never | - |
+| Bot | Credits an hour | Lien cleared | Last region | First big hull | Works all built |
+|---|---|---|---|---|---|
+| Careful, builds factories | 82,400 | 22 h | 76 h | 77 h | 196 h |
+| Careful, never builds | 24,900 | 23 h | 127 h | never | never |
+| Careless, builds factories | 66,600 | 26 h | 99 h | 112 h | 23 of 25 stages |
+| Leaves the yard running | 0 | never | never | never | never |
 
-- "Something new" is an unlock, a material, a region, a stage of the Works or a named rock beaten.
-- **Until about hour 190 there is always something close.** After that the bot waits a day or more: what remains is named rocks it could not beat, more sails and better marks. New content would have to start there.
-- **Counting smaller things too** (deeds, ranks, sails), nine waits in ten are under 34 minutes in the first ten hours, 82 minutes to hour 60 and 3 hours to hour 120. The longest after that is 9 hours. Late play is still thin.
-- **The table is for a player who leaves the benches empty.** With all six filled the bot earns about 84,000 an hour, 9% more. No single fitting moved the median more than 5%. The bot does not lean on its outposts, so the fitting for the rigs is unmeasured.
+Minutes between new things, nine in ten within and the longest in any of 11 yards. New means an unlock, a material, a region, a drawing, a stage of the Works, a named rock first tried or beaten, a find, a caller, a caller settled, or a build finished. Ranks, deeds and repeat sails do not count.
+
+| Bot | 1 to 10 h | 10 to 60 h | 60 to 120 h | 120 to 200 h |
+|---|---|---|---|---|
+| Careful, builds factories | 55, 82 | 67, 89 | 72, 121 | 85, 122 |
+| Careful, never builds | 74, 79 | 76, 94 | 81, 97 | 82, 117 |
+| Careless, builds factories | 64, 82 | 79, 98 | 87, 118 | 98, 324 |
+
+- **These figures have finds, callers and builds switched on.** The game does not show them yet.
+- **The test fails** if a careful bot waits more than 3 hours between hours 60 and 200, if more than one wait in ten is over 90 minutes, or if any yard has fewer than two new things between minutes 24 and 42.
+- **It runs out soon after hour 200.** The finds and callers are used up by then. The careless yard that waits 324 minutes had used up its 63 finds by hour 196. After that there are builds, the hardest named rocks and sails.
+- **Rigs are used and measured.** About three are at work, and their ore is worth 7% of what is earned. Until now rigs broke within about 20 hours of play and nothing could mend them.
+- **The table is for a player who leaves the benches empty.** With all six filled the bot earned about 9% more when last measured.
 - **Care pays 19% more than carelessness.** Clean splits in a row add 5% ore each, up to 40%, and a burst resets the run. The bonus shows beside the cargo figure and under the words "Clean split", and each landing ends with a pay slip: tonnes, splits, worth.
 
 ## What we took from other games

@@ -45,7 +45,7 @@ constexpr DeedDef Deeds[NDeeds] = {
  {"A clean shift in the Deep Field", "Six cuts or more past the last buoy, every one clean.", Leaves::Lamp, 0},
  {"The first burst ends it", "The mark is beaten on a rock that allows no burst at all.", Leaves::Stone, 0}};
 // A bench holds two fittings and has room to mount one. The first is mounted free. Changing over costs a fee and is done at the dock.
-constexpr bool WaysReady = false;  // false hides the benches from the goals until the workshop can show them. The tests and the pacing bots play them either way
+constexpr bool WaysReady = true;  // false hides the benches from the goals until the workshop can show them. The tests and the pacing bots play them either way
 struct WayDef { const char* name; const char* what; };
 struct BenchDef { const char* name; Deed opens; double fee; const char* ask; WayDef way[2]; };
 constexpr int NBenches = 6;

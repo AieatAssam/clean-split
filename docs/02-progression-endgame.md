@@ -62,6 +62,16 @@ Re-speccing costs a dock visit and a fee, never a restart.
 
 `Rules/Goals.cpp` works out a near, a middle and a far goal from the state, each of a different kind, and what one more load would finish. In the pacing bots all three were there at every docking.
 
+## Finds, callers and builds
+
+164 choices of two in `Rules/Life.h`. Taking one shuts the other for good, and what comes of it stands in the yard or on the ship. Things with no model are kept inside: those have words and a small lasting effect, and nothing outside.
+
+- **Finds (63)** come out of the rock on a clean split. After 75 minutes without anything new the next clean split has one. Keep it, or pass it on for a little money.
+- **Callers (49)** want ore, clean splits or work in one region. Some come only because of an earlier answer.
+- **Builds (52)** cost credits and raw ore, so a yard with no machines can do them all. The crew does one at a time.
+
+The small lasting effects stay small: with every row done, orders pay about a fifth more and the hold is at most six tonnes bigger. `LifeOn` is false until the yard page can show them.
+
 ## Something new, on a schedule
 
 | Hours | New verb or place | New question |
@@ -82,7 +92,7 @@ Re-speccing costs a dock visit and a fee, never a restart.
    - *Trojan Yard*: a shipyard that builds hull variants you design.
    - *Deep Antenna*: an antenna that opens the Deep Field.
 2. **The Deep Field.** Expeditions of 3 to 6 hours past Saturn, saved at any time. No resupply beyond what you make. Each run is generated, with 20 depth ranks that add conditions such as dead comms, brittle hulls or sunlight too faint for solar panels. Go as deep as you dare; everything found counts only when brought home.
-3. **Named Rocks.** Sixty hand-made asteroids, each built around one hard problem, with a record to beat and a history. Miners named them, so expect the Fridge and Kent's Mistake.
+3. **Named Rocks.** Sixty hand-made asteroids, each built around one hard problem, with a record to beat and a history. Miners named them, so expect the Fridge and Kent's Mistake. 48 are in.
 4. **The Weekly Rock.** Everyone in the world gets the same asteroid. Boards for cleanest split, best margin and strangest solution, with replays to watch. Every past week stays playable for ever.
 5. **Generations.** Hand the Wren to an apprentice, as Gunnel did to you. Thirty years pass. What you built stands, the ore you stripped is gone, prices and factions have moved, and you choose one inheritance and up to three conditions. Each new generation runs 25 to 40 hours with a different story spine from a set of four.
 
