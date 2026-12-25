@@ -58,17 +58,21 @@ def wrap(c, s, m=None, pitch=.30, puff=.013, seed=0, skip=(), strap=True):
             if sg < 0: P = P[::-1]
             _soft("blanket", P, m or BLANKET)
     if strap:
-        for d in (-.28, .28): x = c.x+d*s.x; y0, z0 = s.y/2+puff*.45, s.z/2+puff*.45; pts = [(x, c.y-y0, c.z-z0*.9), (x, c.y-y0, c.z+z0*.9), (x, c.y-y0*.9, c.z+z0), (x, c.y+y0*.9, c.z+z0), (x, c.y+y0, c.z+z0*.9), (x, c.y+y0, c.z-z0*.9), (x, c.y+y0*.9, c.z-z0), (x, c.y-y0*.9, c.z-z0)]; ribbon([V(p) for p in pts+pts[:1]], [V((0, V(p).y-c.y, V(p).z-c.z)).normalized() for p in pts+pts[:1]], .048, STRAP); box("buckle", (x, c.y+math.copysign(y0+.006, -1), c.z+.1), (.062, .016, .075), ALU, .004)
+        for d in (-.28, .28): x = c.x+d*s.x; y0, z0 = s.y/2+puff*.45, s.z/2+puff*.45; pts = [(x, c.y-y0, c.z-z0*.9), (x, c.y-y0, c.z+z0*.9), (x, c.y-y0*.9, c.z+z0), (x, c.y+y0*.9, c.z+z0), (x, c.y+y0, c.z+z0*.9), (x, c.y+y0, c.z-z0*.9), (x, c.y+y0*.9, c.z-z0), (x, c.y-y0*.9, c.z-z0)]; ribbon([V(p) for p in pts+pts[:1]], [V((0, V(p).y-c.y, V(p).z-c.z)).normalized() for p in pts+pts[:1]], .048, STRAP, taut=False); box("buckle", (x, c.y+math.copysign(y0+.006, -1), c.z+.1), (.062, .016, .075), ALU, .004)
     for sx in (-1, 1):  # tied down at its lower corners: a sewn tab, an eyelet, a cord to the frame
         for sy in (-1, 1): p = c+V((sx*(s.x/2-.07), sy*(s.y/2+puff*.6), -s.z/2+.07)); box("tie_tab", p, (.055, .008, .095), STRAP, .002); lathe("eyelet", [(0, .014), (.004, .014), (.005, .007), (0, .006)], ALU, 12, V((0, sy, 0)), p+V((0, sy*.004, -.024))); c2 = p+V((sx*.012, -sy*.01, -.10)); rod("tie_cord", p+V((0, sy*.006, -.024)), c2, .0045, STRAP, seg=5)
-def ribbon(pts, ns, w, m, t=.004):
+def ribbon(pts, ns, w, m, t=.004, taut=True):  # taut: pulled straight over the hollows. Not for a strap that turns round corners
     """Flat webbing through points, lying on the surface whose normals are ns."""
-    bm = bmesh.new(); prev = None
+    q = np.array([tuple(p) for p in pts]); k = np.array([tuple(n) for n in ns]); q0 = q.copy(); av = lambda a: np.vstack((a[:1], a[:-2]*.25+a[1:-1]*.5+a[2:]*.25, a[-1:]))
+    for _ in range(24 if taut else 0): k = av(k); k /= np.linalg.norm(k, axis=1, keepdims=True)+1e-9
+    for _ in range(12 if taut else 0): q = av(q); q += k*np.maximum(((q0-q)*k).sum(1), 0)[:, None]*.8  # webbing under load: straight over the hollows, resting on the high points
+    q = av(av(q))+k*.002 if taut else q; pts = [V(p) for p in q]; ns = [V(n) for n in k]
+    bm = bmesh.new(); prev = None; CS = ((-1, -.5*t), (-1, .6*t), (-.93, t), (.93, t), (1, .6*t), (1, -.5*t))
     for i, (p, n) in enumerate(zip(pts, ns)):
-        d = (pts[min(i+1, len(pts)-1)]-pts[max(i-1, 0)]).normalized(); n = (n-d*n.dot(d)).normalized(); x = d.cross(n); cur = [bm.verts.new(p+x*w/2*i_+n*j_) for i_, j_ in ((-1, 0), (-1, t), (1, t), (1, 0))]
-        if prev: [bm.faces.new((prev[k], cur[k], cur[(k+1) % 4], prev[(k+1) % 4])) for k in range(4)]
+        d = (pts[min(i+1, len(pts)-1)]-pts[max(i-1, 0)]).normalized(); n = (n-d*n.dot(d)).normalized(); x = d.cross(n); cur = [bm.verts.new(p+x*w/2*i_+n*j_) for i_, j_ in CS]
+        if prev: [bm.faces.new((prev[k_], cur[k_], cur[(k_+1) % 6], prev[(k_+1) % 6])) for k_ in range(6)]
         prev = cur
-    return add("webbing", bm, m, 0)
+    o = add("webbing", bm, m, 0, True); o.data.set_sharp_from_angle(angle=math.radians(40)); return o
 # ---------------------------------------------------------------- the pilot: one suit, drawn over limbs, creased where it bends
 _pilot = None
 def _suit():
@@ -122,7 +126,14 @@ def pilot(at, k=1.):
     h = lay(dense([(-.19, 0, .16), (-.17, 0, .08), (-.10, 0, -.03)])); ribbon([p for p, _ in h], [n for _, n in h], .040, STRAP); b, n = lay([buckle], .008)[0]; lathe("buckle", [(0, .036), (.012, .036), (.018, .028), (.018, 0)], ALU, 24, n, b)
     b, n = lay([(-.22, .075, .37)], .004)[0]; o2 = box("suit_panel", b+n*.012, (.028, .085, .10), GREY, .008); o2.rotation_euler = n.to_track_quat("X", "Z").to_euler(); hose("suit_hose", [b+n*.02+V((0, 0, -.05)), b+n*.07+V((0, .03, -.12)), V((-.16, .24, .10)), V((-.02, .27, .02)), V((.16, .26, -.02))], .013, CABLE); hose("comm_lead", [V((-.10, -.12, .60)), V((-.17, -.15, .52)), V((-.10, -.24, .36)), V((.05, -.24, .22)), V((.15, -.22, .15))], .006, CABLE)
     for s in (-1, 1):  # colour bands, so you can tell who is who in a suit
-        j = J(s); d = (j["elb"]-j["sho"]).normalized(); c = j["sho"].lerp(j["elb"], .46); u = d.orthogonal().normalized(); w = d.cross(u); ring_ = lay([c+(u*math.cos(t)+w*math.sin(t))*.12 for t in np.linspace(0, 2*math.pi, 25)], .001); ribbon([p for p, _ in ring_], [n for _, n in ring_], .036, ORANGE, .003)
+        j = J(s); d = (j["elb"]-j["sho"]).normalized(); c = j["sho"].lerp(j["elb"], .46); u = d.orthogonal().normalized(); w = d.cross(u); N_ = 56; R_ = np.full((5, N_), .055)
+        for a in range(5):
+            for b in range(N_): t = 2*math.pi*b/N_; o = c+d*(a-2)*.009; h = bvh.ray_cast(o, u*math.cos(t)+w*math.sin(t), .13); R_[a, b] = h[3] if h[0] is not None else np.nan
+        R_ = np.where(np.isnan(R_), np.nanmedian(R_), R_); m_ = np.median(R_); R_ = np.clip(R_, m_*.85, m_*1.18).max(0)
+        for _ in range(14): R_ = np.maximum(R_*.6+(np.roll(R_, 1)+np.roll(R_, -1)+np.roll(R_, 2)+np.roll(R_, -2))*.1, R_-.0012)
+        bm = bmesh.new(); L_ = [[bm.verts.new(c+d*z+(u*math.cos(2*math.pi*b/N_)+w*math.sin(2*math.pi*b/N_))*(R_[b]+q)) for b in range(N_)] for z, q in ((-.0195, -.004), (-.019, .0025), (-.016, .0045), (0, .0052), (.016, .0045), (.019, .0025), (.0195, -.004))]  # sewn-on band: rolled at both edges, lying on the high points of the sleeve
+        for a, b_ in zip(L_, L_[1:]): [bm.faces.new((a[k], a[(k+1) % N_], b_[(k+1) % N_], b_[k])) for k in range(N_)]
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); add("arm_band_cloth", bm, ORANGE, 0, True)
     for q in sc.objects:
         if q not in had: q.matrix_world = Matrix.Translation(at)@Matrix.Scale(k, 4)@q.matrix_world
 def seat(at, floor):

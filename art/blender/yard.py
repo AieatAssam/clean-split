@@ -60,7 +60,7 @@ class B:
                 if R.random() < .16: continue
                 p = V(c); p[k] += sg*(d[k]/2+.015); p[u] += d[u]*((i+.5)/nx-.5)*.9; p[v] += d[v]*((j+.5)/ny-.5)*.88; z = [0, 0, 0]; z[k] = .05; z[u] = d[u]/nx*.76; z[v] = d[v]/ny*.72; s.box(p, z, mat if R.random() < .75 else "steel", .012)
     def text(s, t, p, size, x, y, mat="dark"):  # paint through a stencil: p is the middle, x the way it reads, y up
-        c = bpy.data.curves.new("t", "FONT"); c.body = t; c.size = size; c.align_x = "CENTER"; c.align_y = "CENTER"; c.resolution_u = 2; o = bpy.data.objects.new("t", c); sc.collection.objects.link(o); g = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); p, x, y = V(p), V(x).normalized(), V(y).normalized(); n = x.cross(y)
+        c = bpy.data.curves.new("t", "FONT"); c.body = t; c.size = size; c.align_x = "CENTER"; c.align_y = "CENTER"; c.resolution_u = 4 if size > .3 else 2; o = bpy.data.objects.new("t", c); sc.collection.objects.link(o); g = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); p, x, y = V(p), V(x).normalized(), V(y).normalized(); n = x.cross(y)
         v = [s.bm.verts.new(p+x*q.co.x+y*q.co.y+n*.004) for q in g.vertices]; k = s.slot(mat)
         for f in g.polygons:
             try: s.bm.faces.new([v[i] for i in f.vertices]).material_index = k
@@ -84,8 +84,9 @@ def base(b, w, h, mat="grey"):  # skid that bolts to the deck
     for i in (-1, 1):
         for j in (-1, 1): b.cyl((i*(x-.2), j*(y-.2), .3), (i*(x-.2), j*(y-.2), .5), .13, "steel", n=6)
     return x, y
-def port(b, x, y, dx, dy):  # duct stub towards the belt
-    b.cyl((x-dx*.9, y-dy*.9, 1.5), (x+dx*.2, y+dy*.2, 1.5), .62, "steel", n=24); b.cyl((x+dx*.06, y+dy*.06, 1.5), (x+dx*.2, y+dy*.2, 1.5), .78, "orange", n=24)
+def port(b, x, y, dx, dy):  # duct stub towards the belt, its end open and dark
+    b.cyl((x-dx*.9, y-dy*.9, 1.5), (x+dx*.10, y+dy*.10, 1.5), .62, "steel", n=24); b.cyl((x+dx*.06, y+dy*.06, 1.5), (x+dx*.2, y+dy*.2, 1.5), .78, "orange", n=24); b.cyl((x+dx*.1, y+dy*.1, 1.5), (x+dx*.205, y+dy*.205, 1.5), .60, "steel", n=24); b.cyl((x+dx*.1, y+dy*.1, 1.5), (x+dx*.21, y+dy*.21, 1.5), .54, "dark", n=24)
+    for i in range(10): a = i/10*math.tau; u_, w = math.cos(a)*.69, math.sin(a)*.69; b.cyl((x+dx*.19-dy*u_, y+dy*.19+dx*u_, 1.5+w), (x+dx*.24-dy*u_, y+dy*.24+dx*u_, 1.5+w), .035, "bare", n=6)
 def scuff(me):  # where edges stand out they lose their paint. After the occlusion is baked: green falls below red there, and the finishes in tools/build_yard.py read the difference
     bm = bmesh.new(); bm.from_mesh(me); w = bm.faces.layers.float.get("worn"); k = []
     for f in bm.faces:
@@ -416,7 +417,7 @@ def RigFoot(b):  # a plate bolted to the rock, on a bed of crushed stone that fi
             if x == 0: p = V((0, w*.68, 0)); continue
             p = V((x, w*.57, 0)); q = Matrix.Rotation(N.uniform(-.25, .25), 3, "Z").to_quaternion(); b.box((p.x, p.y, -.49), (.27, .27, .035), "bare", .008, q); b.cyl(p+V((0, 0, -.475)), p+V((0, 0, -.385)), .088, "steel", n=6); b.cyl(p+V((0, 0, -.385)), p+V((0, 0, -.28)), .048, "bare", n=10); b.cyl(p+V((0, 0, -1.3)), p+V((0, 0, -.62)), .06, "steel", n=8)
     b.box((.62, .30, -.503), (.30, .11, .006), "orange", 0); b.box((-.60, -.20, -.503), (.20, .15, .006), "white", 0)  # which leg, and the load plate
-    m = 84; K = [(.90, -.60), (1.02, -.605), (1.07, -.625), (1.13, -.66), (1.20, -.71), (1.27, -.775), (1.35, -.87), (1.43, -1.0), (1.50, -1.2), (1.55, -1.5)]; wob = [N.uniform(-1, 1) for _ in range(12)]; rows = []
+    m = 84; K = [(.90, -.60), (1.02, -.605), (1.07, -.625), (1.13, -.66), (1.20, -.71), (1.27, -.775), (1.35, -.87), (1.43, -1.0), (1.51, -1.2), (1.58, -1.5), (1.64, -1.8)]; wob = [N.uniform(-1, 1) for _ in range(12)]; rows = []
     lay = lambda a, k: 1+(k-1)*(1+.45*sum(wob[c]*math.sin((c+1)*a+wob[c]*9) for c in range(7))/2.4) if k > 1 else k
     for j, (k, z) in enumerate(K):
         r = []

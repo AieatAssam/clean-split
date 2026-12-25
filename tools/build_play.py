@@ -64,11 +64,12 @@ for n, (r, g, b, ro, me) in F.items():
 for n, c in dict(lamp=(9, 7.9, 6.2), hot=(14, 3.2, .45), red=(7, .35, .12)).items():
     m = new("Y_"+n); out(k3(m, (.02, .02, .02)), P.MP_BASE_COLOR); out(k3(m, c), P.MP_EMISSIVE_COLOR); MEL.recompile_material(m); YARD[n] = m
 # ---- the ships: their own painted maps, given the same reflections as the yard
-PAINT_M = {"wren_cabin": 18.9, "wren_body": 16.1, "heron_cabin": 21.3, "heron_body": 35.1, "auk_cabin": 29.5, "auk_body": 115.1, "tern_cabin": 18.4, "tern_body": 42.6, "pelican_cabin": 17.7, "pelican_body": 87.5}  # metres across each painted atlas, as art/blender/wren_game.py prints them
+PAINT_M = {"wren_cabin": 19.0, "wren_body": 16.0, "heron_cabin": 21.5, "heron_body": 34.9, "auk_cabin": 29.6, "auk_body": 115.3, "tern_cabin": 18.6, "tern_body": 42.6, "pelican_cabin": 17.8, "pelican_body": 87.5}  # metres across each painted atlas, as art/blender/wren_game.py prints them
 def wren(name, col, ro, me, no=None):
     m = new("W_"+name, False); big = smp(m, T("basalt_rough"), 1.7, "mask"); mid = smp(m, T("basalt_rough"), 5.3, "mask")
     paint = isinstance(col, str) and "tank" not in col
     if isinstance(col, str): c = (smp(m, T(col+"_color")), "RGB"); r = hl(m, "return saturate(lerp(R*.82,R*1.02,M));" if paint else "return lerp(R*.62,R*.9,M);", "FLOAT1", R=(smp(m, T(col+"_rough"), None, "mask"), "R"), M=(mid, "R")); mt = (smp(m, T(col+"_metal"), None, "mask"), "R")
+    elif isinstance(col, list): uv = E(m, u.MaterialExpressionTextureCoordinate, 0, 0); uv.set_editor_property("coordinate_index", 1); g_ = lambda k, t: hl(m, "const %s K[8]={%s}; return K[clamp(int(U.x*8),0,7)];" % ("float3" if k else "float", ",".join(t)), "FLOAT3" if k else "FLOAT1", U=uv); c, r, mt = g_(1, ["float3(%g,%g,%g)" % x[0] for x in col]), g_(0, ["%g" % x[1] for x in col]), g_(0, ["%g" % x[2] for x in col])
     else: c, r, mt = k3(m, col), k1(m, ro), k1(m, me)
     out(c, P.MP_BASE_COLOR) if not isinstance(c, tuple) else out(c[0], P.MP_BASE_COLOR, c[1]); out(r, P.MP_ROUGHNESS); out(mt, P.MP_METALLIC) if not isinstance(mt, tuple) else out(mt[0], P.MP_METALLIC, mt[1])
     if no: out(smp(m, T(no), None, "normal"), P.MP_NORMAL, "RGB")
@@ -80,10 +81,23 @@ for f in sorted(os.listdir(SRC)):  # the Wren comes in with build_look.py; the H
     if f.startswith(("SM_Wren_", "SM_Heron_", "SM_Auk_", "SM_Tern_", "SM_Pelican_")) and f.endswith(".fbx"): imp(f"{SRC}/{f}", "/Game/Meshes", __o)
 SHIP = {f"M_{s}_{n}": wren(n if s == "wren" else f"{s}_{n}", f"{s}_{n}", 0, 0, f"{s}_{n}_normal" if n[:4] == "tank" or os.path.exists(f"{SRC}/{s}_{n}_normal.png") else None) for s in ("wren", "heron", "auk", "tern", "pelican") if os.path.exists(f"{SRC}/{s}_parts.json") or s == "wren" for n in ("cabin", "body", "tank0", "tank1")}
 SHIP.update({"M_"+n: wren(n, c, r, me) for n, c, r, me in (("aluminium", (.62, .615, .60), .26, .85), ("steel", (.42, .41, .39), .28, .9), ("black_anodised", (.025, .025, .027), .30, 0), ("cable_sleeve", (.035, .034, .032), .55, 0), ("nozzle_niobium", (.24, .22, .21), .28, 1), ("radiator", (.045, .046, .05), .5, 0), ("lens", (.01, .012, .02), .05, 0))})
+PLAIN = [((.62, .615, .60), .26, .85), ((.42, .41, .39), .28, .9), ((.025, .025, .027), .30, 0), ((.035, .034, .032), .55, 0), ((.24, .22, .21), .28, 1), ((.045, .046, .05), .5, 0), ((.01, .012, .02), .05, 0), ((.42, .41, .39), .28, .9)]  # every bare finish in one material, picked by the second UV: the order of ROWS in art/blender/wren_game.py
+SHIP["M_plain"] = SHIP["M_plain_small"] = wren("plain", PLAIN, 0, 0)
 m = new("W_window", False); m.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property("translucency_lighting_mode", u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING); out(k3(m, (.01, .01, .01)), P.MP_BASE_COLOR); out(k1(m, .04), P.MP_ROUGHNESS); nw_, vw_ = E(m, u.MaterialExpressionPixelNormalWS, 0, 0), E(m, u.MaterialExpressionCameraVectorWS, 0, 0)
 out(hl(m, "return lerp(.10,.80,pow(1-saturate(abs(dot(normalize(N),normalize(V)))),4));", "FLOAT1", N=nw_, V=vw_), P.MP_OPACITY)
 wipe_ = hl(m, "float3 n=normalize(N), v=normalize(V), s=normalize(S.xyz), r=reflect(-v,n); float g=saturate(dot(r,s)), day=saturate(dot(n,s)); float k=0; for(int i=0;i<7;i++){ float a=i*2.4+.3*sin(i*7.), f=3.1+i*1.7; float2 d=float2(cos(a),sin(a)); float x=dot(U,d)*f+.05*sin(dot(U,float2(-d.y,d.x))*5+i)+i*.37, y=dot(U,float2(-d.y,d.x)); float id=floor(x), h=frac(sin(id*91.7+i*13.1)*43758.5), h2=frac(h*57.3); float w=max(fwidth(x),.0012); float line_=1-smoothstep(w*.6,w*1.6,abs(frac(x)-.2-.6*h)); k+=line_*step(.45,h)*smoothstep(.28,.0,abs(y-h2))*min(1,.004*f/w+.25)*(.4+.6*h2); } float smear=saturate(M*1.6-.35)*(.6+.4*sin(U.x*19+U.y*7+M*6)); return float3(1,.96,.90)*S.w*(k*(.010*day+.55*pow(g,9))+smear*(.012*day+.10*pow(g,14)));", "FLOAT3", N=nw_, V=vw_, S=shared(m, "EnvSun"), U=E(m, u.MaterialExpressionTextureCoordinate, 0, 0), M=(smp(m, T("basalt_rough"), .8, "mask"), "R"))
 out(hl(m, "return A+B;", "FLOAT3", A=seen(m, k3(m, (.30, .32, .35)), k1(m, .05)), B=wipe_), P.MP_EMISSIVE_COLOR); MEL.recompile_material(m); SHIP["M_window"] = m
+u.load_module("StaticMeshEditor"); SME = u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
+def boat_lods(a):  # lighter copies by how much of the picture's height a part fills, and no shadow from fittings under 15 cm
+    if a.get_num_triangles(0) > 1500:
+        o = u.StaticMeshReductionOptions(); o.set_editor_property("auto_compute_lod_screen_size", False); L = []
+        for sc_, kept in ((1, 1), (.32, .5), (.14, .2), (.05, .05)): q = u.StaticMeshReductionSettings(); q.set_editor_property("percent_triangles", kept); q.set_editor_property("screen_size", sc_); L.append(q)
+        o.set_editor_property("reduction_settings", L); SME.set_lods(a, o)
+    small = [i for i, q in enumerate(a.static_materials) if str(q.material_slot_name).split(".")[0] == "plain_small"]
+    for l in range(a.get_num_lods() if small else 0):
+        for k in range(a.get_num_sections(l)):
+            if SME.get_lod_material_slot(a, l, k) in small: SME.enable_section_cast_shadow(a, False, l, k)
+    u.log(f"PLAY boat {a.get_name()} {[a.get_num_triangles(i) for i in range(a.get_num_lods())]} triangles, no shadow from slots {small}")
 for path in EAL.list_assets("/Game/Meshes", False):
     if not any(s in path for s in ("SM_Wren_", "SM_Heron_", "SM_Auk_", "SM_Tern_", "SM_Pelican_")): continue
     a = load(path.split(".")[0]); hits = 0
@@ -92,6 +106,8 @@ for path in EAL.list_assets("/Game/Meshes", False):
         if k in SHIP: a.set_material(i, SHIP[k]); hits += 1
         elif (w := "/Game/Materials/M_"+str(q.material_slot_name).split(".")[0]) and EAL.does_asset_exist(w): a.set_material(i, load(w)); hits += 1  # cables and lamp faces
     u.log(f"PLAY ship {path.split('.')[-1]} {hits} of {len(a.static_materials)}: {[str(q.material_slot_name)+(chr(42) if q.material_interface else chr(33)) for q in a.static_materials]}")
+    try: boat_lods(a)
+    except Exception as e: u.log_error(f"PLAY boat levels {a.get_name()} {e}")
 # ---- the crack, the heat, and the two scanned rocks that fill the belt and the yard
 NOISE = "struct F{float h(float3 p){p=frac(p*.3183+.1);p*=17;return frac(p.x*p.y*p.z*(p.x+p.y+p.z));} float n(float3 x){float3 i=floor(x),f=frac(x);f=f*f*(3-2*f);return lerp(lerp(lerp(h(i),h(i+float3(1,0,0)),f.x),lerp(h(i+float3(0,1,0)),h(i+float3(1,1,0)),f.x),f.y),lerp(lerp(h(i+float3(0,0,1)),h(i+float3(1,0,1)),f.x),lerp(h(i+float3(0,1,1)),h(i+float3(1,1,1)),f.x),f.y),f.z);} float e(float3 x){float3 i=floor(x),f=frac(x);float a=9,b=9;for(int X=-1;X<2;X++)for(int Y=-1;Y<2;Y++)for(int Z=-1;Z<2;Z++){float3 g=float3(X,Y,Z);float3 o=float3(h(i+g),h(i+g+37),h(i+g+71));float d=length(g+o-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return b-a;}}; F q; "
 WARP = "struct W_{float3 s(float3 q){return float3(sin(q.y*1.9+1.3*sin(q.z*1.3+.7)),sin(q.z*2.1+1.2*sin(q.x*1.7+2.1)),sin(q.x*1.8+1.4*sin(q.y*1.5+4)));} float3 d(float3 p,float R){float3 q=p/R; return R*(s(q*1.7)*.050+s(q.zxy*4.6+3)*.022+s(q*12.5+1)*.008);}}; W_ w; "  # the same field as Stone.cpp, so the crack you see is the edge that breaks

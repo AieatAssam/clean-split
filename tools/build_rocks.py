@@ -98,7 +98,7 @@ def inst(name, parent, vec={}, num={}, tx={}):
     MEL.update_material_instance(i); return i
 for n, r in ROCKS.items():
     s = inst("MI_skin_"+n, "M_skin_ice" if r["ice"] > .5 else "M_skin", dict(Col=(*r["col"], 1), Fine=(*r["fine"], 1), Mix=(r["dust"], r["bias"], r["crag"], r["tone"])), dict(Metal=r["metal"], Rough=r["rough"], Spec=r["spec"], Icy=r["ice"]), dict(Nrm=f"rock_{n}_normal", Msk=f"rock_{n}_mask"))
-    inst("MI_fresh_"+n, "M_fresh_ice" if r["ice"] > .5 else "M_fresh_play", dict(Inside=(*r["inside"], 1)), dict(Grains=r["grains"])); inst("MI_loose_"+n, "M_loose", dict(Col=tuple(x*(1.0) for x in r["col"])+(1,)), dict(Rough=r["rough"], Spec=r["spec"], Metal=0.))
+    inst("MI_fresh_"+n, "M_fresh_ice" if r["ice"] > .5 else "M_fresh_play", dict(Inside=(*r["inside"], 1)), dict(Grains=r["grains"])); inst("MI_loose_"+n, "M_loose", dict(Col=tuple(x*.82 for x in r["col"])+(1,)), dict(Rough=r["rough"], Spec=r["spec"], Metal=0., Spread=.5))
     g = (.070, .077, .081) if r["ice"] > .5 else tuple(min(x*.72, .052) for x in r["inside"]); inst("MI_grit_"+n, "M_loose", dict(Col=(*g, 1)), dict(Rough=.9, Spec=.2, Metal=0., Spread=.4))
     if ALONE and EAL.does_asset_exist(f"/Game/Meshes/rock_{n}") and not os.environ.get("MESHES"): [load(f"/Game/Meshes/rock_{n}{x}").set_material(0, s) for x in ("", "_spots")]; continue  # materials only: the shapes have not changed
     for x in ("", "_spots"): imp(f"{SRC}/rock_{n}{x}.fbx", "/Game/Meshes", __q); a = load(f"/Game/Meshes/rock_{n}{x}"); a.set_editor_property("allow_cpu_access", True); a.set_material(0, s)  # the game reads both

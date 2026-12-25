@@ -231,6 +231,7 @@ def GoodsRack(b):  # where goods wait to be fetched: a tray 7.8 by 3.6 m
 OUT = ROOT/"assets/game/yard"; sc.render.engine = "CYCLES"; sc.cycles.samples = 24; sc.world = bpy.data.worlds.new("w"); sc.render.bake.target = "VERTEX_COLORS"
 try: p = bpy.context.preferences.addons["cycles"].preferences; p.compute_device_type = "METAL"; p.get_devices(); [setattr(d, "use", True) for d in p.devices]; sc.cycles.device = "GPU"
 except Exception as e: print("LOG cpu", e)
+CLOTH = {"Crew"+x for x in ("Hips", "Chest", "Arm", "Fore", "Hand", "Thigh", "Shin", "Boot")}  # their white is cloth; on the hood and on everything else it is paint
 LOOK = bool(A) and A[0] != "-"; O_ = {}; kit = bpy.data.materials.new("Y_kit")
 for n, f in D.items():
     if ONLY and n not in ONLY: continue
@@ -238,7 +239,7 @@ for n, f in D.items():
     if LOOK: continue
     q = me.uv_layers.new(name="Kit"); me.uv_layers[0].active = True
     for p in me.polygons:
-        for l in p.loop_indices: q.data[l].uv = ((PAL.index(names[p.material_index])+.5)/16, .5)
+        for l in p.loop_indices: q.data[l].uv = ((PAL.index(names[p.material_index])+.5)/16, .9 if n in CLOTH and names[p.material_index] == "white" else .5)
     o.hide_render = False; [x.select_set(False) for x in bpy.data.objects]; o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.bake(type="AO", target="VERTEX_COLORS"); o.hide_render = True
     for p in me.polygons: p.material_index = 0
     me.materials.clear(); me.materials.append(kit); bpy.ops.export_scene.fbx(filepath=str(OUT/f"SM_{n}.fbx"), use_selection=True, mesh_smooth_type="FACE", colors_type="LINEAR", axis_forward="-Z", axis_up="Y", bake_anim=False, path_mode="STRIP")
