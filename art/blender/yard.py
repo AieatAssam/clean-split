@@ -159,11 +159,31 @@ def Radiator(b):
         for y in range(7): b.box((k*1.35, -4.2+y*1.4, 4.1), (.07, 1.3, 6.4), "radiator", .01)
         b.pipe([(k*1.35, -5.1, .8), (k*1.35, -5.1, 7.45), (k*1.35, 5.1, 7.45), (k*1.35, 5.1, .8)], .12, "white")
     b.cyl((-1.6, -4.9, 1.05), (1.6, -4.9, 1.05), .3, "steel"); b.box((0, 4.9, 1.2), (1.5, .8, .9), "orange", .06)
+def pump(b, x, y):  # a pump on its skid: motor, coupling under a guard, volute with its outlet up at (x, y, 1.75) and its inlet towards +y, a valve and a gauge
+    for k in (-1, 1): b.box((x+k*.48, y-.95, .47), (.16, 3.1, .22), "grey", .02); [b.cyl((x+k*.48, y-.95+j*1.35, .56), (x+k*.48, y-.95+j*1.35, .64), .06, "bare", n=6) for j in (-1, 1)]
+    for j in (-1.4, -.45, .5, 1.4): b.box((x, y-.95+j, .47), (.82, .14, .18), "grey", .02)
+    b.box((x, y-1.55, .62), (1.0, 1.7, .08), "steel", .01); z = 1.12
+    b.cyl((x, y-2.05, z), (x, y-1.05, z), .36, "white", n=32)  # the motor, finned, with its fan cowl and terminal box
+    for i in range(26):
+        a = i/26*math.tau
+        if abs(math.sin(a)+1) > .25: b.box((x+math.cos(a)*.385, y-1.55, z+math.sin(a)*.385), (.10, .92, .022), "white", 0, Matrix.Rotation(-a, 3, "Y").to_quaternion())
+    b.cyl((x, y-2.40, z), (x, y-2.05, z), .40, "grey", n=32); b.cyl((x, y-2.41, z), (x, y-2.40, z), .33, "dark", n=28); [b.cyl((x+math.cos(a)*.34, y-2.42, z+math.sin(a)*.34), (x-math.cos(a)*.34, y-2.42, z-math.sin(a)*.34), .012, "steel", n=5) for a in [i*math.pi/6 for i in range(6)]]; b.cyl((x, y-1.05, z), (x, y-.98, z), .42, "white", n=32)
+    b.box((x+.44, y-1.55, z+.12), (.20, .42, .32), "grey", .03); b.pipe([(x+.50, y-1.55, z-.04), (x+.50, y-1.55, .72), (x+.50, y-.2, .72), (x+.50, y-.2, .40)], .03, "dark", False); [b.box((x+k*.27, y-1.55+j*.32, .74), (.16, .16, .20), "steel", .01) for k in (-1, 1) for j in (-1, 1)]
+    b.cyl((x, y-1.0, z), (x, y-.3, z), .07, "bare", n=14); b.cyl((x, y-.92, z), (x, y-.50, z), .20, "yellow", n=20); b.box((x, y-.71, .82), (.38, .36, .36), "yellow", .02); b.box((x, y-.40, .84), (.30, .18, .44), "steel", .02); b.cyl((x, y-.52, z), (x, y-.24, z), .19, "grey", n=20)
+    b.cyl((x, y-.24, z), (x, y-.17, z), .47, "grey", n=36); b.cyl((x, y-.17, z), (x, y+.17, z), .42, "grey", n=36); b.cyl((x, y+.17, z), (x, y+.23, z), .47, "grey", n=36); [b.cyl((x+math.cos(a)*.435, y-.27, z+math.sin(a)*.435), (x+math.cos(a)*.435, y+.26, z+math.sin(a)*.435), .026, "bare", n=6) for a in [(i+.5)/12*math.tau for i in range(12)]]; b.box((x, y, .72), (.60, .30, .24), "grey", .03)
+    b.cyl((x, y, z+.3), (x, y, z+.52), .19, "grey", n=20)
+    for w in (z+.52, z+.585): b.cyl((x, y, w), (x, y, w+.055), .31, "steel", n=26)
+    for i in range(8): a = (i+.5)/8*math.tau; b.cyl((x+math.cos(a)*.255, y+math.sin(a)*.255, z+.48), (x+math.cos(a)*.255, y+math.sin(a)*.255, z+.68), .025, "bare", n=6)
+    b.cyl((x, y+.23, z), (x, y+.42, z), .20, "grey", n=20); [b.cyl((x, y+w, z), (x, y+w+.05, z), .30, "steel", n=26) for w in (.42, .48)]; b.pipe([(x, y+.5, z), (x, y+.98, z), (x, y+.98, .2)], .16, "steel", False); b.cyl((x, y+.98, .30), (x, y+.98, .38), .28, "steel", n=22)
+    w = z+1.25; b.cyl((x, y, w-.24), (x, y, w+.24), .25, "grey", n=22); [b.cyl((x, y, w+e*.24-.03), (x, y, w+e*.24+.03), .32, "steel", n=24) for e in (-1, 1)]; b.cyl((x+.2, y, w), (x+.60, y, w), .09, "grey", n=14); b.cyl((x+.6, y, w), (x+.78, y, w), .028, "bare", n=8)
+    r = [V((x+.74, y+math.cos(i/18*math.tau)*.25, w+math.sin(i/18*math.tau)*.25)) for i in range(18)]; [b.cyl(r[i], r[(i+1) % 18], .024, "steel", n=6, cap=False) for i in range(18)]; [b.cyl(r[i], (x+.74, y, w), .018, "steel", n=6) for i in (0, 6, 12)]
+    b.cyl((x+.17, y-.0, z+.40), (x+.36, y, z+.40), .018, "bare", n=6); b.cyl((x+.36, y, z+.40), (x+.36, y, z+.50), .018, "bare", n=6); b.cyl((x+.34, y, z+.60), (x+.40, y, z+.60), .10, "bare", n=20); b.cyl((x+.40, y, z+.60), (x+.404, y, z+.60), .085, "white", n=20); b.box((x+.408, y+.02, z+.62), (.004, .012, .09), "dark", 0, Matrix.Rotation(-.6, 3, "X").to_quaternion())
+    b.text("P2", (x+.545, y-1.55, z+.13), .20, (0, 1, 0), (0, 0, 1), "white")
 @model
 def Retort(b):
     x, y = base(b, 2, 2); b.tank((-1.6, -2.6, 3.6), (-1.6, 2.6, 3.6), 2.2, "foil", 4)
     for k in (-2, 2): b.box((-1.6, k, 1.2), (3.2, .3, 1.8), "grey", .04)
-    b.cyl((3.0, -2.6, .4), (3.0, -2.6, 6.6), .95, "white"); b.cyl((3.0, -2.6, 6.6), (3.0, -2.6, 7.4), .95, "steel", r2=.3); b.pipe([(-1.6, -2.0, 5.7), (-1.6, -2.0, 7.0), (3.0, -2.0, 7.0), (3.0, -2.0, 6.0)], .2, "steel"); b.pipe([(3.0, 2.6, 1.0), (3.0, 2.6, 3.4), (.4, 2.6, 3.4)], .22, "orange"); b.box((3.2, 2.4, 1.0), (2.2, 2.4, 1.4), "white", .08); b.panels((3.2, 2.4, 1), (2.2, 2.4, 1.4), "z+", 2, 2); b.lamp((3, -3.9, 5.4), (0, .2, -.95)); port(b, 0, -y, 0, -1)
+    b.cyl((3.0, -2.6, .4), (3.0, -2.6, 6.6), .95, "white"); b.cyl((3.0, -2.6, 6.6), (3.0, -2.6, 7.4), .95, "steel", r2=.3); b.pipe([(-1.6, -2.0, 5.7), (-1.6, -2.0, 7.0), (3.0, -2.0, 7.0), (3.0, -2.0, 6.0)], .2, "steel"); b.pipe([(3.0, 3.0, 1.75), (3.0, 3.0, 3.4), (.4, 3.0, 3.4), (.4, 2.2, 3.4)], .18, "orange"); pump(b, 3.0, 3.0); b.lamp((3, -3.9, 5.4), (0, .2, -.95)); port(b, 0, -y, 0, -1)
 @model
 def Electrolyser(b):
     x, y = base(b, 2, 2); b.box((-2.6, 0, 1.9), (3.6, 9.2, 2.9), "white", .1); b.panels((-2.6, 0, 1.9), (3.6, 9.2, 2.9), "x-", 6, 2); b.panels((-2.6, 0, 1.9), (3.6, 9.2, 2.9), "z+", 2, 6, "steel")
@@ -400,7 +420,7 @@ def Rig(b):  # an outpost: legs that hold on, a drill, and somewhere to put the 
 def RigShin(b):  # slides in the leg above it until its foot is down. From the ankle up
     b.cyl((0, 0, 0), (0, 0, 3.55), .19, "bare"); [b.cyl((0, 0, z), (0, 0, z+.05), .20, "dark", n=20) for z in (.75, 1.25, 1.75, 2.25)]; b.cyl((0, 0, -.1), (0, 0, .28), .27, "steel")
 @model
-def RigFoot(b):  # a plate bolted to the rock, on a bed of crushed stone that fills what the rock leaves open under it. The ankle is the origin, the rock's highest point under the plate is at -.62. +X is away from the rig
+def RigFoot(b):  # a plate bolted to the rock. The stones round it are RigStoneA and B, which the game lays one by one. The ankle is the origin, the rock's highest point under the plate is at -.62. +X is away from the rig
     N = random.Random(11); X, Y = .95, .80
     b.ball((0, 0, 0), .27, "steel"); b.cyl((0, -.36, 0), (0, .36, 0), .115, "bare", n=16)
     for w in (-1, 1):  # the ankle: a pin through two cheeks welded to the plate
@@ -417,18 +437,17 @@ def RigFoot(b):  # a plate bolted to the rock, on a bed of crushed stone that fi
             if x == 0: p = V((0, w*.68, 0)); continue
             p = V((x, w*.57, 0)); q = Matrix.Rotation(N.uniform(-.25, .25), 3, "Z").to_quaternion(); b.box((p.x, p.y, -.49), (.27, .27, .035), "bare", .008, q); b.cyl(p+V((0, 0, -.475)), p+V((0, 0, -.385)), .088, "steel", n=6); b.cyl(p+V((0, 0, -.385)), p+V((0, 0, -.28)), .048, "bare", n=10); b.cyl(p+V((0, 0, -1.3)), p+V((0, 0, -.62)), .06, "steel", n=8)
     b.box((.62, .30, -.503), (.30, .11, .006), "orange", 0); b.box((-.60, -.20, -.503), (.20, .15, .006), "white", 0)  # which leg, and the load plate
-    m = 84; K = [(.90, -.60), (1.02, -.605), (1.07, -.625), (1.13, -.66), (1.20, -.71), (1.27, -.775), (1.35, -.87), (1.43, -1.0), (1.51, -1.2), (1.58, -1.5), (1.64, -1.8)]; wob = [N.uniform(-1, 1) for _ in range(12)]; rows = []
-    lay = lambda a, k: 1+(k-1)*(1+.45*sum(wob[c]*math.sin((c+1)*a+wob[c]*9) for c in range(7))/2.4) if k > 1 else k
-    for j, (k, z) in enumerate(K):
-        r = []
-        for i in range(m): p = out(i/m*math.tau, lay(i/m*math.tau, k), max(3, 5-j*.5))+V((0, 0, z)); t = min(1, max(0, j-.5)/2); h = noise.noise(p*5.5)*.07+noise.noise(p*13)*.05+noise.noise(p*27)*.022; r.append(b.bm.verts.new(p+V((p.x*h*.5, p.y*h*.5, h))*t))
-        rows.append(r)
-    for j in range(len(K)-1): [b.bm.faces.new((rows[j][i], rows[j][(i+1) % m], rows[j+1][(i+1) % m], rows[j+1][i])) for i in range(m)]
-    b.add([v for r in rows for v in r], "rubble", True)
-    for i in range(420):  # broken stones, thick on the bed, most of them small, a few thrown up against the edge of the plate
-        a = N.random()*math.tau; k = 1.015+N.random()**1.25*.50; z = next((z0+(z1-z0)*(k-k0)/(k1-k0) for (k0, z0), (k1, z1) in zip(K, K[1:]) if k0 <= k <= k1), -1.4); s_ = .018+.075*N.random()**2.6; g = bmesh.ops.create_icosphere(b.bm, subdivisions=1, radius=s_)["verts"]; d = V((N.uniform(.7, 1.35), N.uniform(.7, 1.35), N.uniform(.5, .9)))
-        for v in g: v.co = V((v.co.x*d.x, v.co.y*d.y, v.co.z*d.z))*N.uniform(.72, 1.22)
-        bmesh.ops.transform(b.bm, matrix=Matrix.Translation(out(a, lay(a, k), 4)+V((0, 0, z-s_*.1))) @ Matrix.Rotation(N.random()*6, 4, V((N.uniform(-1, 1), N.uniform(-1, 1), N.uniform(.1, 1))).normalized()), verts=g); b.add(g, "rubble")
+@model
+def RigStoneA(b): stone(b, 5)
+@model
+def RigStoneB(b): stone(b, 31)
+def stone(b, seed):  # one broken stone, a metre across: the game sets a few hundred of them round each foot, every one on the rock under it
+    N = random.Random(seed); g = bmesh.ops.create_icosphere(b.bm, subdivisions=3, radius=.62)["verts"]; cut = [(V((N.gauss(0, 1), N.gauss(0, 1), N.gauss(0, 1))).normalized(), N.uniform(.27, .47)) for _ in range(13)]
+    for v in g:
+        for n, d in cut: v.co -= n*max(0, v.co.dot(n)-d)
+        v.co *= 1+.07*noise.noise(v.co*4+V((seed, 0, 0))); v.co.z *= .78
+    b.add(g, "rubble")
+    bmesh.ops.dissolve_limit(b.bm, angle_limit=.09, verts=b.bm.verts[:], edges=b.bm.edges[:]); bmesh.ops.triangulate(b.bm, faces=b.bm.faces[:])
 @model
 def Drone(b):
     b.box((0, 0, 0), (1.6, 1.1, .8), "white", .16); b.panels((0, 0, 0), (1.6, 1.1, .8), "z+", 2, 1); b.ball((-.85, 0, .05), .26, "glass")
