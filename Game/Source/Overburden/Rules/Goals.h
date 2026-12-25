@@ -9,6 +9,6 @@ struct Aims { Aim near, middle, far; };  // three different kinds while there ar
 std::vector<Aim> Reachable(const State&);  // all that can be worked towards now, nearest first
 Aims Ahead(const State&); Aims Ahead(const std::vector<Aim>&);
 std::string OneMore(const State&);  // "One more load buys the glassworks." Empty when it would not be true. Meant for the dock: it tries out a load like your last few on a copy of the state
-struct Made_ { enum What : uint8_t { Deed_, Rank, First, Load, Row, Built } what; int row; std::string name, text, leaves; };  // leaves: what now stands in the yard, or "". Built: the crew or a caller has finished, row in Life
+struct Made_ { enum What : uint8_t { Deed_, Rank, First, Load, Row, Built } what; int row; std::string name, text, leaves; };  // leaves: what now stands in the yard, or "". Built: the crew or a caller has finished, row in Life, or -1 for one from Strays.h
 std::vector<Made_> SinceDock(const State&);  // what was done on the last trip and in the yard after it, the weightiest first. Empties when the ship next burns
 }  // namespace ob

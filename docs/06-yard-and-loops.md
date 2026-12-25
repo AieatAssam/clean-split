@@ -121,26 +121,26 @@ In the tests a wall on the right side stops every strike of a stream that otherw
 
 ## What the simulator says
 
-`tests/pacing.cpp` plays the real rules with four simple bots for 220 hours. Bots are not people. This finds dead ends and runaway income. It cannot find fun. Figures are medians over several yards.
+`tests/pacing.cpp` plays the real rules with four simple bots for 300 hours. Bots are not people. This finds dead ends and runaway income. It cannot find fun. Figures are medians over several yards.
 
 | Bot | Credits an hour | Lien cleared | Last region | First big hull | Works all built |
 |---|---|---|---|---|---|
-| Careful, builds factories | 82,400 | 22 h | 76 h | 77 h | 196 h |
-| Careful, never builds | 24,900 | 23 h | 127 h | never | never |
-| Careless, builds factories | 66,600 | 26 h | 99 h | 112 h | 23 of 25 stages |
+| Careful, builds factories | 95,200 | 20 h | 80 h | 79 h | 197 h |
+| Careful, never builds | 27,700 | 23 h | 131 h | never | never |
+| Careless, builds factories | 82,700 | 26 h | 103 h | 106 h | 225 h |
 | Leaves the yard running | 0 | never | never | never | never |
 
-Minutes between new things, nine in ten within and the longest in any of 11 yards. New means an unlock, a material, a region, a drawing, a stage of the Works, a named rock first tried or beaten, a find, a caller, a caller settled, or a build finished. Ranks, deeds and repeat sails do not count.
+Minutes between new things, nine in ten within and the longest in any yard. New means an unlock, a material, a region, a drawing, a stage of the Works, a named rock first tried or beaten, a find, a caller, a caller settled, or a build finished. Ranks, deeds and repeat sails do not count. These are the highest of four runs of 44 yards for each bot, and none of those yards was used to tune anything.
 
-| Bot | 1 to 10 h | 10 to 60 h | 60 to 120 h | 120 to 200 h |
-|---|---|---|---|---|
-| Careful, builds factories | 55, 82 | 67, 89 | 72, 121 | 85, 122 |
-| Careful, never builds | 74, 79 | 76, 94 | 81, 97 | 82, 117 |
-| Careless, builds factories | 64, 82 | 79, 98 | 87, 118 | 98, 324 |
+| Bot | 1 to 10 h | 10 to 60 h | 60 to 120 h | 120 to 200 h | 200 to 300 h |
+|---|---|---|---|---|---|
+| Careful, builds factories | 55, 85 | 67, 91 | 71, 116 | 74, 119 | 82, 132 |
+| Careful, never builds | 76, 85 | 77, 97 | 77, 111 | 79, 121 | 83, 139 |
+| Careless, builds factories | 69, 96 | 78, 101 | 86, 131 | 95, 123 | 77, 124 |
 
 - **These figures have finds, callers and builds switched on.** The game does not show them yet.
-- **The test fails** if a careful bot waits more than 3 hours between hours 60 and 200, if more than one wait in ten is over 90 minutes, or if any yard has fewer than two new things between minutes 24 and 42.
-- **It runs out soon after hour 200.** The finds and callers are used up by then. The careless yard that waits 324 minutes had used up its 63 finds by hour 196. After that there are builds, the hardest named rocks and sails.
+- **The test fails** if any yard of any of the three waits more than 3 hours at any time up to hour 300, if one wait in ten of a careful bot is over 90 minutes, if any yard has fewer than two new things between minutes 24 and 42, or if Smelting or the first ship comes clearly later than in the same yards without finds and callers. It checks 11 tuning yards and 44 others. `pace wide SEED YARDS` runs it on any others.
+- **It no longer runs out.** The table of finds is used up between hours 240 and 272. Lost ships, growing orders, marks and the yearly count carry on. Past hour 300 what comes is mostly those, and a player will come to know the parts they are made from.
 - **Rigs are used and measured.** About three are at work, and their ore is worth 7% of what is earned. Until now rigs broke within about 20 hours of play and nothing could mend them.
 - **The table is for a player who leaves the benches empty.** With all six filled the bot earned about 9% more when last measured.
 - **Care pays 19% more than carelessness.** Clean splits in a row add 5% ore each, up to 40%, and a burst resets the run. The bonus shows beside the cargo figure and under the words "Clean split", and each landing ends with a pay slip: tonnes, splits, worth.

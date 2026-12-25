@@ -66,11 +66,22 @@ Re-speccing costs a dock visit and a fee, never a restart.
 
 164 choices of two in `Rules/Life.h`. Taking one shuts the other for good, and what comes of it stands in the yard or on the ship. Things with no model are kept inside: those have words and a small lasting effect, and nothing outside.
 
-- **Finds (63)** come out of the rock on a clean split. After 75 minutes without anything new the next clean split has one. Keep it, or pass it on for a little money.
+- **Finds (63)** come out of the rock on a clean split. After 75 minutes without anything new the next clean split has one. The first is certain: if it has not turned up by the first docking after minute 24, it is found while the hold is emptied, and the first caller is at the airlock at the same docking. Keep it, or pass it on for a little money.
 - **Callers (49)** want ore, clean splits or work in one region. Some come only because of an earlier answer.
 - **Builds (52)** cost credits and raw ore, so a yard with no machines can do them all. The crew does one at a time.
 
 The small lasting effects stay small: with every row done, orders pay about a fifth more and the hold is at most six tonnes bigger. `LifeOn` is false until the yard page can show them.
+
+### What never runs out
+
+The table above is used up after about 250 hours. `Rules/Strays.h` goes on from there. It mixes in early, about one in three from the Shade on, so the change is not felt as an ending. Each one is put together from parts and from what this player has done, and each is a choice of two.
+
+- **In the rock:** a lost ship with a load, a log, people or only her hull, a net somebody left, a seam that runs on. Keep what is in it, or send it back to the owner. A log or a seam puts a real rich rock on the chart.
+- **Eight buyers**, one ore each. An order can be met at the same size or a larger one. Each larger one, and each thing sent back, makes the next order bigger, up to what the ship can carry in a few trips. After the third and the sixth something comes of it, the sixth with a small lasting effect.
+- **Five pilots** set a mark for clean splits in a row. It is worked out from the player's own share of clean cuts and is a little higher after every one beaten. The other way is a number of clean splits in one kind of rock.
+- **The count**, once a year (146 hours of play). What was landed this year against the year before, and money for one of two things that last until the next count.
+
+An order or a bet lapses after four hours of play without a penalty, so nobody is stuck with one they cannot do. Ships and callers take turns where they can.
 
 ## Something new, on a schedule
 

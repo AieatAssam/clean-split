@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <functional>
 #include <limits>
+#include <map>
 #include <vector>
 using namespace ob; int fails = 0;
 #include "old_save.h"

@@ -1,7 +1,7 @@
 """Craft, sails and ground for the opening film, built with the yard's tools. One unit is a metre, noses point along +X.
 blender -b --factory-startup -P art/blender/film.py -- [sheet.png|-] [only,names]"""
 import pathlib, sys, numpy as np
-src = (pathlib.Path(__file__).parent/"yard.py").read_text(); head, tail = src.split("D = {}\n", 1); exec(head.replace("lamp=(1, .93, .82)", "cloth=(.66, .62, .54), wood=(.28, .15, .06), mirror=(.86, .87, .88), amber=(.62, .30, .08), print=(.15, .146, .14), blackfoil=(.05, .045, .04), suit=(.035, .033, .032), skin=(.42, .24, .16), hair=(.05, .03, .02), shirt=(.75, .73, .68), film=(.62, .60, .56), sand=(.42, .31, .20), moon=(.17, .165, .16), earth=(.1, .2, .4), lamp=(1, .93, .82)")); D = {}; PLAIN = {}
+src = (pathlib.Path(__file__).parent/"yard.py").read_text(); head, tail = src.split("D = {}\n", 1); exec(head.replace("lamp=(1, .93, .82)", "worked=(.10,.095,.088), cityrock=(.13,.125,.12), bottle=(.20,.085,.045), worn=(.20,.195,.19), strap=(.05,.05,.052), glove=(.34,.31,.26), rime=(.8,.84,.88), pane=(1,.72,.40), leaf=(.055,.13,.03), soil=(.06,.045,.03), sandpath=(.34,.29,.22), red_=(.35,.05,.03), hazard=(.40,.23,.035), paving=(.30,.285,.26), chalk=(.42,.40,.37), cloth=(.66, .62, .54), wood=(.28, .15, .06), mirror=(.86, .87, .88), amber=(.62, .30, .08), print=(.15, .146, .14), blackfoil=(.05, .045, .04), suit=(.035, .033, .032), skin=(.42, .24, .16), hair=(.05, .03, .02), shirt=(.75, .73, .68), film=(.62, .60, .56), sand=(.42, .31, .20), moon=(.17, .165, .16), earth=(.1, .2, .4), lamp=(1, .93, .82)")); D = {}; PLAIN = {}
 def model(f): D[f.__name__] = f; return f
 def plain(f): PLAIN[f.__name__] = f; return f
 class B(B):  # film keeps the map it had when the sail was whole, however it is torn or curled
@@ -379,6 +379,222 @@ def Prints():  # six metres of dust and one set of boots, the nearest pressed cl
             bar = np.clip((np.abs(((u+.17)/.034) % 1-.5)-.17)/.16, 0, 1)*np.clip((.84-np.abs(v)/w)/.10, 0, 1); bar = bar*bar*(3-2*bar); floor = -.0155+.0075*(1-bar)+fbm(x*55, y*55, 60, 2)*.0012; lip = .0055*np.exp(-((d-1.13)/.09)**2)*(1+fbm(x*22, y*22, 70+i, 3)*2.2); z = z*(1-inside)+inside*floor+lip*(1-inside)
         e = np.clip((3-np.maximum(np.abs(x), np.abs(y)))/.6, 0, 1); e = e*e*(3-2*e); return z*e-.06*(1-e)+.004
     return ground("Prints", 6, 1200, f, "print", .9, 5)
+@model
+def SixRig(b):  # what was left in number six: the riser to the cap, rungs beside it, a rack of bottles with one gone, the hose it hung on, a glove. Origin on the floor under the way in
+    R_ = random.Random(6)
+    def curve(P, r, mat, n=10, seg=9):  # a hose or a strap edge through these points
+        P = [V(p) for p in P]; Q = [P[0]*2-P[1]]+P+[P[-1]*2-P[-2]]; pts = []
+        for i in range(1, len(Q)-2):
+            for k in range(seg): t = k/seg; p0, p1, p2, p3 = Q[i-1:i+3]; pts.append(.5*((2*p1)+(p2-p0)*t+(2*p0-5*p1+4*p2-p3)*t*t+(3*p1-p0-3*p2+p3)*t**3))
+        pts.append(P[-1]); k = b.slot(mat); L = []; up = V((0, 0, 1))
+        for i, p in enumerate(pts):
+            d = (pts[min(i+1, len(pts)-1)]-pts[max(i-1, 0)]).normalized(); s = d.cross(up); s = s.normalized() if s.length > .05 else V((1, 0, 0)); u2 = s.cross(d).normalized(); up = u2; L.append([b.bm.verts.new(p+(s*math.cos(j*math.tau/n)+u2*math.sin(j*math.tau/n))*r) for j in range(n)])
+        for a, c in zip(L, L[1:]):
+            for j in range(n): f = b.bm.faces.new((a[j], a[(j+1) % n], c[(j+1) % n], c[j])); f.material_index = k; f.smooth = True
+        for e in (L[0][::-1], L[-1]): b.bm.faces.new(e).material_index = k
+        return pts
+    def ribbon(P, w, side, mat="strap"):  # webbing, 45 mm wide
+        k = b.slot(mat); side = V(side).normalized(); L = [(b.bm.verts.new(V(p)-side*w/2), b.bm.verts.new(V(p)+side*w/2)) for p in P]; M_ = [(b.bm.verts.new(V(p)-side*w/2+o), b.bm.verts.new(V(p)+side*w/2+o)) for p in P for o in [V((0, .004, .001))]]
+        for a, c in list(zip(L, L[1:]))+[(q[::-1], w_[::-1]) for q, w_ in zip(M_, M_[1:])]: f = b.bm.faces.new((a[0], a[1], c[1], c[0])); f.material_index = k; f.smooth = True
+    px, py = -.95, 1.0  # the riser
+    b.cyl((px, py, .55), (px, py, 10.55), .105, "worn", n=28)
+    for z in (1.55, 3.55, 5.55, 7.55, 9.55):
+        for o in (-.028, .028): b.cyl((px, py, z+o-.024), (px, py, z+o+.024), .19, "worn", n=28)
+        for i in range(8): a = (i+.5)*math.tau/8; c = V((px+math.cos(a)*.155, py+math.sin(a)*.155, z)); b.cyl(c-V((0, 0, .075)), c+V((0, 0, .075)), .014, "worn", n=6)
+    for z in (6.6, 8.6): b.box((px, py+.33, z), (.09, .62, .09), "worn", .01); b.cyl((px, py, z-.05), (px, py, z+.05), .135, "worn", n=24)
+    b.cyl((px, py, 10.5), (px, py, 10.62), .95, "worn", n=48); b.cyl((px, py, 10.40), (px, py, 10.5), .82, "strap", n=48)
+    for i in range(12): a = i*math.tau/12; c = V((px+math.cos(a)*.885, py+math.sin(a)*.885, 10.5)); b.cyl(c-V((0, 0, .06)), c+V((0, 0, .02)), .026, "worn", n=6)
+    # the foot: a valve with a wheel, and the header that fed the rack
+    b.ball((px, py, .55), .17, "worn", (1, 1, .9)); b.cyl((px, py, .0), (px, py, .5), .06, "worn", n=16); b.box((px, py, .03), (.5, .5, .05), "worn", .01)
+    b.cyl((px, py, .55), (px, py-.36, .55), .035, "worn", n=12); w = V((px, py-.36, .55))
+    for i in range(24): a, c = i*math.tau/24, (i+1)*math.tau/24; b.cyl(w+V((math.cos(a)*.17, 0, math.sin(a)*.17)), w+V((math.cos(c)*.17, 0, math.sin(c)*.17)), .014, "hazard", n=8)
+    for i in range(3): a = i*math.tau/3+.4; b.cyl(w, w+V((math.cos(a)*.17, 0, math.sin(a)*.17)), .010, "hazard", n=6)
+    x0, y1 = -.30, 1.95; b.pipe([(px, py, .55), (px+.35, py, .55), (px+.35, y1+.02, .55), (px+.35, y1+.02, 1.86), (x0+2.45, y1+.02, 1.86)], .038, "worn")
+    # the rack: five bays, four bottles
+    for x in (x0-.10, x0+2.30):
+        for y in (y1-.20, y1+.16): b.box((x, y, .82), (.05, .05, 1.64), "worn", .006)
+        for z in (.10, .62, 1.24, 1.62): b.box((x, y1-.02, z), (.045, .36, .045), "worn", .005)
+    for z in (.62, 1.24): b.box((x0+1.10, y1+.16, z), (2.40, .045, .06), "worn", .006)
+    b.box((x0+1.10, y1-.02, .10), (2.40, .40, .05), "worn", .006); b.box((x0+1.10, y1-.20, .20), (2.40, .04, .14), "worn", .006); b.box((x0+1.10, y1+.16, 1.62), (2.40, .045, .045), "worn", .006)
+    for i in range(5):
+        x = x0+.14+.48*i; gone = i == 2; lean = 0 if i != 3 else .035
+        for z in (.62, 1.24):  # half a ring behind each bottle
+            for j in range(10): a, c = math.pi*j/10, math.pi*(j+1)/10; b.cyl((x+math.cos(a)*.195, y1-.06+math.sin(a)*.195, z), (x+math.cos(c)*.195, y1-.06+math.sin(c)*.195, z), .014, "worn", n=6)
+        b.cyl((x, y1+.02, 1.86), (x, y1+.02, 1.70), .022, "worn", n=10); b.box((x, y1+.02, 1.70), (.05, .07, .06), "worn", .008)
+        if not gone:
+            o = V((lean, 0, 0)); b.cyl((x, y1-.06, .16), V((x, y1-.06, 1.30))+o, .165, "bottle", n=40, cap=False); ball(b, V((x, y1-.06, .16)), .165, "bottle", (1, 1, .28), n=36); ball(b, V((x, y1-.06, 1.30))+o, .165, "bottle", (1, 1, .80), n=36)
+            b.cyl(V((x, y1-.06, 1.40))+o, V((x, y1-.06, 1.50))+o, .042, "worn", n=16); b.cyl(V((x, y1-.06, 1.50))+o, V((x, y1-.06, 1.545))+o, .055, "worn", n=6); b.cyl(V((x-.09, y1-.06, 1.525))+o, V((x+.05, y1-.06, 1.525))+o, .016, "worn", n=8); b.cyl(V((x-.10, y1-.06, 1.525))+o, V((x-.085, y1-.06, 1.525))+o, .04, "hazard", n=14)
+            b.cyl(V((x, y1-.06, 1.06))+o*.8, V((x, y1-.06, 1.13))+o*.8, .1662, "chalk", n=40, cap=False); curve([(x, y1+.02, 1.68), (x+.03, y1-.02, 1.63), (x+.10, y1-.05, 1.56), V((x+.05, y1-.06, 1.525))+o], .012, "strap", 8, 6)
+            for z in (.60, 1.22): ribbon([(x+math.cos(a)*.176+lean*z/1.3, y1-.06-math.sin(a)*.176, z+.01*math.sin(a*2+i)) for a in [math.pi*(k/18*1.12-.06) for k in range(19)]], .045, (0, 0, 1)); b.box((x+.05+lean*z/1.3, y1-.06-.184, z), (.06, .018, .062), "worn", .004)
+        else:
+            for z, s in ((.60, 1), (1.22, -1)):  # undone and never done up again: with nothing to pull it down a strap stays the way it was let go
+                ribbon([(x-.19, y1-.05, z), (x-.215, y1-.17, z+.01), (x-.17, y1-.32, z+.05*s), (x-.05, y1-.43, z+.10*s), (x+.10, y1-.46, z+.08*s), (x+.20, y1-.40, z+.13*s)], .045, (0, .1, 1)); ribbon([(x+.19, y1-.05, z), (x+.21, y1-.16, z-.02), (x+.24, y1-.26, z+.03*s)], .045, (0, .1, 1)); b.box((x+.24, y1-.27, z+.03*s), (.06, .02, .062), "worn", .004)
+            P = curve([(x, y1+.02, 1.68), (x+.01, y1-.10, 1.60), (x-.02, y1-.42, 1.55), (x-.16, y1-.78, 1.72), (x-.02, y1-1.08, 1.98), (x+.26, y1-1.10, 1.94), (x+.36, y1-.86, 1.66), (x+.22, y1-.74, 1.38)], .017, "strap", 10, 10); d = (P[-1]-P[-2]).normalized(); b.cyl(P[-1]-d*.02, P[-1]+d*.05, .027, "worn", n=6); b.cyl(P[-1]+d*.05, P[-1]+d*.10, .021, "worn", n=14)
+            for j in range(40): a = R_.random()*math.tau; q = P[-1]+d*(-.05+.13*R_.random())+V((math.cos(a), math.sin(a), R_.random()-.5))*.020; ball(b, q, .008+.011*R_.random(), "rime", n=8)
+    # rime grown on the valve and along the foot of the riser, where it leaked
+    k = b.slot("rime"); L = []; nz = lambda x, y, z: noise.fractal(V((x, y, z)), .8, 2.1, 5)
+    for i in range(64):  # a crust, thick at the leak and thin and broken higher up
+        z = .20+i*.022; row = []
+        for j in range(48): a = j*math.tau/48; c, d = math.cos(a), math.sin(a); body = .105+.075*max(0, 1-((z-.55)/.20)**2); q = nz(c*2.2, d*2.2, z*4.5); f_ = nz(c*7, d*7, z*16+9); row.append(b.bm.verts.new((px+c*(body+max(-.02, (.085*(1-(i/63)**.8)-.018)+q*.05+f_*.022)), py+d*(body+max(-.02, (.085*(1-(i/63)**.8)-.018)+q*.05+f_*.022)), z+f_*.02)))
+        L.append(row)
+    for a, c in zip(L, L[1:]):
+        for j in range(48): f = b.bm.faces.new((a[j], a[(j+1) % 48], c[(j+1) % 48], c[j])); f.material_index = k; f.smooth = True
+    # rungs up the wall of the way in, the size of a boot
+    for i in range(16):
+        z = 1.0+i*.42; x = px-.62; y = py+.30+(.0 if z > 5.7 else 0); c = V((x, y, z)); b.cyl(c-V((.19, 0, 0)), c+V((.19, 0, 0)), .016, "hazard", n=10)
+        for s in (-1, 1): b.cyl(c+V((s*.19, 0, 0)), c+V((s*.19, .10, 0)), .016, "hazard", n=8)
+    for s in (-1, 1): b.box((px-.62+s*.19, py+.41, 4.15), (.05, .03, 6.9), "worn", .005)
+    # one glove, pushed over the end of the rack by somebody who meant to come back for it
+    g = V((x0+2.30, y1-.215, 1.66)); q = Matrix.Rotation(.35, 4, "Y") @ Matrix.Rotation(-.25, 4, "X")
+    def gp(p): return g+(q @ V(p))
+    b.cyl(gp((0, 0, 0)), gp((0, 0, .13)), .062, "glove", r2=.052, n=20); b.cyl(gp((0, 0, -.012)), gp((0, 0, .018)), .070, "worn", n=20); ball(b, gp((0, 0, .175)), .056, "glove", (1.0, .55, 1.15), rot=q.to_4x4(), n=18)
+    for j, (dx, L_, bend) in enumerate(((-.040, .068, .55), (-.014, .080, .75), (.013, .076, .95), (.038, .060, 1.15))): a = gp((dx, 0, .215)); c = gp((dx*1.15, -.018*bend, .215+L_*.55)); e = gp((dx*1.2, -.060*bend, .215+L_*.55+.030)); limb(b, a, c, .0150, .0140, "glove"); limb(b, c, e, .0140, .0125, "glove")
+    limb(b, gp((-.046, -.01, .150)), gp((-.082, -.035, .195)), .018, .015, "glove"); limb(b, gp((-.082, -.035, .195)), gp((-.088, -.055, .235)), .015, .013, "glove")
+@plain
+def SixRoom():  # the chamber they cut, seen only from inside: a straight way in, a room, and a drift running off into the dark. Flutes from the cutting head, and half-barrels left by the drill
+    bm = bmesh.new()
+    def solid(prof, M=None, n=48):
+        g = [[bm.verts.new((M or Matrix()) @ V((math.cos(j*math.tau/n)*r, math.sin(j*math.tau/n)*r, z))) for j in range(n)] for r, z in prof]
+        for a, c in zip(g, g[1:]): [bm.faces.new((a[j], a[(j+1) % n], c[(j+1) % n], c[j])) for j in range(n)]
+        bm.faces.new(g[0][::-1]); bm.faces.new(g[-1])
+    solid([(2.9, -.02), (3.35, .30), (3.5, 1.3), (3.45, 3.2), (3.1, 4.4), (2.4, 5.3), (1.5, 5.9)]); solid([(1.62, 5.0), (1.56, 8), (1.66, 12)]); a = math.radians(163); solid([(1.0, 0), (1.06, 8), (.9, 16)], Matrix.Translation((math.cos(a)*2.4, math.sin(a)*2.4, 1.12)) @ (V((math.cos(a), math.sin(a), -.05)).to_track_quat("Z", "Y").to_matrix().to_4x4()))
+    me = bpy.data.meshes.new("SixRoom"); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new("SixRoom", me); sc.collection.objects.link(o); bpy.context.view_layer.objects.active = o
+    for kind, kw in (("REMESH", dict(mode="VOXEL", voxel_size=.036)),): m = o.modifiers.new("m", kind); [setattr(m, k, v) for k, v in kw.items()]; bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.ops.object.modifier_apply(modifier="m")
+    me = o.data; N = len(me.vertices); p = np.empty(N*3, np.float32); me.vertices.foreach_get("co", p); p = p.reshape(-1, 3).astype(np.float64); n = np.empty(N*3, np.float32); me.vertex_normals.foreach_get("vector", n); n = n.reshape(-1, 3).astype(np.float64)
+    def n3(q, s): return (vnoise(q[:, 0]+q[:, 2]*.73+31, q[:, 1]-q[:, 2]*.61+57, s)+vnoise(q[:, 1]+q[:, 0]*.57+71, q[:, 2]-q[:, 0]*.39+13, s+1)+vnoise(q[:, 2]+q[:, 1]*.33+11, q[:, 0]+q[:, 1]*.21+91, s+2))/3-.5
+    def f3(q, s, o_=4): return sum(n3(q*2**k, s+7*k)*.55**k for k in range(o_))
+    rr = np.random.default_rng(3); pts = p[rr.choice(N, 150, replace=False)]; tilt = rr.normal(0, .42, 150); deep = rr.uniform(.35, 1, 150); wob = p+np.stack([f3(p*1.3, 5+i, 3) for i in range(3)], -1)*.9; best = np.full(N, 1e9); who = np.zeros(N, int); nxt = np.full(N, 1e9)
+    for i, c in enumerate(pts): d = np.linalg.norm(wob-c, axis=1); m = d < best; nxt = np.where(m, best, np.minimum(nxt, d)); best = np.where(m, d, best); who = np.where(m, i, who)
+    flat = np.abs(n[:, 2]) > .75; az = np.arctan2(p[:, 1], p[:, 0]); rad = np.hypot(p[:, 0], p[:, 1]); u = np.where(flat, p[:, 0], az*np.clip(rad, 1.3, 3.5)); w = np.where(flat, p[:, 1], p[:, 2]); t = tilt[who]; x = u*np.cos(t)+w*np.sin(t)+f3(p*.9, 21, 2)*.10; W_ = .19
+    fr = (x/W_) % 1; flute = 1-(2*fr-1)**2; edge = np.clip((nxt-best)/.12, 0, 1); worn = np.clip(.62+f3(p*1.7, 61, 3)*2.0, 0, 1); cut = .085*deep[who]*flute*edge*worn
+    barrel = np.zeros(N)
+    for k, a_ in enumerate(np.radians(np.arange(-160, 200, 13.5))):  # the row of holes that marked out the room
+        a_ += rr.normal()*.012; lo, hi = .35+rr.random()*.5, 4.3-rr.random()*.8; q = (az-a_+np.pi) % (2*np.pi)-np.pi; s_ = np.abs(q*rad+(p[:, 2]-2)*rr.normal()*.02); on = (np.abs(n[:, 2]) < .5)*(rad > 2.6)*(rad < 4.2)*np.clip((p[:, 2]-lo)/.05, 0, 1)*np.clip((hi-p[:, 2])/.08, 0, 1); barrel = np.maximum(barrel, on*np.sqrt(np.clip(1-(s_/.085)**2, 0, 1))*.12)
+    cut = np.where(barrel > .012, barrel+.015, cut); lump = f3(p*.8, 41, 3)*.26*np.where(barrel > .012, .25, 1); grit = f3(p*7, 81, 3)*.020; p2 = p+n*(cut+lump+grit)[:, None]
+    me.vertices.foreach_set("co", p2.astype(np.float32).ravel()); me.update()
+    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().z > 11.0], context="FACES"); bmesh.ops.reverse_faces(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
+    m = o.modifiers.new("d", "DECIMATE"); m.ratio = .30; bpy.ops.object.modifier_apply(modifier="d"); me = o.data; me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool)); me.materials.clear(); me.materials.append(MAT["worked"])
+    N = len(me.vertices); p = np.empty(N*3, np.float32); me.vertices.foreach_get("co", p); p = p.reshape(-1, 3).astype(np.float64); d1 = np.linalg.norm((p-np.array((-.95, 1.0, .25)))*np.array((1, 1, .8)), axis=1); d2 = np.linalg.norm((p-np.array((-.95, 3.3, .9)))*np.array((.8, 1, .55)), axis=1); ice = np.clip(1.05-np.minimum(d1/1.05, d2/1.0)+f3(p*2.4, 90, 4)*1.5+f3(p*9, 95, 3)*.9, 0, 1); ice = ice*ice*(3-2*ice); deepness = np.clip(1-(np.hypot(p[:, 0], p[:, 1])-4.2)/6, .0, 1)
+    c = me.color_attributes.new("AO", "BYTE_COLOR", "CORNER"); li = np.empty(len(me.loops), int); me.loops.foreach_get("vertex_index", li); col = np.stack([deepness, 1-ice, deepness, np.ones(N)], -1)[li]; c.data.foreach_set("color", col.astype(np.float32).ravel()); me.uv_layers.new(name="UVMap"); me.validate(); return o
+# ---- the crater city, near enough to walk in: a floor, seven terraces cut into the crater's wall, and a garden under glass
+TERR = 7; FLOOR = 230.; STEP = 25.; RISE = 9.
+def cityz(r): return 0. if r < FLOOR else RISE*min(TERR, 1+math.floor((r-FLOOR)/STEP))
+@plain
+def CityGround():
+    e = []
+    for i in range(TERR+1): r = FLOOR+STEP*i; e += [r-.02, r+.35] if i < TERR else [r]
+    rs = np.unique(np.concatenate([np.linspace(0, FLOOR-2, 46), np.array(e), np.concatenate([np.linspace(FLOOR+STEP*i+1, FLOOR+STEP*(i+1)-1, 5) for i in range(TERR)]), FLOOR+TERR*STEP+np.linspace(0, 1, 110)**1.35*520])); th = np.linspace(math.radians(-25), math.radians(205), 1100); R_, A_ = np.meshgrid(rs, th, indexing="ij"); X, Y = R_*np.cos(A_), R_*np.sin(A_)
+    k = np.clip(np.floor((R_-FLOOR-.1)/STEP)+1, 0, TERR); Z = k*RISE; out_ = np.clip((R_-FLOOR-TERR*STEP)/300, 0, 2); low = .55+.45*np.clip(np.cos(A_-math.radians(62)), 0, 1); crag = np.abs(fbm(X/70, Y/70, 5, 7)); Z = Z+out_**.8*92*low*(1+fbm(X/120, Y/120, 9)*.9)-crag*46*np.clip(out_*3, 0, 1)+fbm(X/9, Y/9, 15, 5)*3.0*np.clip(out_*8, 0, 1)+fbm(X/14, Y/14, 25, 5)*.12*(R_ > 40)*(k == 0)
+    v = np.stack([X, Y, Z], -1).reshape(-1, 3); n, m = R_.shape; i = np.arange(n*m).reshape(n, m); f = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); me = bpy.data.meshes.new("CityGround"); me.vertices.add(len(v)); me.vertices.foreach_set("co", v.astype(np.float32).ravel()); me.loops.add(f.size); me.loops.foreach_set("vertex_index", f.ravel()); me.polygons.add(len(f)); me.polygons.foreach_set("loop_start", np.arange(0, f.size, 4)); me.update(calc_edges=True); rc = np.repeat((rs[:-1]+rs[1:])/2 > FLOOR+TERR*STEP, m-1); me.polygons.foreach_set("use_smooth", rc)
+    uv = me.uv_layers.new(name="UVMap"); q = np.stack([X+Z*.0, Y+Z*.9], -1).reshape(-1, 2); uv.data.foreach_set("uv", q[f.ravel()].astype(np.float32).ravel()); me.materials.append(MAT["cityrock"]); me.validate(); o = bpy.data.objects.new("CityGround", me); sc.collection.objects.link(o); return o
+def at(r, a, z=0): return V((math.cos(a)*r, math.sin(a)*r, z))
+def person(b, p, mat, R_, inside=False):  # small in the picture, but standing like somebody: weight on one leg, arms, a head turned
+    h = 1.62+.22*R_.random(); p = V(p); a = R_.random()*math.tau; x = V((math.cos(a), math.sin(a), 0)); y = V((-x.y, x.x, 0)); st = .08+.16*R_.random(); hip = p+V((0, 0, h*.48)); neck = p+V((0, 0, h*.82))+x*.03
+    for k in (-1, 1): b.cyl(p+y*.10*k+x*st*k*.7, hip+y*.09*k, .070, "dark", r2=.095, n=6); sh = neck+y*.20*k-V((0, 0, .06)); el = p+V((0, 0, h*.62))+y*.29*k+x*(.05-.10*R_.random()); b.cyl(sh, el, .06, mat, r2=.05, n=6); b.cyl(el, el+V((0, 0, -.18))+x*(.05+.20*R_.random()), .05, mat, r2=.04, n=6)
+    b.cyl(hip-V((0, 0, .04)), neck, .15, mat, r2=.20, n=9); b.round(neck, .19, mat, (1, 1, .5), n=8, low=-2); b.round(p+V((0, 0, h*.93))+x*.03, .115, ("wood" if R_.random() < .5 else "sandpath") if inside else "white", (1, .9, 1.15), n=8, low=-2)
+def house(b, c, w, d, h, yaw, R_, mat, lit=.4):  # a block with a set-back top, a parapet, rows of deep windows, and what stands on a roof
+    q = Matrix.Rotation(yaw, 4, "Z"); Q = q.to_quaternion(); c = V(c); P = lambda x, y, z: c+(Q @ V((x, y, z)))
+    b.box(P(0, 0, h/2), (w, d, h), mat, .12, Q); b.box(P(0, 0, h+.12), (w+.5, d+.5, .30), "grey", .05, Q); top = h+.27
+    if R_.random() < .65: w2, d2, h2 = w*R_.uniform(.35, .65), d*.6, R_.uniform(2.6, 3.4); o = (w-w2)*(R_.random()-.5)*.7; b.box(P(o, 0, top+h2/2), (w2, d2, h2), mat, .10, Q); b.box(P(o, 0, top+h2+.08), (w2+.3, d2+.3, .16), "grey", .03, Q); [b.box(P(o+(i-1)*w2*.28, -d2/2, top+h2*.55), (w2*.18, .10, 1.0), "pane" if R_.random() < lit else "glass", 0, Q) for i in range(3)]
+    for i in range(R_.randrange(2, 5)):
+        x, y = (R_.random()-.5)*w*.8, (R_.random()-.5)*d*.7; k = R_.random()
+        if k < .4: b.box(P(x, y, top+.45), (1.3, .9, .9), "grey", .04, Q)
+        elif k < .7: b.cyl(P(x, y, top), P(x, y, top+1.3), .38, "white", n=14)
+        else: b.cyl(P(x, y, top), P(x, y, top+R_.uniform(2.5, 5)), .04, "steel", n=6)
+    nf = max(1, int(h/3.0)); fh = h/nf
+    for sx, L, D_, rot in ((0, w, d, 0), (1, d, w, math.pi/2), (2, w, d, math.pi), (3, d, w, -math.pi/2)):
+        s = Matrix.Rotation(rot, 4, "Z").to_quaternion(); m = max(1, int(L/2.3))
+        for f in range(nf):
+            for i in range(m):
+                if R_.random() < .14: continue
+                t = (i+.5)/m*L-L/2; z = f*fh+fh*.56; door = f == 0 and i == m//2 and sx % 2 == 0; b.box(c+(Q @ (s @ V((t, -D_/2-.01, 1.15 if door else z)))), (1.0, .10, 2.1 if door else .95), "pane" if R_.random() < lit else "glass", 0, Q @ s); b.box(c+(Q @ (s @ V((t, -D_/2-.12, (2.35 if door else z+.68))))), (1.6, .30, .10), "grey", 0, Q @ s)
+def dome(b, c, r, R_, lit=.5):  # printed shell over a pressure bladder: a drum, ribs, a ring of windows, a lantern on top
+    c = V(c); b.cyl(c, c+V((0, 0, r*.22)), r*1.02, "print", n=56); b.cyl(c+V((0, 0, r*.22)), c+V((0, 0, r*.27)), r*1.05, "grey", n=56); b.round(c+V((0, 0, r*.27)), r, "white", (1, 1, .62), 56, 0.)
+    for i in range(16):
+        a = i*math.tau/16; P = [c+V((math.cos(a)*r*1.012*math.cos(t), math.sin(a)*r*1.012*math.cos(t), r*.27+r*.628*math.sin(t))) for t in [k*math.pi/2/9 for k in range(9)]]; [b.cyl(p, q, .16, "grey", n=6) for p, q in zip(P, P[1:])]
+        for k in (-.28, 0, .28): a2 = (i+.5+k)*math.tau/16; p = c+V((math.cos(a2)*r*1.025, math.sin(a2)*r*1.025, r*.12)); b.box(p, (.12, r*.075, r*.085), "pane" if R_.random() < lit else "glass", 0, Matrix.Rotation(a2, 3, "Z").to_quaternion())
+    b.cyl(c+V((0, 0, r*.86)), c+V((0, 0, r*1.0)), r*.13, "grey", n=20); b.cyl(c+V((0, 0, r*.90)), c+V((0, 0, r*.96)), r*.134, "pane", n=20)
+class Many_:  # thousands of plain boxes, rods and lumps, written straight into lists: Blender's own operators walk the whole mesh for every one
+    def __init__(s): s.v = []; s.f = []; s.k = []; s.sm = []; s.m = []
+    def slot(s, n):
+        if n not in s.m: s.m.append(n)
+        return s.m.index(n)
+    def put(s, v, f, mat, smooth): o = len(s.v); k = s.slot(mat); s.v += v; s.f += [[i+o for i in q] for q in f]; s.k += [k]*len(f); s.sm += smooth if isinstance(smooth, list) else [smooth]*len(f)
+    def box(s, c, d, mat="white", bev=0, rot=None):
+        c = V(c); v = [c+((rot @ p) if rot else p) for x in (-.5, .5) for y in (-.5, .5) for z in (-.5, .5) for p in [V((x*d[0], y*d[1], z*d[2]))]]; s.put(v, [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]], mat, False)
+    def cyl(s, a, b, r, mat="white", r2=None, n=12, cap=True):
+        a, b = V(a), V(b); q = (b-a).to_track_quat("Z", "Y"); r2 = r if r2 is None else r2; v = [p+(q @ V((math.cos(j*math.tau/n)*w, math.sin(j*math.tau/n)*w, 0))) for p, w in ((a, r), (b, r2)) for j in range(n)]; s.put(v, [[j, (j+1) % n, n+(j+1) % n, n+j] for j in range(n)]+[list(range(n))[::-1], list(range(n, 2*n))], mat, [True]*n+[False]*2)
+    def round(s, c, r, mat, sq=(1, 1, 1), n=12, low=0., wob=None):  # a ball, or the top of one
+        c = V(c); m = max(3, n//2); v = []; t0 = low
+        for i in range(m+1):
+            t = t0+(math.pi/2-t0)*i/m if t0 > -1 else -math.pi/2+math.pi*i/m
+            for j in range(n): a = j*math.tau/n; w = wob() if wob else 1; v.append(c+V((math.cos(a)*math.cos(t)*r*sq[0], math.sin(a)*math.cos(t)*r*sq[1], math.sin(t)*r*sq[2]))*w)
+        s.put(v, [[i*n+j, i*n+(j+1) % n, (i+1)*n+(j+1) % n, (i+1)*n+j] for i in range(m) for j in range(n)], mat, wob is None)
+    def done(s, name):
+        me = bpy.data.meshes.new(name); me.from_pydata([tuple(p) for p in s.v], [], s.f); me.polygons.foreach_set("material_index", s.k); me.polygons.foreach_set("use_smooth", s.sm); [me.materials.append(MAT[m]) for m in s.m]; me.uv_layers.new(name="UVMap"); uv = me.uv_layers[0].data
+        for f in me.polygons:
+            n = f.normal; k = max(range(3), key=lambda i: abs(n[i])); a, b = [(1, 2), (0, 2), (0, 1)][k]
+            for l, i in zip(f.loop_indices, f.vertices): p = me.vertices[i].co; uv[l].uv = (p[a], p[b])
+        o = bpy.data.objects.new(name, me); sc.collection.objects.link(o); c = me.color_attributes.new("AO", "BYTE_COLOR", "CORNER"); me.color_attributes.active_color = c; return o
+@plain
+def City():
+    b = Many_(); city(b); o = b.done("City"); [setattr(q, "hide_render", q != o) for q in bpy.data.objects]; bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o; sc.render.engine = "CYCLES"; sc.cycles.samples = 16; sc.world = sc.world or bpy.data.worlds.new("w"); sc.render.bake.target = "VERTEX_COLORS"
+    try: p = bpy.context.preferences.addons["cycles"].preferences; p.compute_device_type = "METAL"; p.get_devices(); [setattr(d, "use", True) for d in p.devices]; sc.cycles.device = "GPU"
+    except Exception as e: print("LOG cpu", e)
+    bpy.ops.object.bake(type="AO", target="VERTEX_COLORS"); return o
+def city(b):
+    R_ = random.Random(12); lamp = lambda p, h=5.0: (b.cyl(p, V(p)+V((0, 0, h)), .06, "grey", n=6), b.box(V(p)+V((0, 0, h)), (.7, .28, .10), "pane", 0))
+    lo, hi = math.radians(22), math.radians(158)
+    for k in range(TERR):  # each terrace: homes cut into its face, a street along its edge, houses standing on it
+        r0 = FLOOR+STEP*k; z0 = RISE*k; z1 = z0+RISE; a = lo
+        while a < hi:
+            w = R_.uniform(8, 13); da = w/r0; m = a+da/2; q = Matrix.Rotation(m-math.pi/2, 3, "Z").to_quaternion(); c = at(r0-.25, m, z0+RISE/2)
+            if R_.random() < .86:
+                b.box(c, (w-.9, 1.2, RISE-.7), R_.choice(("block", "block", "print", "white")), .12, q)
+                for f in range(3):
+                    for i in range(int((w-2)/2.1)):
+                        if R_.random() < .12: continue
+                        x = (i+.5)*2.1-(w-2)/2; b.box(c+(q @ V((x, -.62, -RISE/2+1.75+f*2.65))), (.95, .08, 1.0), "pane" if R_.random() < .24 else "glass", 0, q); 
+                    b.box(c+(q @ V((0, -1.0, -RISE/2+3.02+f*2.65))), (w-1.2, .9, .14), "grey", 0, q)
+            else:  # steps between streets
+                for i in range(24): b.box(c+(q @ V((-w*.36+i*w*.03, -1.3, -RISE/2+(i+1)*RISE/24-.1))), (w*.032, 2.0, .22), "grey", 0, q)
+            for s in (z1,): b.box(at(r0+.35, m, s+1.05), (w, .05, .06), "steel", 0, q); b.box(at(r0+.35, m, s+.55), (w, .04, .05), "steel", 0, q); b.box(at(r0+.35, a, s+.5), (.07, .07, 1.0), "steel", 0, q)
+            b.box(at(r0+3.4, m, z1+.05), (w+.1, 4.6, .10), "deck", 0, q); b.box(at(r0+6.0, m, z1+.10), (w+.1, .5, .20), "block", 0, q); a += da
+        a = lo+.02
+        while a < hi-.03:
+            w, d, h = R_.uniform(8, 16), R_.uniform(7, 10), R_.choice((3.2, 6.2, 6.2, 8.4)); r = r0+13.0; m = a+w/2/r
+            if R_.random() < .80: house(b, at(r, m, z1), w, d, h, m-math.pi/2, R_, R_.choice(("block", "white", "print", "block")), .20)
+            else: b.cyl(at(r, m, z1), at(r, m, z1+R_.uniform(4, 7)), 2.6, "white", n=24); b.cyl(at(r+6, m, z1), at(r+6, m, z1+4), 1.8, "grey", n=20)
+            a += (w+R_.uniform(3, 9))/r
+        for i in range(46): m = lo+(hi-lo)*(i+.5)/46; lamp(at(r0+1.4, m, z1))
+        for i in range(26): person(b, at(r0+R_.uniform(1.6, 5.4), R_.uniform(lo, hi), z1+.1), R_.choice(("white", "orange", "white", "yellow")), R_)
+    for a in (48, 76, 104, 132):  # streets from the garden to the terraces
+        a = math.radians(a); q = Matrix.Rotation(a, 3, "Z").to_quaternion(); b.box(at(196, a, .10), (68, 7, .16), "deck", 0, q); [b.box(at(196, a, .14)+(q @ V((0, s*3.8, 0))), (68, .5, .24), "block", 0, q) for s in (-1, 1)]; [lamp(at(166+i*12, a, .1)+(q @ V((0, 4.4, 0)))) for i in range(6)]
+    for i in range(120): a, c = lo+(hi-lo)*i/120, lo+(hi-lo)*(i+1)/120; m = (a+c)/2; q = Matrix.Rotation(m-math.pi/2, 3, "Z").to_quaternion(); b.box(at(222, m, .12), (222*(c-a)+.3, 8, .20), "deck", 0, q); [b.box(at(222+s*.72, m, .27), (222*(c-a)+.1, .09, .10), "steel", 0, q) for s in (-1, 1)]
+    for i in range(3): m = math.radians(82)-i*.057; q = Matrix.Rotation(m-math.pi/2, 3, "Z").to_quaternion(); c = at(222, m, 1.9); b.box(c, (12, 2.7, 2.7), "white", .35, q); b.box(c+V((0, 0, .35)), (11, 2.76, .95), "pane", .05, q); b.box(c+V((0, 0, -1.05)), (12.05, 2.75, .35), "orange", .05, q)
+    dome(b, (-92, 166, 0), 21, R_); dome(b, (-122, 118, 0), 14, R_); dome(b, (104, 160, 0), 17, R_); dome(b, (62, 196, 0), 10, R_); dome(b, (-44, 200, 0), 9, R_)
+    for x, y, w, d, h, t in ((-66, 104, 20, 11, 6.4, .2), (-96, 82, 15, 12, 9.2, .1), (-148, 158, 18, 10, 6.4, -.4), (64, 112, 18, 11, 9.2, -.1), (92, 100, 13, 12, 6.4, -.25), (126, 122, 20, 10, 6.4, -.5), (138, 172, 15, 11, 9, .4), (18, 204, 17, 9, 6.4, 0), (-14, 206, 13, 8, 9, 0), (72, 74, 16, 10, 6.4, -.2), (-60, 60, 14, 10, 6.4, .3), (112, 60, 18, 11, 9.2, -.1), (-112, 48, 20, 12, 6.4, .2)): house(b, (x, y, 0), w, d, h, t, R_, R_.choice(("block", "white", "print")), .22)
+    # the garden: eighty metres of ribs and clear glass, trees, beds, a pool, a path with benches, and people who came to see it get light
+    gx, gy, hw, hd, hh = 0, 140, 42, 14, 12.5; b.box((gx, gy, .35), (2*hw+3, 2*hd+3, .7), "block", .1); b.box((gx, gy, .72), (2*hw-.5, 2*hd-.5, .10), "soil", 0)
+    arch = lambda x: [V((gx+x, gy+math.cos(t)*hd, .7+math.sin(t)*hh)) for t in [math.pi*k/16 for k in range(17)]]
+    for i in range(15): x = -hw+i*6.; P = arch(x); [b.cyl(p, q, .15 if i % 7 else .26, "white", n=8) for p, q in zip(P, P[1:])]
+    for k in range(17): t = math.pi*k/16; b.cyl((gx-hw, gy+math.cos(t)*hd, .7+math.sin(t)*hh), (gx+hw, gy+math.cos(t)*hd, .7+math.sin(t)*hh), .07, "white", n=6)
+    for s in (-1, 1): [b.cyl((gx+s*hw, gy+y, .7), (gx+s*hw, gy+y, .7+hh*math.sqrt(1-(y/hd)**2)), .09, "white", n=6) for y in range(-12, 13, 3)]; [b.cyl((gx+s*hw, gy-hd*math.sqrt(1-(z/hh)**2), .7+z), (gx+s*hw, gy+hd*math.sqrt(1-(z/hh)**2), .7+z), .07, "white", n=6) for z in (4, 8)]; b.box((gx+s*(hw+3), gy, 2.2), (6, 5, 3.2), "white", .3); b.box((gx+s*(hw+6.05), gy, 1.9), (.1, 2.2, 2.4), "pane", 0)
+    b.box((gx, gy, .80), (2*hw-2, 3.4, .08), "sandpath", 0)
+    for s in (-1, 1):
+        for i in range(6):
+            x = -35+i*14; b.box((gx+x, gy+s*6.6, .95), (11.6, 7.2, .5), "block", .08); 
+            for j in range(260): c = V((gx+x+(R_.random()-.5)*10.8, gy+s*6.6+(R_.random()-.5)*6.4, 1.2)); b.round(c+V((0, 0, R_.random()*.35)), R_.uniform(.10, .42), "leaf" if R_.random() < .93 else "hazard", n=5, low=-2, wob=lambda: R_.uniform(.6, 1.35))
+            for t in range(2 if i % 2 else 1):
+                c = V((gx+x+(-3 if t else 2.4)+R_.random(), gy+s*(5.2+2.2*t), 1.1)); H = R_.uniform(4.2, 6.4); b.cyl(c, c+V((0, 0, H*.55)), .16, "wood", r2=.10, n=8)
+                for j in range(150): d = V((R_.gauss(0, 1), R_.gauss(0, 1), R_.gauss(0, .8))); d = d.normalized()*(R_.random()**.4)*V((1.9, 1.9, 1.6)).x; b.round(c+V((0, 0, H*.72))+V((d.x, d.y, d.z*.8)), R_.uniform(.12, .34), "leaf", n=5, low=-2, wob=lambda: R_.uniform(.7, 1.3))
+    for i in range(12): x = -36+i*6.6; b.box((gx+x, gy+(1.25 if i % 2 else -1.25), 1.12), (1.7, .45, .07), "wood", 0); [b.box((gx+x+s*.7, gy+(1.25 if i % 2 else -1.25), .95), (.08, .4, .32), "grey", 0) for s in (-1, 1)]
+    for i in range(34): person(b, (gx+R_.uniform(-39, 39), gy+R_.uniform(-1.5, 1.5), .84), R_.choice(("orange", "white", "yellow", "suit", "red_")), R_, True)
+    b.box((gx, gy-30, .10), (110, 26, .14), "paving", 0); [b.box((gx+x, gy-30, .19), (.14, 26, .012), "deck", 0) for x in range(-54, 55, 6)]; [b.box((gx, gy-30+y, .19), (110, .14, .012), "deck", 0) for y in (-12, -6, 0, 6, 12)]  # the square in front
+    for i in range(46): person(b, (gx+R_.gauss(0, 24), gy-20+R_.gauss(0, 5), .18), R_.choice(("white", "white", "orange", "yellow")), R_)
+    for x in range(-48, 49, 16): lamp((gx+x, gy-42, .2)); lamp((gx+x, gy-18, .2))
+    for i in range(5): x = -44+i*22; b.box((gx+x, gy-36, .55), (5, 1.6, .8), "block", .1)
+    b.cyl((86, 134, 0), (86, 134, 26), .35, "steel", r2=.18, n=10); b.box((86, 134, 26), (2.6, 2.6, .5), "grey", .05)
 @plain
 def Globe():
     n, m = 512, 256; me = bpy.data.meshes.new("Globe"); lo = np.linspace(-np.pi, np.pi, n+1); la = np.linspace(np.pi/2, -np.pi/2, m+1); A, L = np.meshgrid(la, lo, indexing="ij"); v = np.stack([np.cos(A)*np.cos(L), np.cos(A)*np.sin(L), np.sin(A)], -1).reshape(-1, 3); uvs = np.stack([(L+np.pi)/(2*np.pi), (A+np.pi/2)/np.pi], -1).reshape(-1, 2); i = np.arange((m+1)*(n+1)).reshape(m+1, n+1); f = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4)
@@ -386,5 +602,5 @@ def Globe():
 OUT = ROOT/"assets/game/film"
 for n, f in PLAIN.items():
     if ONLY and n not in ONLY: continue
-    o = f(); [q.select_set(False) for q in bpy.data.objects]; o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.export_scene.fbx(filepath=str(OUT/f"SM_{n}.fbx"), use_selection=True, mesh_smooth_type="FACE", axis_forward="-Z", axis_up="Y", bake_anim=False, path_mode="STRIP"); print("LOG", n, len(o.data.polygons)); bpy.data.objects.remove(o)
+    o = f(); [q.select_set(False) for q in bpy.data.objects]; o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.export_scene.fbx(filepath=str(OUT/f"SM_{n}.fbx"), use_selection=True, mesh_smooth_type="FACE", colors_type="LINEAR", axis_forward="-Z", axis_up="Y", bake_anim=False, path_mode="STRIP"); print("LOG", n, len(o.data.polygons)); bpy.data.objects.remove(o)
 exec("OUT = OUT; "+tail[tail.index("objs = []"):].replace("*34", "*110").replace("-= 34", "-= 110").replace("*17", "*55"))
