@@ -10,7 +10,7 @@ namespace Input {
 	void Poll(APlayerController* Pc, float Dt, bool Menu, float Unit);  // once a frame, before anything asks. Unit: pixels to a layout unit
 	EHand Hand(); bool Down(EAct A); bool Hit(EAct A); bool Up(EAct A); FVector Move(); FVector2D Look(float Dt); float Roll();
 	FIntPoint Nav(); bool Focus(); bool Stick();  // Nav: one step through a menu. Focus: menus are being walked, not pointed at. Stick: the stick moved last, not the pad
-	FVector2f Point(); bool Click(); bool Held(); FVector2f Drag(); float Zoom();  // the pointer, in pixels
+	FVector2f Point(); void Drop();  /* a finger that is down now will press nothing when it lifts */ bool Click(); bool Held(); FVector2f Drag(); float Zoom();  // the pointer, in pixels
 	void Glass(TArray<FTouchKey> Keys); const TArray<FTouchKey>& Glass(); FVector2f Thumb(FVector2f& From); FString Name(EAct A);  // Name: what the thing to press is called on the device in hand
 	void Rumble(APlayerController* Pc, float Amount, float Time); FInputSet& Set(); void SaveSet(); void Clear();
 	inline FVector2f Pin{-1, -1};  // used by the test pilot only: where its pointer is, in pixels, whatever the real one on this desk is doing

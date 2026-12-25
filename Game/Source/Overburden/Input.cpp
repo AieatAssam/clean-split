@@ -53,7 +53,7 @@ void Input::Poll(APlayerController* pc, float Dt, bool menu, float unit) {
 	LookBy *= Set().Speed; if (Set().Invert) LookBy.Y *= -1; if (menu && Hold && In == EHand::Keys) { static FVector2f last(-1, -1); if (!Tap && last.X >= 0) Moved = mouse - last; last = mouse; }
 }
 EHand Input::Hand() { return In; } bool Input::Down(EAct a) { return Now[int(a)]; } bool Input::Hit(EAct a) { return Now[int(a)] && !Was[int(a)]; } bool Input::Up(EAct a) { return !Now[int(a)] && Was[int(a)]; } FVector Input::Move() { return Go.GetClampedToMaxSize(1.4); } FVector2D Input::Look(float) { return LookBy; } float Input::Roll() { return Rolling; }
-FIntPoint Input::Nav() { return Step; } bool Input::Focus() { return Walk; } bool Input::Stick() { return StickLast; } FVector2f Input::Point() { return At; } bool Input::Click() { return Tap; } bool Input::Held() { return Hold; } FVector2f Input::Drag() { return Moved; } float Input::Zoom() { return Pinch; }
+FIntPoint Input::Nav() { return Step; } bool Input::Focus() { return Walk; } bool Input::Stick() { return StickLast; } FVector2f Input::Point() { return At; } bool Input::Click() { return Tap; } void Input::Drop() { for (auto& f : F) if (f.On) f.Gone = 1e6f; Tap = false; } bool Input::Held() { return Hold; } FVector2f Input::Drag() { return Moved; } float Input::Zoom() { return Pinch; }
 void Input::Glass(TArray<FTouchKey> k) { Pads = MoveTemp(k); } const TArray<FTouchKey>& Input::Glass() { return Pads; }
 FVector2f Input::Thumb(FVector2f& from) { for (auto& f : F) if (f.On && f.Role == 2) { from = f.From; return f.At; } from = FVector2f(-1, -1); return from; }
 FString Input::Name(EAct a) {
