@@ -11,59 +11,75 @@ bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; rng = 
 # ---------------------------------------------------------------- materials
 def img(n, s, cs):
     i = bpy.data.images.load(str(ROOT/f"assets/tex/{n}_{s}.png"), check_existing=True); i.colorspace_settings.name = cs; return i
-def mat(name, col, rough, metal=0, tex=None, scale=.6, wear=0, bump=0, dirt=.0, spec=.5):
+BOAT = globals().get("BOAT", "wren")  # the other boats set this before they read this file
+AGE = dict(wren=1., heron=.42, auk=.38, tern=.26, pelican=.24)[BOAT]  # Gunnel worked the Wren for thirty years; the others are sold after a refit
+DUST = dict(wren=(-3.5, -9.5, .9, -1.6), heron=(-7., -15., 0, -3.6), auk=(-11., -20., -.8, -5.2), tern=(-10., -17.5, .2, -3.2), pelican=(-7., -14., .6, -5.))[BOAT]  # where rock dust settles: from x to x, from z down to z
+def mat(name, col, rough, metal=0, tex=None, scale=.6, wear=0, bump=0, dirt=.0, spec=.5, kind="paint"):
+    """kind paint: lacquer on aluminium. metal: machined steel that rock has rubbed. cloth: woven. nozzle: heat-stained alloy. Everything marked bake goes into the boat's own maps."""
     m = bpy.data.materials.new(name); t = m.node_tree; b = next(n for n in t.nodes if n.type == "BSDF_PRINCIPLED"); N = t.nodes.new; L = t.links.new
+    def plug(v, s): L(v, s) if isinstance(v, bpy.types.NodeSocket) else setattr(s, "default_value", (v, v, v, 1) if s.type == "RGBA" and isinstance(v, (int, float)) else v)
     def mix(f, a, c, mode="MIX"):
         x = N("ShaderNodeMix"); x.data_type = "RGBA"; x.blend_type = mode; i = [q for q in x.inputs if q.enabled]
-        for q, v in zip(i, (f, a, c)):
-            if isinstance(v, bpy.types.NodeSocket): L(v, q)
-            else: q.default_value = v
+        for q, v in zip(i, (f, a, c)): plug(v, q)
         return next(q for q in x.outputs if q.enabled)
     def rng_(s, lo, hi, a=0, c=1):
         r = N("ShaderNodeMapRange"); L(s, r.inputs[0]); [setattr(r.inputs[k+1], "default_value", v) for k, v in enumerate((lo, hi, a, c))]; return r.outputs[0]
+    def op(kind_, a, k=0.): x = N("ShaderNodeMath"); x.operation = kind_; plug(a, x.inputs[0]); plug(k, x.inputs[1]); return x.outputs[0]
+    mul = lambda a, k: op("MULTIPLY", a, k); more = lambda a, k: op("MAXIMUM", a, k)
     geo = N("ShaderNodeNewGeometry")
-    def noise(s, d=6):
-        x = N("ShaderNodeTexNoise"); x.inputs["Scale"].default_value = s; x.inputs["Detail"].default_value = d; L(geo.outputs["Position"], x.inputs["Vector"]); return x.outputs[0]
-    c = (*col, 1); r = rough
+    def noise(s, d=6, stretch=None, rot=(0, 0, 0), detail=.5):
+        x = N("ShaderNodeTexNoise"); x.inputs["Scale"].default_value = s; x.inputs["Detail"].default_value = d; x.inputs["Roughness"].default_value = detail; v = geo.outputs["Position"]
+        if stretch: mp = N("ShaderNodeMapping"); mp.inputs["Scale"].default_value = stretch; mp.inputs["Rotation"].default_value = rot; L(v, mp.inputs[0]); v = mp.outputs[0]
+        L(v, x.inputs["Vector"]); return x.outputs[0]
     def tx(k, cs):
         q = N("ShaderNodeTexImage"); q.projection = "BOX"; q.projection_blend = .25; q.image = img(tex, k, cs); mp = N("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (scale,)*3
         L(geo.outputs["Position"], mp.inputs[0]); L(mp.outputs[0], q.inputs[0]); return q.outputs[0]
-    if tex: c = mix(1., tx("color", "sRGB"), c, "MULTIPLY"); r = tx("rough", "Non-Color")
-    # panel to panel tone shift, as real panels are painted and replaced at different times
-    oi = N("ShaderNodeObjectInfo"); c = mix(rng_(oi.outputs["Random"], 0, 1, 0, .30), c, (.50, .47, .41, 1), "MULTIPLY") if wear else c
-    if dirt:
-        d = rng_(noise(1.1, 9), .44, .70, 0, dirt); c = mix(d, c, (.17, .155, .14, 1))
-        sp = N("ShaderNodeSeparateXYZ"); L(geo.outputs["Position"], sp.inputs[0]); nz_ = N("ShaderNodeSeparateXYZ"); L(geo.outputs["Normal"], nz_.inputs[0])
-        def mul(a, k): x = N("ShaderNodeMath"); x.operation = "MULTIPLY"; L(a, x.inputs[0]); L(k, x.inputs[1]) if isinstance(k, bpy.types.NodeSocket) else setattr(x.inputs[1], "default_value", k); return x.outputs[0]
-        # asteroid dust sticks where the ship faces its work: nose, belly and arms
-        c = mix(mul(mul(rng_(sp.outputs[0], -3.5, -9.5), rng_(sp.outputs[2], .9, -1.6, .12, 1)), rng_(noise(2.3, 12), .38, .66, .1, .85)), c, (.115, .108, .10, 1))
-        # chips down to grey primer, clustered not uniform
-        ch = mul(rng_(noise(14, 12), .655, .672), rng_(noise(.9, 3), .50, .60)); c = mix(ch, c, (.24, .24, .235, 1))
-        # scuffs from gloves, tethers and gravel
-        st = N("ShaderNodeTexNoise"); st.inputs["Scale"].default_value = 3; st.inputs["Detail"].default_value = 8; mp2 = N("ShaderNodeMapping"); mp2.inputs["Scale"].default_value = (1.2, 14, 14); mp2.inputs["Rotation"].default_value = (.4, .3, .5); L(geo.outputs["Position"], mp2.inputs[0]); L(mp2.outputs[0], st.inputs["Vector"])
-        c = mix(mul(rng_(st.outputs[0], .64, .72, 0, .5), rng_(noise(.7, 3), .45, .62)), c, (.30, .285, .265, 1))
+    c = (*col, 1); r = rough; me = metal; at = N("ShaderNodeAttribute"); at.attribute_name = "tone"; sp = N("ShaderNodeSeparateColor"); L(at.outputs["Color"], sp.inputs[0]); own, heat = sp.outputs[0], sp.outputs[1]  # own: a number for each part. heat: how far along the bell
+    if tex: c = mix(.75, c, mix(1., tx("color", "sRGB"), c, "MULTIPLY")); r = tx("rough", "Non-Color")
     if wear:
-        bv = N("ShaderNodeBevel"); bv.samples = 4; bv.inputs[0].default_value = .022; dt = N("ShaderNodeVectorMath"); dt.operation = "DOT_PRODUCT"; L(bv.outputs[0], dt.inputs[0]); L(geo.outputs["Normal"], dt.inputs[1])
-        e = rng_(dt.outputs["Value"], .995, .90); k = N("ShaderNodeMath"); k.operation = "MULTIPLY"; L(e, k.inputs[0]); L(rng_(noise(5, 10), .53, .60), k.inputs[1]); w = N("ShaderNodeMath"); w.operation = "MULTIPLY"; L(k.outputs[0], w.inputs[0]); w.inputs[1].default_value = wear
-        c = mix(w.outputs[0], c, (.33, .32, .31, 1)); L(w.outputs[0], b.inputs["Metallic"])
-    else: b.inputs["Metallic"].default_value = metal
-    if isinstance(c, bpy.types.NodeSocket): L(c, b.inputs["Base Color"])
-    else: b.inputs["Base Color"].default_value = c
+        bv = N("ShaderNodeBevel"); bv.samples = 4; bv.inputs[0].default_value = .011+.012*AGE; dt = N("ShaderNodeVectorMath"); dt.operation = "DOT_PRODUCT"; L(bv.outputs[0], dt.inputs[0]); L(geo.outputs["Normal"], dt.inputs[1]); edge = rng_(dt.outputs["Value"], .995, .86)  # 1 where a hand or a rock would touch first
+        ao = N("ShaderNodeAmbientOcclusion"); ao.samples = 5; ao.inputs["Distance"].default_value = .16; nook = rng_(ao.outputs["AO"], .96, .42)  # 1 where a cloth never reaches
+        pos = N("ShaderNodeSeparateXYZ"); L(geo.outputs["Position"], pos.inputs[0]); nor = N("ShaderNodeSeparateXYZ"); L(geo.outputs["Normal"], nor.inputs[0]); work = mul(rng_(pos.outputs[0], DUST[0], DUST[1]), rng_(pos.outputs[2], DUST[2], DUST[3], .18, 1))  # 1 where she faces the rock
+        fine, mid = noise(46, 5, detail=.7), noise(6.5, 8, detail=.62)
+    if kind == "paint" and wear:
+        c = mix(rng_(own, 0, 1, 0, .16+.14*AGE), c, (.56, .53, .47, 1), "MULTIPLY"); c = mix(rng_(own, .90, .93, 0, .35), c, (1.18, 1.18, 1.18, 1), "MULTIPLY")  # panels are painted and replaced years apart; one in ten is the newest
+        c = mix(mul(rng_(mid, .30, .72), .10+.24*AGE), c, (.60, .55, .48, 1), "MULTIPLY"); c = mix(mul(rng_(noise(1.7, 9, (1, 2.6, 1), detail=.68), .52, .60), .22*AGE), c, (.47, .43, .37, 1), "MULTIPLY")  # handling, years of it: low contrast, no blots
+        g = mul(nook, rng_(mid, .25, .60, .45, 1)); c = mix(mul(g, .45+.35*AGE), c, (.085, .078, .070, 1)); hand = rng_(noise(2.3, 7, (1, 1.6, 1), detail=.66), .40, .62, -1, 1); wipe_ = rng_(noise(3.4, 4, (.7, .7, 7), (.25, .1, .6)), .42, .60, -.5, .5); r = op("ADD", op("ADD", mul(r, .9), mul(hand, .10+.07*AGE)), op("ADD", mul(wipe_, .07+.05*AGE), mul(rng_(own, 0, 1, -1, 1), .06))); r = more(mix(mul(g, .85), r, (.90,)*3+(1,)), .16)  # gloves and cloths polish it, grime dulls it, and no two panels were sprayed the same day  # grime in seams and round fasteners
+        dust = mul(mul(work, rng_(fine, .34, .62, .25, 1)), rng_(mid, .28, .66, .35, 1)); face = rng_(op("ADD", nor.outputs[0], mul(nor.outputs[2], .8)), .5, -.9, .25, 1); dust = mul(mul(dust, face), .25+.70*AGE); c = mix(dust, c, (.155, .145, .132, 1))
+        scr = more(rng_(noise(4.2, 3, (1, 26, 26), (.5, .35, .6)), .690, .715), rng_(noise(5.1, 3, (24, 1.2, 24), (.3, .7, .2)), .705, .728)); hit = mul(scr, rng_(noise(.8, 2), .56-.12*AGE, .66-.12*AGE)); c = mix(mul(hit, .25+.55*AGE), c, (.36, .35, .33, 1))  # scrapes from tethers and tools, in a few places
+        rub = mul(edge, rng_(noise(17, 6, detail=.7), .60-.16*AGE*wear, .68-.12*AGE*wear)); pit = mul(mul(rng_(noise(27, 4, detail=.6), .70-.05*AGE, .715-.05*AGE), work), rng_(noise(2.2, 3), .50, .58)); bare = more(rub, mul(pit, .3+.7*AGE)); c = mix(bare, c, (.43, .42, .405, 1)); me = mul(bare, .85); r = mix(bare, mix(mul(dust, .9), r, (.85,)*3+(1,)), (.38, .38, .38, 1))
+    elif kind == "metal":
+        rub = more(mul(edge, rng_(noise(14, 6), .40, .60)), mul(rng_(noise(5, 3, (1, 22, 22), (.2, .5, .1)), .60, .66), rng_(mid, .42, .56))); g = mul(nook, .8); c = mix(mul(rng_(mid, .35, .65), .55), c, (.50, .46, .42, 1), "MULTIPLY"); c = mix(mul(mul(rng_(fine, .38, .62), rng_(mid, .40, .62)), .55), c, (.10, .092, .082, 1)); c = mix(g, c, (.055, .050, .045, 1)); c = mix(rub, c, (.62, .60, .575, 1)); dull = mul(g, 1.); me = op("SUBTRACT", metal, mul(dull, .7)); r = mix(rub, mix(g, (rough+.16,)*3+(1,), (.85,)*3+(1,)), (.27,)*3+(1,))
+    elif kind == "nozzle":  # niobium with a silicide coat: grey, straw and blue where the heat was, sooted inside and at the lip
+        rp = N("ShaderNodeValToRGB"); e = rp.color_ramp.elements; e[0].position = 0; e[0].color = (.15, .135, .125, 1); e[1].position = 1; e[1].color = (.19, .175, .165, 1)
+        for q_, k_ in ((.16, (.30, .20, .115, 1)), (.27, (.215, .125, .10, 1)), (.36, (.105, .105, .145, 1)), (.47, (.15, .165, .185, 1)), (.62, (.21, .20, .19, 1)), (.93, (.125, .115, .108, 1))): z = e.new(q_); z.color = k_
+        L(op("ADD", heat, rng_(noise(3.1, 5), 0, 1, -.045, .045)), rp.inputs[0]); c = rp.outputs[0]; ao2 = N("ShaderNodeAmbientOcclusion"); ao2.samples = 5; ao2.inputs["Distance"].default_value = 1.1; ins = rng_(ao2.outputs["AO"], .62, .30); c = mix(mul(ins, rng_(noise(5, 5, (.25, 3, 3)), .30, .70, .66, .86)), c, (.035, .033, .032, 1)); c = mix(mul(rng_(noise(9, 6, (.12, 3, 3)), .45, .75), .16), c, (.09, .083, .078, 1)); me = rng_(ins, 0, 1, 1, .35); r = mix(ins, mix(rng_(noise(8, 5), .35, .65), (.36,)*3+(1,), (.44,)*3+(1,)), (.80,)*3+(1,))
+    elif kind == "cloth":
+        wv = N("ShaderNodeTexWave"); wv.inputs["Scale"].default_value = 95; L(geo.outputs["Position"], wv.inputs["Vector"]); ao.inputs["Distance"].default_value = .05; c = mix(mul(rng_(mid, .3, .7), .10+.22*AGE), c, (.62, .57, .50, 1), "MULTIPLY"); c = mix(mul(wv.outputs[1], .10), c, (.72, .70, .67, 1), "MULTIPLY"); c = mix(mul(nook, .40+.25*AGE), c, (.13, .118, .10, 1)); c = mix(mul(mul(work, rng_(fine, .35, .62, .2, 1)), .25+.35*AGE), c, (.17, .158, .142, 1)); r = mix(rng_(fine, .3, .7), (rough-.06,)*3+(1,), (min(1, rough+.08),)*3+(1,))
+    plug(c, b.inputs["Base Color"]); plug(me, b.inputs["Metallic"])
     if isinstance(r, bpy.types.NodeSocket): L(r, b.inputs["Roughness"])
     else: L(rng_(noise(3, 8), .3, .7, max(.02, rough-.08), rough+.08), b.inputs["Roughness"])
     b.inputs["Specular IOR Level"].default_value = spec
     if bump: q = N("ShaderNodeBump"); q.inputs["Distance"].default_value = bump; L(tx("height", "Non-Color"), q.inputs["Height"]); L(q.outputs[0], b.inputs["Normal"])
+    if tex or kind != "paint" or wear: m["bake"] = 1
     return m
 WHITE = mat("paint_white", (.74, .725, .69), .5, tex="paint", wear=.9, dirt=.45, bump=.0006); ORANGE = mat("paint_orange", (.43, .115, .035), .55, tex="paint", wear=.9, dirt=.5, bump=.0006)
 GREY = mat("paint_grey", (.20, .205, .21), .55, tex="paint", wear=.8, dirt=.4); ALU = mat("aluminium", (.50, .50, .50), .55, .55); STEEL = mat("steel", (.30, .29, .28), .45, .7); DARK = mat("black_anodised", (.025, .025, .027), .45, 0)
-NOZ = mat("nozzle_niobium", (.20, .185, .175), .36, 1); FOIL = mat("mli_foil", (1, .98, .95), .3, 1, tex="foil", scale=.75, bump=.012); RAD = mat("radiator", (.045, .046, .05), .6, 0); YEL = mat("eva_yellow", (.72, .42, .03), .5, tex="paint", wear=.6); CABLE = mat("cable_sleeve", (.07, .066, .06), .7)
+NOZ = mat("nozzle_heat", (.20, .185, .175), .36, 1, wear=.5, kind="nozzle"); WORN = mat("steel_worn", (.33, .32, .305), .40, .95, wear=1, kind="metal"); FOIL = mat("mli_foil", (1, .98, .95), .3, 1, tex="foil", scale=.75, bump=.012); RAD = mat("radiator", (.045, .046, .05), .6, 0); YEL = mat("eva_yellow", (.72, .42, .03), .5, tex="paint", wear=.6); CABLE = mat("cable_sleeve", (.07, .066, .06), .7)
+BLANKET = mat("cloth_blanket", (.64, .62, .565), .84, wear=.5, kind="cloth"); TAPE = mat("cloth_tape", (.40, .385, .35), .78, wear=.5, kind="cloth"); STRAP = mat("cloth_strap", (.105, .115, .10), .80, wear=.5, kind="cloth"); PADDING = mat("cloth_pad", (.045, .047, .050), .86, wear=.5, kind="cloth"); SUIT = mat("cloth_suit", (.60, .585, .545), .82, wear=.5, kind="cloth"); BOOT = mat("cloth_boot", (.075, .076, .078), .72, wear=.5, kind="cloth")
+HELMET = mat("paint_helmet", (.70, .69, .66), .34, wear=.4); VISOR = mat("visor_gold", (.34, .215, .075), .10, 1, wear=.0); VISOR["bake"] = 1; INK = mat("paint_ink", (.028, .028, .030), .55); INK["bake"] = 1; CHALK = mat("paint_chalk", (.62, .61, .58), .55); CHALK["bake"] = 1
 GLASS = bpy.data.materials.new("window"); gt = GLASS.node_tree; go = next(n for n in gt.nodes if n.type == "OUTPUT_MATERIAL"); gx = gt.nodes.new("ShaderNodeMixShader"); gx.inputs[0].default_value = .10
 ga = gt.nodes.new("ShaderNodeBsdfTransparent"); ga.inputs[0].default_value = (.62, .60, .55, 1); gb = gt.nodes.new("ShaderNodeBsdfGlossy"); gb.inputs["Roughness"].default_value = .03; gt.links.new(ga.outputs[0], gx.inputs[1]); gt.links.new(gb.outputs[0], gx.inputs[2]); gt.links.new(gx.outputs[0], go.inputs[0])
 LENS = mat("lens", (.01, .012, .02), .03, 0, spec=1)
-LINER = mat("cabin_liner", (.42, .41, .38), .75); LAMP = bpy.data.materials.new("lamp"); lb = next(n for n in LAMP.node_tree.nodes if n.type == "BSDF_PRINCIPLED"); lb.inputs["Emission Color"].default_value = (1, .95, .88, 1); lb.inputs["Emission Strength"].default_value = 9
+LINER = mat("cabin_liner", (.36, .355, .335), .78, wear=.3); LINER["bake"] = 1; LAMP = bpy.data.materials.new("lamp"); lb = next(n for n in LAMP.node_tree.nodes if n.type == "BSDF_PRINCIPLED"); lb.inputs["Emission Color"].default_value = (1, .95, .88, 1); lb.inputs["Emission Strength"].default_value = 9
 # ---------------------------------------------------------------- builders
+_tones = np.random.default_rng(77)
+def tone(me, heat=None):  # a number of its own for every part, and for a bell how far along it a point is
+    a = me.color_attributes.get("tone") or me.color_attributes.new("tone", "FLOAT_COLOR", "POINT"); k = float(_tones.random()); n = len(me.vertices); d = np.zeros((n, 4), np.float32); d[:, 0] = k; d[:, 3] = 1
+    if heat is not None: d[:, 1] = heat
+    a.data.foreach_set("color", d.ravel())
 def add(name, bm, m, bevel=.012, smooth=False, seg=2):
-    me = bpy.data.meshes.new(name); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); sc.collection.objects.link(o)
+    me = bpy.data.meshes.new(name); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free(); tone(me); o = bpy.data.objects.new(name, me); sc.collection.objects.link(o)
     for x in (m if isinstance(m, (list, tuple)) else [m]): me.materials.append(x)
     if bevel: b = o.modifiers.new("bev", "BEVEL"); b.width = bevel; b.segments = seg; b.limit_method = "ANGLE"; b.angle_limit = math.radians(32); b.harden_normals = True
     me.shade_smooth() if smooth or bevel else None
@@ -83,7 +99,10 @@ def lathe(name, prof, m, seg=96, axis=V((1, 0, 0)), at=V(), smooth=True):
     bm = bmesh.new(); R = [[bm.verts.new((x, r*math.cos(t), r*math.sin(t))) for t in np.linspace(0, 2*math.pi, seg, endpoint=False)] for x, r in prof]
     for p, q in zip(R, R[1:]):
         for i in range(seg): bm.faces.new((p[i], p[(i+1) % seg], q[(i+1) % seg], q[i]))
-    o = add(name, bm, m, 0, smooth); o.data.set_sharp_from_angle(angle=math.radians(38)); o.matrix_world = Matrix.Translation(at)@V((1, 0, 0)).rotation_difference(axis).to_matrix().to_4x4(); return o
+    o = add(name, bm, m, 0, smooth); o.data.set_sharp_from_angle(angle=math.radians(38))
+    if name in ("bell", "bell_hoop"): x0, x1 = _heat if name == "bell_hoop" else (min(p[0] for p in prof), max(p[0] for p in prof)); tone(o.data, [(v.co.x-x0)/(x1-x0) for v in o.data.vertices]); globals()["_heat"] = (x0, x1)
+    elif m is NOZ: tone(o.data, .12 if name == "chamber" else .55)
+    o.matrix_world = Matrix.Translation(at)@V((1, 0, 0)).rotation_difference(axis).to_matrix().to_4x4(); return o
 def hose(name, pts, r, m):
     c = bpy.data.curves.new(name, "CURVE"); c.dimensions = "3D"; c.bevel_depth = r; c.bevel_resolution = 3; s = c.splines.new("NURBS"); s.points.add(len(pts)-1); s.use_endpoint_u = True; s.order_u = 4
     for p, q in zip(s.points, pts): p.co = (*q, 1)
@@ -96,7 +115,7 @@ bolt_me = None
 def bolts(pts, n, r=.011):
     """Flush fasteners along panel edges."""
     global bolt_me
-    if bolt_me is None: bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=8, radius1=1, radius2=.8, depth=.5); bolt_me = bpy.data.meshes.new("bolt"); bm.to_mesh(bolt_me); bm.free(); bolt_me.materials.append(ALU)
+    if bolt_me is None: bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=1, radius2=.8, depth=.5); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.z < -.9], context="FACES_ONLY"); bolt_me = bpy.data.meshes.new("bolt"); bm.to_mesh(bolt_me); bm.free(); bolt_me.materials.append(ALU)
     for p in pts: o = bpy.data.objects.new("bolt", bolt_me); sc.collection.objects.link(o); o.matrix_world = Matrix.Translation(p)@V((0, 0, 1)).rotation_difference(n).to_matrix().to_4x4()@Matrix.Scale(r, 4)
 def panel(name, q, m, inset=.012, th=.02, pitch=.24, screws=True):
     """One removable hull panel: thin slab with a real gap to its neighbours."""
@@ -111,6 +130,7 @@ def panel(name, q, m, inset=.012, th=.02, pitch=.24, screws=True):
     return c, n
 def lerpq(q, u0, u1, v0, v1):
     f = lambda u, v: q[0].lerp(q[1], u).lerp(q[3].lerp(q[2], u), v); return [f(u0, v0), f(u1, v0), f(u1, v1), f(u0, v1)]
+exec((ROOT/"art/blender/cab.py").read_text())
 # ---------------------------------------------------------------- crew cabin: pressure shell under removable panels
 def ring(x, w, lo, hi, c, ct): return [V((x, y, z)) for y, z in ((-w, lo+c), (-w, hi-ct), (-w+ct*.9, hi), (w-ct*.9, hi), (w, hi-ct), (w, lo+c), (w-c, lo), (-w+c, lo))]
 S = [ring(-9.0, 1.05, -.95, -.05, .38, .30), ring(-7.55, 1.72, -1.55, 1.45, .62, .78), ring(-5.7, 1.80, -1.6, 1.62, .66, .74), ring(-4.0, 1.06, -1.06, 1.06, .34, .34)]
@@ -121,10 +141,11 @@ for a, b in zip(R, R[1:]):
         bm.faces.new((a[i], a[(i+1) % 8], b[(i+1) % 8], b[i]))
 bm.faces.new(R[0]); bm.faces.new(R[-1]); add("pressure_shell", bm, LINER, 0)
 # what you can see through the glass: seat, console, stowage, one work lamp
-box("seat_back", (-6.15, 0, -.15), (.16, .55, 1.0), CABLE, .05, (0, .12, 0)); box("seat_pan", (-6.45, 0, -.62), (.62, .55, .14), CABLE, .05); box("headrest", (-6.05, 0, .52), (.12, .30, .22), CABLE, .05)
-box("console", (-7.6, 0, -.62), (.35, 1.7, .5), GREY, .04, (0, -.5, 0)); [box("display", (-7.41, y, -.36), (.03, .44, .28), DARK, .01, (0, -.5, 0)) for y in (-.5, 0, .5)]; box("cabin_floor", (-6.3, 0, -1.2), (2.8, 2.2, .05), GREY, 0)
-for y in (-1.25, 1.25): box("locker", (-5.6, y, -.2), (1.1, .5, 1.5), WHITE, .03); [box("locker_strap", (-5.6, y-math.copysign(.26, y), z), (1.0, .015, .05), YEL, .004) for z in (-.5, .1)]
-box("cabin_lamp", (-6.1, 0, 1.45), (.45, .10, .03), LAMP, .005)
+box("cabin_floor", (-6.3, 0, -.72), (2.9, 2.9, .04), GREY, 0); cabin(-6.55, -.70, (0,), 1.75, (-7.57, .04), roof=1.44)
+box("aft_bulkhead", (-4.95, 0, .2), (.05, 2.6, 2.0), LINER, .02); lathe("aft_door", [(0, 0), (0, .40), (.03, .42), (.05, .38), (.05, .10), (.09, .09), (.09, 0)], GREY, 48, -X_, V((-4.98, 0, .25)))  # through to the tunnel
+for y in (-1.22, 1.22):  # stowage: soft bags strapped into a tube rack each side of the seat
+    [wrap((-5.55, y, z), (.92, .46, .44), seed=int(z*9+y), pitch=.23, puff=.018) for z in (-.42, .06, .54)]; [rod("rack", (x, y-math.copysign(.27, y), -.70), (x, y-math.copysign(.27, y), .84), .013, ALU, seg=10) for x in (-6.05, -5.05)]; [rod("rack", (-6.05, y-math.copysign(.27, y), z), (-5.05, y-math.copysign(.27, y), z), .011, ALU, seg=10) for z in (-.18, .30, .80)]
+for y in (-.95, .95): wrap((-5.35, y, .98), (.50, .55, .40), seed=int(y*7), pitch=.27, strap=False)  # bedding and food, in nets under the roof
 def window(q, k):
     """Three-part window: painted frame, bolted retainer, coated pane."""
     q = [V(p) for p in q]; c = sum(q, V())/4; n = (q[1]-q[0]).cross(q[3]-q[0]).normalized(); In = lambda d: [p+(c-p).normalized()*d for p in q]
@@ -145,6 +166,7 @@ for s, (a, b) in enumerate(zip(S, S[1:])):
         nu, nv = max(1, round((q[1]-q[0]).length/1.3)), max(1, round((q[3]-q[0]).length/1.0))
         for u in range(nu):
             for v in range(nv):
+                if s == 2 and i in (1, 3, 5, 6, 7): blanket([p for p in lerpq(q, u/nu, (u+1)/nu, v/nv, (v+1)/nv)], seed=s*31+i*7+u*3+v, lift=.012); continue  # behind the crew the hull is only insulated: nobody treads there
                 m = ORANGE if (s == 0 and i in (0, 4)) or (s == 1 and i in (0, 4) and v == nv-1) or (s == 2 and i in (0, 2, 4) and v == nv-1) else GREY if (s, i, u, v) in ((1, 0, 0, 0), (2, 6, 0, 0)) else WHITE; panel(f"hull_{s}{i}{u}{v}", lerpq(q, u/nu, (u+1)/nu, v/nv, (v+1)/nv), m)
 panel("nose", [S[0][j] for j in (0, 1, 4, 5)][::-1], WHITE)
 def rail(a, b, n):
@@ -154,6 +176,12 @@ rail((-5.5, -1.80, -.2), (-4.4, -1.36, -.15), (.35, -1, 0)); rail((-6.9, -.35, 1
 hatch = V((-6.05, 0, 1.63)); lathe("hatch", [(0, 0), (.09, .30), (.11, .40), (.10, .47), (.03, .50), (0, .56), (-.03, .56)], WHITE, axis=V((0, 0, 1)), at=hatch); bolts([hatch+V((.52*math.cos(t), .52*math.sin(t), .02)) for t in np.linspace(0, 6.28, 20, endpoint=False)], V((0, 0, 1)), .016)
 for y in (-.55, .55): # work lamps
     p = V((-8.55, y, -1.12)); box("lamp_body", p, (.30, .24, .20), GREY, .02, (0, -.35, 0)); box("lamp_face", p+V((-.15, 0, -.05)), (.02, .18, .13), LAMP, .004, (0, -.35, 0))
+def side(s, i, x, z, text, size, m=None, align="CENTER"):
+    """Lettering on a cabin side: which section, which face, where along the hull and how high."""
+    a, b = S[s], S[s+1]; o = a[i]; e1, e2 = (b[i]-o), (a[(i+1) % 8]-o); n = e1.cross(e2).normalized(); n = n if n.dot(o-V((o.x, 0, 0))) > 0 else -n; k = (x-o.x)/e1.x; p = o+e1*k; q = a[(i+1) % 8]+(b[(i+1) % 8]-a[(i+1) % 8])*k; at = p.lerp(q, (z-p.z)/(q.z-p.z)); label(text, at, n, Z_-n*n.z, size, m, align, .0235)
+for i in (0, 4):
+    x_ = -6.95 if S[1][i].y > 0 else -6.62; side(1, i, x_, -.10, "WREN", .46, CHALK); side(1, i, x_, -.47, "CERES  YARD 3", .105, CHALK); side(2, i, -5.05, -.62, "G. NIEMI", .10, INK)
+label("ENTER HERE", hatch+V((.80, 0, .012)), Z_, X_, .075, INK, lift=.022); label("TETHER", V((-5.02, -1.60, -.42)), V((-.40, -1, 0)), Z_, .065, INK, lift=.03)
 mark("cabin")
 # ---------------------------------------------------------------- truss spine: carries thrust from engine to cabin
 H = .86; X = np.linspace(-4.0, 4.4, 7); cor = [(-H, -H), (-H, H), (H, H), (H, -H)]
@@ -165,7 +193,8 @@ for j, x in enumerate(X):
         if j < 6: p, q = (a, b) if j % 2 else (b, a); rod("diagonal", (x, *p), (X[j+1], *q), .034, WHITE)
     for y, z in cor: box("node", (x, y, z), (.19, .17, .17), ALU, .02); bolts([V((x+d, y*1.0+math.copysign(.086, y), z+e)) for d in (-.06, .06) for e in (-.05, .05)], V((0, math.copysign(1, y), 0)), .014)
 for k, (x, y, z, s) in enumerate(((-3.2, -.35, -.42, (.9, .55, .5)), (-3.2, .4, -.4, (.8, .5, .55)), (-1.9, -.42, -.45, (.7, .45, .42)), (-1.75, .3, .35, (.95, .6, .4)), (.2, -.4, -.5, (.7, .45, .35)), (-3.1, -.2, .42, (.7, .8, .35)))): # avionics and batteries
-    box("avionics", (x, y, z), s, WHITE if k % 3 else GREY, .02); [box("cooling_fin", (x-s[0]*.35+j*s[0]*.1, y, z+s[2]/2+.02), (.012, s[1]*.8, .05), ALU, .002) for j in range(8)]; bolts([V((x+sx*s[0]*.44, y+math.copysign(s[1]/2+.002, y), z+sz*s[2]*.4)) for sx in (-1, 1) for sz in (-1, 1)], V((0, math.copysign(1, y), 0)), .016)
+    if k % 3: wrap((x, y, z), s, seed=k, pitch=.23); continue  # what must stay warm goes in a sewn cover
+    box("avionics", (x, y, z), s, GREY, .02); [box("cooling_fin", (x-s[0]*.35+j*s[0]*.1, y, z+s[2]/2+.02), (.012, s[1]*.8, .05), ALU, .002) for j in range(8)]; bolts([V((x+sx*s[0]*.44, y+math.copysign(s[1]/2+.002, y), z+sz*s[2]*.4)) for sx in (-1, 1) for sz in (-1, 1)], V((0, math.copysign(1, y), 0)), .016)
 for y in (-.42, .42): lathe("helium_bottle", [(-.62, 0), (-.6, .1), (-.5, .21), (-.36, .26), (.36, .26), (.5, .21), (.6, .1), (.62, 0)], CABLE, at=V((-.55, y, .38))) # pressurises the tanks
 for k in range(7): # propellant lines and harness, clipped to the longerons
     y, z = -.62+.2*k, -.70+(.05 if k % 2 else 0); r = .035 if k < 3 else .018; hose("line", [(-4, y, z), (-2.5, y, z), (-1, y+.04*(k % 3), z+.03), (1, y, z), (2.6, y, z), (4.5, y*.8, z*.7)], r, ALU if k < 3 else CABLE)
@@ -197,7 +226,7 @@ radiator(-2.3, -.62, .22); radiator(-2.3, .62, -.22)
 # ---------------------------------------------------------------- engine section
 lathe("aft_drum", [(4.42, .95), (4.42, 1.16), (4.5, 1.2), (5.02, 1.2), (5.03, 1.185), (5.05, 1.2), (5.55, 1.2), (5.56, 1.185), (5.58, 1.2), (6.1, 1.2), (6.2, 1.12), (6.2, .5)], WHITE); lathe("aft_band", [(5.05, 1.2), (5.05, 1.206), (5.55, 1.206), (5.55, 1.2)], ORANGE)
 for x in (4.62, 4.95, 5.12, 5.48, 5.66, 6.02): bolts([V((x, 1.203*math.cos(t), 1.203*math.sin(t))) for t in np.linspace(0, 6.283, 40, endpoint=False)], V((1, 0, 0)), .012)
-lathe("thrust_cone", [(6.2, .8), (6.45, .46), (6.62, .40), (6.62, .28)], STEEL); lathe("chamber", [(6.6, .0), (6.6, .26), (6.68, .30), (7.0, .30), (7.14, .24), (7.26, .165), (7.34, .16)], NOZ)
+lathe("thrust_cone", [(6.2, .8), (6.45, .46), (6.62, .40), (6.62, .28)], STEEL); [label("HOT AFTER BURN", V((5.80, y, -.18)), V((0, y, -.18)), Z_, .085, INK, lift=.03) for y in (-1.19, 1.19)]; lathe("chamber", [(6.6, .0), (6.6, .26), (6.68, .30), (7.0, .30), (7.14, .24), (7.26, .165), (7.34, .16)], NOZ)
 bell = lambda e: [(7.34+1.66*t, .16+.80*math.sin(t*math.pi/2)**.86*(1-.12*t)+e) for t in np.linspace(0, 1, 40)]; lathe("bell", bell(0)+bell(-.022)[::-1], NOZ, 160)
 for t in (.12, .34, .62, .985): x, r = 7.34+1.66*t, .16+.80*math.sin(t*math.pi/2)**.86*(1-.12*t); lathe("bell_hoop", [(x-.02, r-.01), (x-.02, r+.024), (x+.02, r+.024), (x+.02, r-.01)], NOZ, 128)
 for t in np.linspace(.4, 6.683, 4, endpoint=False): # gimbal struts and pump plumbing
@@ -212,14 +241,13 @@ for r, rad in ((top, .055), (bot, .04)): [rod("basket_rim", a, b, rad, ALU) for 
 for a, b in zip(top, bot): rod("basket_rib", a, b, .036, ALU)
 for x in (-1, .9): [rod("basket_rib", (x, s*1.2, -1.75), (x*.74, s*.744, -3.05), .036, ALU) for s in (-1, 1)]; rod("basket_floor", (x*.74, -.744, -3.05), (x*.74, .744, -3.05), .03, ALU)
 def net(q):
-    q = [V(p) for p in q]; nu, nv = max(2, int((q[1]-q[0]).length/.085)), max(2, int((q[3]-q[0]).length/.085)); bm = bmesh.new(); f = lambda u, v: q[0].lerp(q[1], u).lerp(q[3].lerp(q[2], u), v); g = {}
-    for i in range(nu*2+1):
-        for j in range(nv*2+1):
-            if (i+j) % 2 == 0: g[i, j] = bm.verts.new(f(i/nu/2, j/nv/2))
-    for i in range(1, nu*2):
-        for j in range(1, nv*2):
-            if (i+j) % 2: bm.faces.new((g[i-1, j], g[i, j-1], g[i+1, j], g[i, j+1]))
-    o = add("net", bm, STEEL, 0); w = o.modifiers.new("w", "WIREFRAME"); w.thickness = .011; w.use_boundary = True
+    q = [V(p) for p in q]; nu, nv = max(2, int((q[1]-q[0]).length/.085)), max(2, int((q[3]-q[0]).length/.085)); bm = bmesh.new(); f = lambda u, v: q[0].lerp(q[1], u).lerp(q[3].lerp(q[2], u), v); r = .011*.62; n = (q[1]-q[0]).cross(q[3]-q[0]).normalized()
+    def cord(a, b):  # three-sided, open at the ends: they are buried in the knots
+        d = (b-a).normalized(); x = d.cross(n); R = [[bm.verts.new(p+(x*math.cos(t)+n*math.sin(t))*r) for t in (math.pi/2, math.pi*7/6, math.pi*11/6)] for p in (a, b)]; [bm.faces.new((R[0][k], R[0][(k+1) % 3], R[1][(k+1) % 3], R[1][k])) for k in range(3)]
+    P = lambda i, j: f(i/nu, j/nv)
+    for k in range(-nv, nu):  # two sets of straight cords, corner to corner
+        for sg in (0, 1): c = [(k+t, t) for t in range(nv+1) if 0 <= k+t <= nu]; c = [(nu-i, j) for i, j in c] if sg else c; len(c) > 1 and [cord(P(*a), P(*b)) for a, b in zip(c, c[1:])]
+    o = add("net", bm, STEEL, 0)
 for i in range(8): net([top[i], top[(i+1) % 8], bot[(i+1) % 8], bot[i]])
 net([bot[0], bot[1], bot[4], bot[5]])
 for x in (-2.6, 2.7):
@@ -230,13 +258,13 @@ def joint(p, ax, r=.17, w=.36):
     ax = V(ax).normalized(); p = V(p); rod("joint", p-ax*w/2, p+ax*w/2, r, GREY, seg=40, bevel=.018); rod("joint_cap", p-ax*(w/2+.03), p+ax*(w/2+.03), r*.62, STEEL, seg=32); [bolts([p+ax*sd*(w/2+.002)+ (ax.orthogonal().normalized()*(r*.8)).copy()@Matrix.Identity(3) if False else p+ax*sd*(w/2+.002)+Matrix.Rotation(t, 3, ax)@(ax.orthogonal().normalized()*r*.8) for t in np.linspace(0, 6.28, 8, endpoint=False)], ax*sd, .013) for sd in (-1, 1)]
 def arm(y, el, wr, head):
     sh = V((-7.2, y, -1.72)); el, wr = V(el), V(wr); ax = (0, 1, 0); box("shoulder", sh+V((0, 0, .12)), (.5, .42, .3), GREY, .03); joint(sh+V((0, 0, -.12)), ax, .2, .42); sh = sh+V((0, 0, -.12)); mark(f'arm_{head}_base', sh)
-    d = (el-sh).normalized(); beam("upper_arm", sh+d*.16, el-d*.14, .24, .26, WHITE, .03); beam("arm_band", sh+d*.5, sh+d*.8, .246, .266, ORANGE, .03); mark(f"arm_{head}_upper", sh); joint(el, ax, .165, .36); e = (wr-el).normalized(); beam("forearm", el+e*.14, wr-e*.1, .19, .21, WHITE, .025); rod("forearm_ram", el+e*.25+V((0, 0, .17)), wr-e*.25+V((0, 0, .15)), .032, STEEL); joint(wr, ax, .13, .28); mark(f"arm_{head}_fore", el)
+    d = (el-sh).normalized(); beam("upper_arm", sh+d*.16, el-d*.14, .24, .26, WHITE, .03); beam("arm_band", sh+d*.5, sh+d*.8, .246, .266, ORANGE, .03); mark(f"arm_{head}_upper", sh); joint(el, ax, .165, .36); e = (wr-el).normalized(); beam("forearm", el+e*.14, wr-e*.1, .19, .21, WHITE, .025); rod("forearm_ram", el+e*.25+V((0, 0, .17)), el.lerp(wr, .62)+V((0, 0, .16)), .036, GREY); rod("ram_piston", el.lerp(wr, .6)+V((0, 0, .16)), wr-e*.20+V((0, 0, .145)), .017, ALU); [box("ram_lug", p_, (.07, .075, .09), WORN, .008) for p_ in (el+e*.27+V((0, 0, .13)), wr-e*.20+V((0, 0, .115)))]; [box("hose_clip", el.lerp(wr, u)+V((0, y_, -.02)), (.045, .05, .06), DARK, .006) for u, y_ in ((.35, .115), (.75, .11))]; joint(wr, ax, .13, .28); mark(f"arm_{head}_fore", el)
     hose("arm_harness", [sh+V((.1, .2, .1)), sh.lerp(el, .5)+V((.05, .24, -.05)), el+V((.12, .26, 0)), el.lerp(wr, .5)+V((0, .2, -.12)), wr+V((0, .15, .02))], .026, CABLE); mark(f"arm_{head}_base", sh); return wr, e
 wr, e = arm(-.75, (-8.2, -.85, -2.75), (-9.7, -.9, -2.85), "cutter"); a = V((-1, 0, -.12)).normalized(); p = wr+a*.12 # cutter: focusing optics in a cooled barrel
 lathe("cutter", [(0, .1), (.02, .19), (.16, .2), (.18, .25), (.52, .25), (.54, .28), (.66, .28), (.68, .25), (.70, .21), (.60, .20)], STEEL, 80, a, p); lathe("cutter_lens", [(.60, .205), (.625, .15), (.64, .08), (.645, 0)], LENS, 64, a, p); [lathe("cutter_fin", [(x, .24), (x, .285), (x+.012, .285), (x+.012, .24)], ALU, 64, a, p) for x in np.linspace(.22, .48, 9)]; box("cutter_camera", p+V((-.3, 0, .33)), (.26, .13, .12), GREY, .015)
 mark("arm_cutter_head", wr); wr, e = arm(.75, (-8.1, .95, -2.7), (-9.2, 1.0, -3.25), "grip"); a = V((-1, 0, -.35)).normalized(); rod("palm", wr+a*.1, wr+a*.36, .15, GREY, .19, 40, .02)
 for t in (math.pi/2, math.pi*7/6, math.pi*11/6): # three fingers self-centre on any shape
-    o1 = V((0, 1, 0)); o2 = a.cross(o1).normalized(); r = o1*math.cos(t)+o2*math.sin(t); b0, b1, b2 = wr+a*.34+r*.15, wr+a*.62+r*.33, wr+a*.95+r*.16; tn = a.cross(r); beam("finger", b0, b1, .085, .10, WHITE, .015, tn); beam("fingertip", b1, b2, .075, .085, STEEL, .015, tn); rod("knuckle", b0-tn*.07, b0+tn*.07, .058, GREY); rod("knuckle", b1-tn*.065, b1+tn*.065, .052, GREY)
+    o1 = V((0, 1, 0)); o2 = a.cross(o1).normalized(); r = o1*math.cos(t)+o2*math.sin(t); b0, b1, b2 = wr+a*.34+r*.15, wr+a*.62+r*.33, wr+a*.95+r*.16; tn = a.cross(r); beam("finger", b0, b1, .085, .10, WHITE, .015, tn); beam("fingertip", b1, b2, .075, .085, WORN, .015, tn); [box("pad_rib", b1.lerp(b2, u)-(r+a*.515).normalized()*.043, (.022, .078, .020), DARK, .003, tuple(Matrix(((b2-b1).normalized(), tn.normalized(), (b2-b1).normalized().cross(tn.normalized()))).transposed().to_euler())) for u in (.30, .42, .54, .66, .78, .90)]; rod("finger_ram", b0+a*.02+r.normalized()*.075, b0.lerp(b1, .55)+r.normalized()*.082, .021, GREY, seg=16); rod("finger_piston", b0.lerp(b1, .5)+r.normalized()*.080, b1+r.normalized()*.050, .011, ALU, seg=12); hose("finger_line", [b0+r.normalized()*.08, b0-a*.12+r.normalized()*.16, wr+r.normalized()*.14], .009, CABLE); rod("knuckle", b0-tn*.07, b0+tn*.07, .058, GREY); rod("knuckle", b1-tn*.065, b1+tn*.065, .052, GREY)
 mark("arm_grip_head", wr)
 # ---------------------------------------------------------------- comms and navigation
 mast = V((-4.6, .55, 1.35)); rod("mast", mast, mast+V((.1, .1, 1.1)), .03, WHITE); lathe("dish", [(0, .02), (.03, .14), (.09, .28), (.17, .40), (.175, .40), (.10, .275), (.04, .13), (.012, 0)], WHITE, 64, V((-.5, -.4, .8)).normalized(), mast+V((.1, .1, 1.1)))

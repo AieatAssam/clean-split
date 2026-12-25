@@ -4,8 +4,8 @@ blender -b --factory-startup -P art/blender/pelican.py -- [samples] [out] [view,
 PELICAN_OUT=folder puts the .blend and the pictures there instead of assets/models and art/renders. Saved with the hoops open; bag_folded is in the file, hidden."""
 import pathlib
 _d = next(p for p in (pathlib.Path(__file__).resolve().parent, pathlib.Path.cwd()/"art/blender") if (p/"auk.py").exists()); AUK = (_d/"auk.py").read_text(); HER = (_d/"heron.py").read_text()
-exec(AUK[:AUK.index("GROUND = -6.2" if "GROUND = -6.2" in AUK else "GROUND = -6.5")].replace("AUK_OUT", "PELICAN_OUT").replace("auk.png", "pelican.png"))  # the yard's shared builders
-OCHRE = ORANGE = mat("paint_orange", (.50, .235, .035), .55, tex="paint", wear=.9, dirt=.45, bump=.0006); CLOTH = mat("paint_slate", (.40, .295, .185), .82, tex="paint", wear=.12, dirt=.6, bump=.0015); BLACK.name = "paint_dark"  # ochre marks what moves; the cloth is coated aramid, straw coloured. Both keep names the game export bakes
+exec(AUK[:AUK.index("GROUND = -6.2" if "GROUND = -6.2" in AUK else "GROUND = -6.5")].replace('BOAT = "auk"', 'BOAT = "pelican"').replace("AUK_OUT", "PELICAN_OUT").replace("auk.png", "pelican.png"))  # the yard's shared builders
+OCHRE = ORANGE = mat("paint_orange", (.50, .235, .035), .55, tex="paint", wear=.9, dirt=.45, bump=.0006); CLOTH = mat("paint_slate", (.40, .295, .185), .82, tex="paint", wear=.12, dirt=.6, bump=.0015, kind="cloth"); BLACK.name = "paint_dark"  # ochre marks what moves; the cloth is coated aramid, straw coloured. Both keep names the game export bakes
 GROUND = -7.4; tri = lambda t: 2*abs(t-math.floor(t+.5))
 def solid(name, P, Q, m, smooth=True):
     """Closed sheet between two grids of points, P outside and Q inside."""
@@ -32,8 +32,9 @@ for j, (a, b) in enumerate(zip(R, R[1:])):
         if (j == 0 and i != 6) or (j == 1 and i in (0, 4)): continue
         bm.faces.new((a[i], a[(i+1) % 8], b[(i+1) % 8], b[i]))
 bm.faces.new(R[0]); bm.faces.new(R[-1]); add("pressure_shell", bm, LINER, 0)
-box("cabin_floor", (-12.0, 0, 3.12), (3.2, 2.1, .05), GREY, 0); box("cabin_lamp", (-12.0, 0, 5.30), (.6, .14, .05), LAMP, .005); box("console", (-13.25, 0, 3.72), (.42, 1.9, .42), GREY, .04, (0, -.5, 0)); box("console_leg", (-13.15, 0, 3.35), (.2, 1.1, .5), GREY, .02)
-for y in (-.62, .62): box("seat_back", (-11.75, y, 4.07), (.17, .54, 1.1), CABLE, .05, (0, .14, 0)); box("seat_pan", (-12.1, y, 3.58), (.62, .52, .15), CABLE, .05); box("headrest", (-11.65, y, 4.70), (.12, .30, .30), CABLE, .05); rod("seat_post", (-12.05, y, 3.12), (-12.05, y, 3.56), .07, STEEL); box("display", (-13.06, y, 3.92), (.03, .50, .30), DARK, .01, (0, -.5, 0))
+cabin(-12.1, 3.145, (-.62, .62), 1.85, (-13.12, 3.89), roof=5.30); box("cabin_floor", (-12.0, 0, 3.12), (3.2, 2.1, .05), GREY, 0); box("cabin_lamp", (-12.0, 0, 5.30), (.6, .14, .05), LAMP, .005); box("aft_bulkhead", (-10.4, 0, 4.2), (.1, 2.2, 1.9), LINER, .02)
+aft(-10.45, 3.26, 5.14, 2.1)
+for y in (-1.08, 1.08): stow(-11.0, y, 3.15, 3)
 k = 0
 for s, (a, b) in enumerate(zip(SEC, SEC[1:])):
     for i in range(8):
@@ -53,6 +54,7 @@ HC = V((0, 0, 4.12)); RH = 1.42; lathe("quarters", [(-9.95, 1.0), (-9.95, 1.30),
 for x in (-9.0, -7.2): lathe("frame_ring", [(x-.05, RH-.01), (x-.05, RH+.035), (x+.05, RH+.035), (x+.05, RH-.01)], ALU, 72, at=HC); bolts([HC+V((x, (RH+.037)*math.cos(t), (RH+.037)*math.sin(t))) for t in np.linspace(0, 6.283, 24, endpoint=False)], X_, .018)
 for s in (-1, 1): t = .2; n = V((0, s*math.cos(t), math.sin(t))); p = HC+X_*-8.1+n*(RH-.02); lathe("port_frame", [(-.03, .34), (.05, .34), (.07, .31), (.07, .24), (.035, .22), (.02, .22)], GREY, 40, n, p); lathe("port_glass", [(.028, .225), (.034, .12), (.036, 0)], LENS, 32, n, p); bolts([p+n*.072+Matrix.Rotation(a, 3, n)@(X_*.275) for a in np.linspace(0, 6.283, 10, endpoint=False)], n, .015); rail((-8.8, s*.80, HC.z+1.165), (-7.4, s*.80, HC.z+1.165), (0, s*.55, .83)); n = V((0, s*math.cos(.75), math.sin(.75))); rcs(HC+X_*-9.45+n*(RH-.01), n)
 lathe("hatch", [(0, 0), (.09, .32), (.11, .44), (.10, .52), (.03, .56), (0, .60), (-.12, .60)], WHITE, 64, Z_, V((-8.1, 0, HC.z+RH-.02)))
+name("PELICAN", -8.1, 3.82, .34, INK, .40)
 # ---------------------------------------------------------------- spine: square frame with bays as long as what they carry, then a cage that widens round the tank
 S, ZC = 1.3, .2; XN = [-7.6, -5.2, -2.4, .6, 3.6, 6.6]; cor = [(-S, ZC-S), (-S, ZC+S), (S, ZC+S), (S, ZC-S)]; W = 2.25; big = [(-W, ZC-W), (-W, ZC+W), (W, ZC+W), (W, ZC-W)]; XB = (7.9, 12.5)
 for y, z in cor: rod("longeron", (-7.75, y, z), (6.7, y, z), .10, WHITE)
@@ -78,6 +80,7 @@ lathe("hoop_ring", [(-.05, RB+.26), (.24, RB+.26), (.24, RB-.20), (0, RB-.20), (
 bolts([HP+V((.12, (RB+.262)*math.cos(t), (RB+.262)*math.sin(t))) for t in np.linspace(0, 6.283, 48, endpoint=False)], X_, .02)
 for z in (-1.35, 1.35):  # intakes, with bars, so a stone cannot follow the vapour in
     at = V((-9.4, 0, ZP+z)); lathe("intake", [(0, .78), (.10, .78), (.14, .72), (.14, .62), (.02, .60), (.02, 0)], STEEL, 56, V((-1, 0, 0)), at); lathe("intake_dark", [(.025, .59), (.03, 0)], DARK, 40, V((-1, 0, 0)), at); [rod("intake_bar", at+V((-.10, y, -math.sqrt(.44-y*y))), at+V((-.10, y, math.sqrt(.44-y*y))), .022, ALU, seg=10) for y in (-.45, -.27, -.09, .09, .27, .45)]
+for s in (-1, 1): label("INTAKE", V((-9.40, 0, ZP+s*2.28)), -X_, Z_, .16, INK); label("KEEP LINES CLEAR", V((-9.40, 0, ZP+s*2.28-.17)), -X_, Z_, .075, INK)
 lathe("sniffer", [(0, .16), (.18, .16), (.22, .10), (.36, .08), (.38, 0)], OCHRE, 28, V((-1, 0, 0)), V((-9.4, 0, ZP)))  # tells the crew how thick the vapour is
 for y, z in cor: r = V((0, y, z-ZP)); q = BC+X_*-8.25+r.normalized()*2.5; strut((-7.6, y, z), q, .09, WHITE); box("chest_lug", q, (.36, .30, .30), STEEL, .03)
 for s in (-1, 1): strut((-5.2, s*S, ZC-S), BC+V((-8.2, s*1.5, -2.0)), .08, WHITE); box("chest_lug", BC+V((-8.2, s*1.5, -2.0)), (.36, .30, .30), STEEL, .03)
@@ -158,7 +161,7 @@ for y, z in big: n = V((0, math.copysign(.8, y), math.copysign(.6, z-ZC))).norma
 # ---------------------------------------------------------------- legs: four, wide apart, long enough to keep the ring off the pad
 for x, fx, y0, z0, xb in ((-5.2, -6.6, S, ZC-S, -2.4), (7.9, 9.7, W, ZC-W, 12.5)):
     for s in (-1, 1):
-        a, foot = V((x, s*y0, z0)), V((fx, s*4.7, GROUND)); top = foot+Z_*.40; strut(a, top, .095, WHITE); rod("leg_ram", a, a.lerp(top, .46), .14, GREY, seg=24); rod("leg_gland", a.lerp(top, .435), a.lerp(top, .475), .165, STEEL, seg=24); strut((xb, s*(S if xb < 0 else W), ZC-(S if xb < 0 else W)), a.lerp(top, .455), .055, WHITE); lathe("leg_foot", [(0, 0), (0, .52), (.05, .60), (.12, .58), (.18, .32), (.28, .19), (.42, .17), (.42, 0)], ALU, 40, Z_, foot); lathe("foot_band", [(.05, .602), (.05, .612), (.10, .60), (.10, .56), (.05, .58)], OCHRE, 40, Z_, foot)
+        a, foot = V((x, s*y0, z0)), V((fx, s*4.7, GROUND)); top = foot+Z_*.40; strut(a, top, .095, WHITE); rod("leg_ram", a, a.lerp(top, .46), .14, GREY, seg=24); rod("leg_gland", a.lerp(top, .435), a.lerp(top, .475), .165, STEEL, seg=24); strut((xb, s*(S if xb < 0 else W), ZC-(S if xb < 0 else W)), a.lerp(top, .455), .055, WHITE); lathe("leg_foot", [(0, 0), (0, .52), (.05, .60), (.12, .58), (.18, .32), (.28, .19), (.42, .17), (.42, 0)], WORN, 40, Z_, foot); lathe("foot_band", [(.05, .602), (.05, .612), (.10, .60), (.10, .56), (.05, .58)], OCHRE, 40, Z_, foot)
 # ---------------------------------------------------------------- comms on the cage, clear of the roof
 m0 = V((12.5, 0, ZC+W)); m1 = m0+Z_*1.5; box("mast_foot", m0+Z_*.04, (.34, .34, .22), STEEL, .02); rod("mast", m0, m1, .06, WHITE); [strut(m0+Z_*.95, (12.5, y, ZC+W), .035, WHITE) for y in (-1.2, 1.2)]; dn = V((-.35, -.45, .80)).normalized(); box("dish_gimbal", m1, (.24, .24, .28), GREY, .02); lathe("dish", [(0, .04), (.05, .24), (.14, .48), (.27, .70), (.28, .70), (.155, .47), (.06, .23), (.02, 0)], WHITE, 64, dn, m1+dn*.11); u = dn.orthogonal().normalized(); [rod("feed_leg", m1+dn*.28+Matrix.Rotation(t, 3, dn)@u*.54, m1+dn*.72+Matrix.Rotation(t, 3, dn)@u*.05, .014, ALU, seg=8) for t in (0, 2.09, 4.19)]; rod("feed_horn", m1+dn*.66, m1+dn*.80, .07, GREY)
 for i in range(2): p = V((-7.3, -.35+.7*i, HC.z+RH-.06)); box("whip_foot", p+Z_*.05, (.18, .16, .20), STEEL, .01); rod("whip", p, p+V((.35, 0, 1.6+.5*i)), .018, STEEL, seg=8)

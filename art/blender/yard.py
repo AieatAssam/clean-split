@@ -1,16 +1,16 @@
 """Models every yard machine from working parts: vessels, ducts, frames, drives. One grid cell is 6 m. Occlusion goes into vertex colour.
 blender -b --factory-startup -P art/blender/yard.py -- [sheet.png] [only,names]"""
 import bpy, bmesh, sys, pathlib, math, random, json
-from mathutils import Vector as V, Matrix
+from mathutils import Vector as V, Matrix, noise
 ROOT = pathlib.Path(__file__).resolve().parents[2]; A = sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else []; ONLY = A[1].split(",") if len(A) > 1 else None
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; C = 6.0; R = random.Random(4)
-COL = dict(white=(.70, .68, .64), orange=(.42, .115, .035), grey=(.19, .195, .20), deck=(.062, .064, .066), steel=(.30, .29, .28), bare=(.74, .735, .72), dark=(.03, .03, .032), foil=(.75, .60, .36), radiator=(.05, .051, .055), solar=(.012, .016, .035), lamp=(1, .93, .82), block=(.17, .155, .14), hot=(1, .32, .08), glass=(.02, .02, .025), red=(1, .06, .03), yellow=(.62, .36, .03), room=(.9, .62, .34))
+COL = dict(white=(.70, .68, .64), orange=(.42, .115, .035), grey=(.19, .195, .20), deck=(.062, .064, .066), steel=(.30, .29, .28), bare=(.74, .735, .72), dark=(.03, .03, .032), foil=(.75, .60, .36), radiator=(.05, .051, .055), solar=(.012, .016, .035), lamp=(1, .93, .82), block=(.17, .155, .14), rubble=(.13, .125, .12), hot=(1, .32, .08), glass=(.02, .02, .025), red=(1, .06, .03), yellow=(.62, .36, .03), room=(.9, .62, .34))
 MAT = {}
 for n, c in COL.items():
     m = bpy.data.materials.new("Y_"+n); b = next(q for q in m.node_tree.nodes if q.type == "BSDF_PRINCIPLED"); b.inputs["Base Color"].default_value = (*c, 1); b.inputs["Roughness"].default_value = .3 if n in ("solar", "glass", "foil") else .55; b.inputs["Metallic"].default_value = {"steel": .7, "foil": 1, "bare": 1}.get(n, 0); MAT[n] = m
     if n in ("lamp", "hot", "red"): b.inputs["Emission Color"].default_value = (*c, 1); b.inputs["Emission Strength"].default_value = 6
 class B:
-    def __init__(s): s.bm = bmesh.new(); s.m = []
+    def __init__(s): s.bm = bmesh.new(); s.bm.faces.layers.float.new("worn"); s.m = []
     def slot(s, n):
         if n not in s.m: s.m.append(n)
         return s.m.index(n)
@@ -59,6 +59,16 @@ class B:
             for j in range(ny):
                 if R.random() < .16: continue
                 p = V(c); p[k] += sg*(d[k]/2+.015); p[u] += d[u]*((i+.5)/nx-.5)*.9; p[v] += d[v]*((j+.5)/ny-.5)*.88; z = [0, 0, 0]; z[k] = .05; z[u] = d[u]/nx*.76; z[v] = d[v]/ny*.72; s.box(p, z, mat if R.random() < .75 else "steel", .012)
+    def text(s, t, p, size, x, y, mat="dark"):  # paint through a stencil: p is the middle, x the way it reads, y up
+        c = bpy.data.curves.new("t", "FONT"); c.body = t; c.size = size; c.align_x = "CENTER"; c.align_y = "CENTER"; c.resolution_u = 2; o = bpy.data.objects.new("t", c); sc.collection.objects.link(o); g = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); p, x, y = V(p), V(x).normalized(), V(y).normalized(); n = x.cross(y)
+        v = [s.bm.verts.new(p+x*q.co.x+y*q.co.y+n*.004) for q in g.vertices]; k = s.slot(mat)
+        for f in g.polygons:
+            try: s.bm.faces.new([v[i] for i in f.vertices]).material_index = k
+            except ValueError: pass
+        bpy.data.objects.remove(o); bpy.data.curves.remove(c)
+    def worn(s, fs, k=1.0):  # these faces lose their paint
+        q = s.bm.faces.layers.float.get("worn")
+        for f in fs: f[q] = k
     def done(s, name):
         me = bpy.data.meshes.new(name); bmesh.ops.recalc_face_normals(s.bm, faces=s.bm.faces); uv = s.bm.loops.layers.uv.new("UVMap")
         for f in s.bm.faces:  # box projection, one unit per metre
@@ -76,17 +86,49 @@ def base(b, w, h, mat="grey"):  # skid that bolts to the deck
     return x, y
 def port(b, x, y, dx, dy):  # duct stub towards the belt
     b.cyl((x-dx*.9, y-dy*.9, 1.5), (x+dx*.2, y+dy*.2, 1.5), .62, "steel", n=24); b.cyl((x+dx*.06, y+dy*.06, 1.5), (x+dx*.2, y+dy*.2, 1.5), .78, "orange", n=24)
+def scuff(me):  # where edges stand out they lose their paint. After the occlusion is baked: green falls below red there, and the finishes in tools/build_yard.py read the difference
+    bm = bmesh.new(); bm.from_mesh(me); w = bm.faces.layers.float.get("worn"); k = []
+    for f in bm.faces:
+        L = [e.calc_length() for e in f.edges]; m = max(L); d = f.calc_area()/max(m, 1e-6); a = [e.calc_face_angle_signed(0) if len(e.link_faces) == 2 else 0 for e in f.edges]; e_ = f[w] if w else 0
+        if not f.smooth and d < .11: e_ = max(e_, float(all(.25 < q < 1.2 for q, l in zip(a, L) if l > m*.6) if m > d*3 else m < .16 and all(.2 < q < 1.2 for q in a)))
+        k.append(e_)
+    bm.free(); c = me.color_attributes["AO"].data
+    for f, e_ in zip(me.polygons, k):
+        for i in f.loop_indices: r = c[i].color[0]; c[i].color = (r, r*(1-e_), r, 1)
 D = {}
 def model(f): D[f.__name__] = f; return f
 @model
-def Conveyor(b):
-    b.box((0, 0, 1.5), (2.3, 2.3, 1.9), "white", .12); b.panels((0, 0, 1.5), (2.3, 2.3, 1.9), "z+", 1, 1); b.frame(.95, .95, 0, .75, .16, brace=False); b.cyl((0, 0, 2.45), (0, 0, 2.75), .42, "steel"); b.cyl((0, 0, 2.75), (0, 0, 2.95), .30, "orange"); b.box((.85, -.85, 2.6), (.3, .4, .35), "dark", .03)
+def Conveyor(b):  # the drive head where belts meet: a cast case on legs, a blanked port on each side that an arm bolts over, the gearmotor on the lid
+    b.frame(.95, .95, 0, .62, .16, brace=False); b.box((0, 0, 1.41), (2.24, 2.24, 1.70), "white", .035); b.box((0, 0, 2.275), (2.16, 2.16, .05), "dark", 0); b.box((0, 0, 2.355), (2.36, 2.36, .11), "grey", .025); b.box((0, 0, .58), (2.30, 2.30, .10), "grey", .02)
+    for x in (-1.10, 1.10):
+        for y in (-1.10, 1.10): b.box((x, y, 1.41), (.13, .13, 1.62), "grey", .015); [b.cyl((x, y+(.066 if y > 0 else -.066), z), (x, y+(.09 if y > 0 else -.09), z), .024, "bare", n=6) for z in (.78, 1.41, 2.04)]
+    for i in range(5):
+        for q in (((i-2)*.52, 1.09), ((i-2)*.52, -1.09), (1.09, (i-2)*.52), (-1.09, (i-2)*.52)): b.cyl((*q, 2.41), (*q, 2.45), .034, "bare", n=6)
+    for k in range(4):
+        q = Matrix.Rotation(k*math.pi/2, 3, "Z"); r = q.to_quaternion(); at = lambda x, y, z: q @ V((x, y, z)); n, u_ = q @ V((1, 0, 0)), q @ V((0, 1, 0))
+        b.box(at(1.13, 0, 1.63), (.05, 1.72, 1.06), "steel", .012, r); b.box(at(1.165, 0, 1.63), (.03, 1.48, .84), "grey", .010, r); [b.box(at(1.185, 0, z), (.025, 1.30, .07), "grey", .010, r) for z in (1.40, 1.63, 1.86)]
+        for i in range(6): [b.cyl(at(1.15, -.72+i*.288, z), at(1.18, -.72+i*.288, z), .026, "bare", n=6) for z in (1.155, 2.105)]
+        for z in (1.45, 1.80): [b.cyl(at(1.15, y, z), at(1.18, y, z), .026, "bare", n=6) for y in (-.80, .80)]
+        if k % 2 == 0: b.text("MAX 8 t/h", at(1.122, -.34, .86), .20, u_, (0, 0, 1)); b.box(at(1.13, .62, .86), (.03, .52, .30), "grey", .008, r); [b.box(at(1.15, .62, .77+.06*j), (.02, .44, .022), "dark", 0, r) for j in range(4)]
+        else: b.text("400 V", at(1.122, .50, .88), .19, u_, (0, 0, 1)); b.box(at(1.128, -.42, .87), (.018, .66, .26), "yellow", .004, r); b.text("KEEP HANDS CLEAR", at(1.138, -.42, .87), .062, u_, (0, 0, 1))
+    b.box((-.38, 0, 2.60), (.74, .66, .38), "grey", .03); b.cyl((-.38, 0, 2.78), (-.38, 0, 2.84), .22, "steel", n=20); [b.cyl((-.38+.16*math.cos(a), .16*math.sin(a), 2.84), (-.38+.16*math.cos(a), .16*math.sin(a), 2.865), .024, "bare", n=6) for a in [i*math.tau/6 for i in range(6)]]
+    for x in (-.70, -.06): [b.box((x, y, 2.43), (.12, .12, .05), "steel", .01) for y in (-.38, .38)]
+    b.cyl((-.02, 0, 2.62), (.10, 0, 2.62), .26, "steel", n=24); b.cyl((.10, 0, 2.62), (.72, 0, 2.62), .185, "orange", n=24); [b.cyl((.15+i*.062, 0, 2.62), (.168+i*.062, 0, 2.62), .235, "orange", n=20) for i in range(9)]; b.cyl((.72, 0, 2.62), (.86, 0, 2.62), .235, "dark", n=24)  # the motor, with its fins and the fan's cowl
+    b.box((.42, 0, 2.875), (.28, .22, .11), "grey", .015); b.pipe([(.42, .11, 2.87), (.42, .62, 2.87), (.42, .84, 2.80), (.42, .84, 2.43)], .028, "dark", False); b.box((.42, .86, 2.45), (.16, .16, .07), "steel", .01); b.box((.42, 0, 2.43), (.5, .42, .05), "steel", .01)
+    b.box((.80, -.80, 2.54), (.34, .42, .26), "grey", .02); b.box((.80, -.80, 2.68), (.30, .38, .02), "dark", .004); b.cyl((.72, -.72, 2.69), (.72, -.72, 2.72), .03, "red", n=10); b.cyl((.86, -.88, 2.69), (.86, -.88, 2.72), .035, "yellow", n=10); b.pipe([(.62, -.80, 2.52), (.30, -.80, 2.45), (.30, -.42, 2.45), (.40, -.24, 2.45)], .022, "dark", False)
+    for x in (-.98, .98):  # where the crane takes hold
+        y = -.98 if x < 0 else .98; b.cyl((x, y-.07, 2.40), (x, y-.07, 2.56), .022, "yellow", n=8); b.cyl((x, y+.07, 2.40), (x, y+.07, 2.56), .022, "yellow", n=8); b.cyl((x, y-.09, 2.56), (x, y+.09, 2.56), .022, "yellow", n=8)
 @model
-def ConveyorArm(b):  # reaches from the hub to the cell edge along +X
-    b.box((2.05, 0, 1.5), (2.0, 1.5, 1.3), "white", .08)
-    for x in (1.25, 2.1, 2.92): b.box((x, 0, 1.5), (.14, 1.7, 1.5), "steel", .02)
-    for k in (-1, 1): b.cyl((1.1, k*.55, 2.24), (3.0, k*.55, 2.24), .06, "steel", n=10); b.box((2.0, k*.78, 1.5), (1.2, .05, .5), "glass", 0)
-    b.box((2.4, 0, .42), (.2, 1.2, .84), "grey", .03)
+def ConveyorArm(b):  # reaches from the hub to the cell edge along +X: an open trough with a drag chain, and bars over it that keep the ore from drifting off. The lumps ride on it in the game
+    b.box((2.05, 0, 1.18), (2.0, 1.5, .12), "steel", .02); b.box((2.05, 0, 1.27), (2.0, 1.16, .05), "dark", 0)
+    for s in (-1, 1):
+        b.box((2.05, s*.68, 1.50), (2.0, .10, .62), "white", .02); b.box((2.05, s*.72, 1.83), (2.0, .20, .07), "steel", .01); b.box((2.05, s*.735, 1.44), (1.7, .03, .06), "grey", 0)
+        for x in (1.35, 1.75, 2.15, 2.55): b.cyl((x, s*.73, 1.58), (x, s*.76, 1.58), .035, "bare", n=6)
+    for x in (1.12, 2.05, 2.96): b.box((x, 0, 1.30), (.12, 1.66, .34), "steel", .02); [b.box((x, s*.80, 1.55), (.12, .08, .66), "steel", .01) for s in (-1, 1)]
+    for x in (1.35, 2.05, 2.75): b.pipe([(x, -.72, 1.84), (x, -.62, 2.12), (x, .62, 2.12), (x, .72, 1.84)], .022, "steel", flange=False)
+    for y in (-.42, 0, .42): b.cyl((1.1, y, 2.145), (3.0, y, 2.145), .016, "steel", n=6)
+    for i in range(5): b.box((1.25+i*.4, 0, 1.325), (.06, 1.14, .07), "steel", 0)
+    b.box((2.4, 0, .56), (.2, 1.2, 1.12), "grey", .03); b.box((2.4, 0, .04), (.5, 1.5, .08), "grey", .01)
 @model
 def Hopper(b):
     x, y = base(b, 2, 2); b.frame(4.3, 4.3, .3, 4.4, .3)
@@ -272,21 +314,79 @@ def Pad(b):  # where the ship lands: 30 m across
 def Hab(b):  # the lived-in end: warm windows against all that grey
     b.tank((-11, 0, 5), (11, 0, 5), 4.6, "white", 7)
     for k in (-1, 1):
-        for i in range(11): px = -10+i*2; q = (px, k*4.42, 6.3); b.box(q, (1.15, .5, .9), "steel", .06); b.box((px, k*4.70, 6.3), (.9, .06, .66), ("room", R.random())[0], 0)  # which rooms are lit is up to the material
+        for i in range(11): px = -10+i*2; [b.box((px, k*4.52, 6.3+j*.39), (1.15, .62, .12), "steel", .03) for j in (-1, 1)]; [b.box((px+j*.512, k*4.52, 6.3), (.125, .62, .68), "steel", .03) for j in (-1, 1)]; b.box((px, k*4.60, 6.3), (.92, .04, .68), ("room", R.random())[0], 0); [b.cyl((px+j*.51, k*4.82, 6.3+l*.385), (px+j*.51, k*4.85, 6.3+l*.385), .028, "bare", n=6) for j in (-1, 1) for l in (-1, 1)]  # a deep frame with the glass set back in it. Which rooms are lit is up to the material
         for i in range(4): b.box((-9+i*6, k*3.2, 1.2), (.6, .6, 2.6), "grey", .05)
     b.cyl((3, 0, 9), (3, 0, 12), 2.6, "white"); b.ball((3, 0, 12), 2.5, "glass", (1, 1, .7)); b.cyl((3, 0, 11.8), (3, 0, 12.1), 2.75, "orange")
     for i in range(12): a = i/12*math.tau; b.box((3+math.cos(a)*2.45, math.sin(a)*2.45, 12.8), (.1, .1, 1.5), "steel", .01, Matrix.Rotation(a, 3, "Z").to_quaternion())
     b.pipe([(-8, 0, 9.4), (-8, 0, 14.5)], .14); b.cyl((-8, 0, 14.5), (-8, 0, 14.8), .16, "red"); b.cyl((-14.6, 0, 4.2), (-12, 0, 4.2), 1.5, "steel"); b.box((-14.9, 0, 4.2), (.3, 2.4, 2.4), "orange", .1); b.rail([(-10, -1), (-1, -1)], 9.5); b.rail([(-10, 1), (-1, 1)], 9.5)
 @model
+def PadBase(b):  # what stays put of the cradle that holds the Wren: four shoes and the foot of the feed mast. Origin on the pad, ship's nose along X
+    for x in (-2.6, 2.7):
+        for s in (-1, 1): b.box((x, s*2.35, .09), (1.1, .9, .18), "steel", .02); [b.cyl((x+i*.42, s*2.35+j*.32, .18), (x+i*.42, s*2.35+j*.32, .25), .05, "dark", n=8) for i in (-1, 1) for j in (-1, 1)]; [b.box((x+k*.24, s*2.35, .26), (.07, .34, .26), "steel", .01) for k in (-1, 1)]; b.cyl((x-.34, s*2.35, .27), (x+.34, s*2.35, .27), .06, "bare", n=12)
+    b.box((3.9, -4.1, .12), (1.3, 1.3, .24), "steel", .03); b.cyl((3.9, -4.1, .24), (3.9, -4.1, .34), .34, "bare", n=24)
+    for i, m in enumerate(("dark", "orange", "steel")): b.pipe([(3.72+i*.18, -3.75, .5), (3.72+i*.18, -3.6, .10), (3.9+i*.18, -3.1, .06), (5.6+i*.16, -3.0-i*.12, .06)], .045, m, flange=False)
+@model
+def PadLatch(b):  # one post with its hook, seen from its hinge: it stands on the +Y side, leans in to the ship and falls back about X when it lets go
+    p = V((0, 2.35, .27)); q = lambda *c: tuple(V(c)-p)
+    b.cyl(q(0, 2.35, .20), q(0, 1.72, 2.30), .13, "white", r2=.10, n=16); b.cyl(q(0, 2.18, .75), q(0, 1.90, 1.70), .17, "steel", n=16); b.cyl(q(.95, 2.35, .27), q(0, 1.82, 1.95), .055, "steel", n=10); b.box(q(0, 2.33, .30), (.40, .26, .30), "steel", .03)
+    b.box(q(0, 1.62, 2.44), (.50, .44, .34), "orange", .05); [b.box(q(k*.20, 1.32, 2.48), (.09, .34, .26), "steel", .02) for k in (-1, 1)]; b.cyl(q(-.27, 1.24, 2.50), q(.27, 1.24, 2.50), .035, "steel", n=10); b.box(q(0, 1.62, 2.64), (.12, .12, .07), "lamp", 0); b.pipe([q(.12, 2.42, .30), q(.13, 2.0, 1.3), q(.12, 1.74, 2.25)], .03, "dark")
+    for z in (.62, .82): y = 2.35-(z-.2)*.3; b.cyl(q(0, y+.012, z), q(0, y-.024, z+.08), .134, "yellow", n=16)
+@model
+def PadFeed(b):  # the mast that fills her tanks, from its bearing up. The arm points along +Y, over the ship, and swings aside
+    b.cyl((0, 0, 0), (0, 0, 3.96), .20, "white", r2=.16, n=18); b.box((0, 0, .86), (.62, .5, .9), "orange", .04); b.box((0, 1.35, 4.01), (.26, 2.9, .30), "white", .03); b.box((0, 2.68, 3.96), (.44, .34, .46), "steel", .03); b.cyl((0, 0, 3.7), (0, 0, 4.24), .24, "steel", n=18)
+    for i, m in enumerate(("dark", "orange", "steel")): b.pipe([(-.18+i*.18, .22, .16), (-.20+i*.19, .28, 3.56), (-.16+i*.17, 1.0, 3.71-i*.06), (-.14+i*.15, 1.9, 3.44-i*.08), (-.12+i*.12, 2.70, 3.78)], .045, m)
+def shoes(b, w, h, z=.05):  # clamps that lock a load to the deck: nothing stays where you put it out here
+    for i in (-1, 1):
+        for j in (-1, 1): b.box((i*w/2, j*h/2, z), (.34, .24, z*2), "steel", .015); b.cyl((i*w/2, j*h/2, z*2), (i*w/2, j*h/2, z*2+.09), .055, "orange", n=8)
+@model
+def DkBags(b):  # sacks of sinter feed, strapped down on a pallet
+    b.box((0, 0, .14), (3.0, 2.2, .10), "steel", .01); [b.box((0, y, .06), (3.0, .16, .10), "steel", 0) for y in (-.9, 0, .9)]; shoes(b, 3.3, 1.9)
+    for i, (x, y, z, m) in enumerate(((-.74, -.52, .66, "white"), (.74, -.52, .66, "white"), (-.74, .54, .66, "white"), (.74, .54, .66, "white"), (-.70, 0, 1.56, "white"))):
+        w = .92+.03*(i % 3); g = bmesh.ops.create_uvsphere(b.bm, u_segments=20, v_segments=12, radius=1)["verts"]; r = random.Random(i)
+        for v in g: c = v.co; f = lambda t, k: math.copysign(abs(t)**k, t); v.co = V((f(c.x, .42)*.66, f(c.y, .42)*.48, f(c.z, .55)*.46+.02*math.sin(c.x*9+i)*abs(c.y)))*w
+        bmesh.ops.transform(b.bm, matrix=Matrix.Translation((x, y, z)) @ Matrix.Rotation(r.uniform(-.05, .05), 4, "Z"), verts=g); b.add(g, m, True); b.cyl((x, y, z+.40), (x, y, z+.50), .10, m, r2=.14, n=10); b.box((x, y-.45*w, z+.05), (.34, .012, .22), "yellow", 0)
+    b.pipe([(-.74, -1.12, .16), (-.74, -1.03, .95), (-.72, -.46, 1.62), (-.72, -.30, 2.01), (-.72, .30, 2.01), (-.72, .48, 1.62), (-.74, 1.05, .95), (-.74, 1.12, .16)], .022, "orange", flange=False); b.pipe([(.74, -1.12, .16), (.74, -1.02, .92), (.74, -.70, 1.13), (.74, .72, 1.14), (.74, 1.04, .92), (.74, 1.12, .16)], .022, "orange", flange=False)
+@model
+def DkBin(b):  # a skip of offcuts waiting for the smelter
+    for s in (-1, 1): b.box((0, s*.95, .80), (2.9, .06, 1.2), "orange", .01); b.box((s*1.45, 0, .80), (.06, 1.9, 1.2), "orange", .01); [b.box((x, s*1.0, .78), (.08, .06, 1.2), "steel", 0) for x in (-1.1, -.37, .37, 1.1)]; b.box((0, s*.97, 1.42), (3.02, .12, .09), "steel", .01); b.box((s*1.47, 0, 1.42), (.12, 2.0, .09), "steel", .01); b.cyl((s*1.5, -.5, 1.05), (s*1.72, -.5, 1.05), .05, "steel", n=8); b.cyl((s*1.5, .5, 1.05), (s*1.72, .5, 1.05), .05, "steel", n=8)
+    b.box((0, 0, .18), (2.9, 1.9, .06), "steel", 0); shoes(b, 2.7, 1.6, .07); r = random.Random(8)
+    for i in range(26): a = Matrix.Rotation(r.uniform(-.5, .5), 3, "X") @ Matrix.Rotation(r.uniform(-.5, .5), 3, "Y") @ Matrix.Rotation(r.random()*3, 3, "Z"); c = (r.uniform(-1.05, 1.05), r.uniform(-.6, .6), 1.0+r.uniform(-.15, .32)); b.box(c, (r.uniform(.4, 1.1), r.uniform(.08, .5), r.choice((.02, .02, .10))), r.choice(("bare", "steel", "steel", "dark", "white")), 0, a.to_quaternion())
+    for y in (-.5, 0, .5): b.cyl((-1.45, y, 1.49), (1.45, y, 1.49), .014, "yellow", n=5)
+    for x in (-.9, -.3, .3, .9): b.cyl((x, -.95, 1.50), (x, .95, 1.50), .014, "yellow", n=5)
+@model
+def DkPipes(b):  # stock for the next job: pipe and beam in a rack, lashed
+    for x in (-1.7, 0, 1.7): b.box((x, 0, .16), (.14, 1.9, .14), "steel", .01); [b.box((x, y, .75), (.12, .10, 1.25), "steel", .01) for y in (-.9, .12, .9)]; b.box((x, 0, .05), (.4, 2.1, .06), "grey", 0)
+    for j in range(4):
+        for i in range(4-j % 2): y = -.74+i*.24+(j % 2)*.12; o = .12*math.sin(i*5+j*3); m = "bare" if (i+j) % 3 else "white"; b.cyl((-2.5+o, y, .345+j*.205), (2.5+o, y, .345+j*.205), .115, m, n=14, cap=False); [b.cyl((e*2.44+o, y, .345+j*.205), (e*2.50+o, y, .345+j*.205), .118, "dark", n=14) for e in (-1, 1)]
+    for j in range(3):
+        for i in range(2): y = .34+i*.34; z = .24+j*.30; o = .10*math.sin(i*3+j*7); [b.box((o, y, z+k*.12), (4.6, .24, .03), "steel", 0) for k in (0, 1, 2) if k != 1]; b.box((o, y, z+.12), (4.6, .03, .22), "steel", 0)
+    for x in (-1.0, 1.0): b.box((x, 0, 1.24), (.07, 1.9, .02), "orange", 0); [b.box((x, y, .70), (.07, .02, 1.1), "orange", 0) for y in (-.95, .95)]
+@model
+def DkReel(b):  # line and power for whoever works outside, on a reel
+    for s in (-1, 1): b.box((0, s*.52, .55), (.12, .08, 1.0), "steel", .01, Matrix.Rotation(s*0, 3, "X").to_quaternion()); b.box((0, s*.52, .06), (1.3, .20, .10), "steel", .01); b.cyl((0, s*.40, 1.0), (0, s*.44, 1.0), .72, "white", n=32); b.cyl((0, s*.44, 1.0), (0, s*.47, 1.0), .16, "steel", n=16); [b.cyl((math.cos(a)*.50, s*.39, 1+math.sin(a)*.50), (math.cos(a)*.50, s*.455, 1+math.sin(a)*.50), .10, "dark", n=12) for a in [i*math.tau/5 for i in range(5)]]
+    for i in range(11): y = -.36+i*.072; b.cyl((0, y-.033, 1.0), (0, y, 1.0), .52, "orange", r2=.555, n=28, cap=False); b.cyl((0, y, 1.0), (0, y+.033, 1.0), .555, "orange", r2=.52, n=28, cap=False)
+    pts = [(.50, .1, .80), (.72, .1, .35), (1.0, .14, .07)]+[(1.75+.55*math.cos(a)*(1-.02*i), .2+.55*math.sin(a)*(1-.02*i), .05+.022*(i//12)) for i in range(38) for a in [math.pi+i/12*math.tau]]
+    [b.cyl(p, q, .034, "orange", n=6, cap=False) for p, q in zip(pts, pts[1:])]; b.box((1.75, .2, .10), (.09, 1.3, .03), "dark", 0); b.box((0, 0, .07), (.5, 1.0, .06), "steel", 0); b.cyl((0, .52, 1.0), (0, .70, 1.0), .03, "steel", n=8); b.box((0, .72, .88), (.04, .03, .30), "steel", 0); b.cyl((0, .72, .74), (0, .88, .74), .03, "dark", n=8)
+@model
+def DkPost(b):  # sockets for power, air and data, and a lamp to work by
+    b.box((0, 0, .05), (.9, .9, .10), "steel", .02); b.box((0, 0, .75), (.46, .40, 1.3), "white", .04); b.box((.25, 0, .85), (.05, .32, .8), "grey", .01); [b.cyl((.26, y, z), (.34, y, z), .06, m, n=12) for y, z, m in ((-.08, 1.1, "orange"), (.08, 1.1, "dark"), (-.08, .88, "dark"), (.08, .88, "steel"))]; b.box((0, 0, 1.43), (.54, .48, .06), "steel", .01); b.cyl((0, 0, 1.45), (0, 0, 3.1), .05, "yellow", n=10); b.box((.12, 0, 3.12), (.42, .30, .10), "dark", .02); b.box((.14, 0, 3.06), (.32, .22, .03), "lamp", 0)
+    b.pipe([(.34, -.08, 1.1), (.62, -.10, .95), (.70, -.2, .30), (1.1, -.5, .05), (2.0, -.55, .05), (2.7, -.2, .05)], .035, "orange", flange=False); b.pipe([(.34, .08, .88), (.55, .12, .70), (.62, .3, .12), (.9, .9, .05), (1.0, 2.0, .05)], .028, "dark", flange=False); b.box((-.24, 0, 1.0), (.03, .28, .36), "yellow", 0)
+@model
+def DkHatch(b):  # the way down to the truss under the deck, with a rail to hold
+    b.box((0, 0, .04), (2.0, 2.0, .08), "steel", .01); b.box((0, 0, .11), (1.5, 1.5, .08), "white", .03); b.cyl((0, 0, .15), (0, 0, .22), .10, "steel", n=12); [b.cyl((.24*math.cos(a), .24*math.sin(a), .22), (.24*math.cos(a+.524), .24*math.sin(a+.524), .22), .022, "yellow", n=6) for a in [i*math.tau/12 for i in range(12)]]; [b.cyl((0, 0, .22), (.24*math.cos(a), .24*math.sin(a), .22), .018, "yellow", n=6) for a in (0, 2.09, 4.19)]
+    for y in (-.5, .5): b.box((-.78, y, .13), (.22, .16, .12), "steel", .02)
+    for k in (-1, 1): b.pipe([(.92, k*.85, .06), (.92, k*.85, 1.05), (.2, k*.85, 1.05), (.2, k*.85, .06)], .028, "yellow", flange=False)
+    for i in range(10): b.box((-.9+i*.2, -1.06, .012), (.10, .12, .012), "yellow", 0); b.box((-.9+i*.2, 1.06, .012), (.10, .12, .012), "yellow", 0)
+@model
+def DkRail(b):  # nobody walks far without something to hold
+    [b.cyl((x, 0, .02), (x, 0, 1.04), .028, "yellow", n=8) for x in (-2.7, -.9, .9, 2.7)]; [b.box((x, 0, .02), (.20, .20, .03), "steel", 0) for x in (-2.7, -.9, .9, 2.7)]; [b.cyl((-2.7, 0, z), (2.7, 0, z), .024, "yellow", n=8) for z in (.55, 1.04)]; b.box((.4, .0, .80), (.62, .02, .34), "white", 0); b.box((.4, -.012, .80), (.5, .012, .10), "dark", 0)
+@model
 def Rig(b):  # an outpost: legs that hold on, a drill, and somewhere to put the ore
     ring = lambda r, z, n, h, w, m="bare", x=0, y=0: [b.cyl((x+math.cos(i/n*math.tau)*r, y+math.sin(i/n*math.tau)*r, z), (x+math.cos(i/n*math.tau)*r, y+math.sin(i/n*math.tau)*r, z+h), w, m, n=6) for i in range(n)]
     for i in range(3):
         a = i/3*math.tau; c, s = math.cos(a), math.sin(a); q = Matrix.Rotation(a, 3, "Z").to_quaternion(); L = lambda r, t, z: (c*r-s*t, s*r+c*t, z)
-        b.cyl(L(1.7, 0, 3.0), L(4.5, 0, 3.5), .24, "white"); b.cyl(L(4.5, 0, 3.5), L(5.3, 0, -1.0), .20, "grey"); b.cyl(L(4.72, 0, 2.25), L(5.05, 0, .55), .27, "white"); b.cyl(L(1.8, 0, 1.9), L(4.3, 0, 3.2), .10, "steel"); b.cyl(L(4.5, -.42, 3.5), L(4.5, .42, 3.5), .32, "steel"); b.cyl(L(4.5, -.5, 3.5), L(4.5, .5, 3.5), .13, "bare", n=6)  # leg, strut, knee
-        b.box(L(5.35, 0, -1.58), (1.9, 1.6, .16), "steel", .03, q); b.cyl(L(5.3, 0, -1.55), L(5.3, 0, -.98), .34, "steel", r2=.24); b.box(L(5.35, 0, -1.46), (1.2, .10, .30), "steel", 0, q)
-        for u_ in (-1, 1):
-            for w in (-1, 1): b.cyl(L(5.35+u_*.74, w*.58, -3.1), L(5.35+u_*.74, w*.58, -1.18), .065, "bare", n=8); b.cyl(L(5.35+u_*.74, w*.58, -1.50), L(5.35+u_*.74, w*.58, -1.39), .14, "steel", n=6)  # rock anchors
-        b.pipe([L(1.95, .5, 3.9), L(3.2, .4, 4.2), L(4.55, .36, 3.9), L(5.0, .3, .2)], .05, "dark"); b.box(L(1.95, 0, 3.0), (.34, 1.0, 1.0), "steel", .04, q)
+        b.cyl(L(1.7, 0, 3.0), L(4.5, 0, 3.5), .24, "white"); b.cyl(L(4.5, 0, 3.5), L(5.05, 0, .40), .27, "white"); b.cyl(L(5.02, 0, .58), L(5.06, 0, .34), .33, "steel"); b.cyl(L(1.8, 0, 1.9), L(4.3, 0, 3.2), .10, "steel"); b.cyl(L(4.5, -.42, 3.5), L(4.5, .42, 3.5), .32, "steel"); b.cyl(L(4.5, -.5, 3.5), L(4.5, .5, 3.5), .13, "bare", n=6)  # leg, strut, knee
+        b.pipe([L(1.95, .5, 3.9), L(3.2, .4, 4.2), L(4.55, .36, 3.9), L(4.95, .33, .9)], .05, "dark"); b.box(L(1.95, 0, 3.0), (.34, 1.0, 1.0), "steel", .04, q)
     b.cyl((0, 0, 1.6), (0, 0, 5), 1.75, "white"); [b.cyl((0, 0, z), (0, 0, z+.12), 1.95, "steel") for z in (1.6, 3.24, 4.9)]; ring(1.86, 1.72, 18, .07, .055); ring(1.86, 5.02, 18, .07, .055); ring(1.86, 3.36, 18, .06, .055)  # three bolted flanges
     b.cyl((0, 0, 5.02), (0, 0, 5.35), 1.55, "grey", r2=1.15); b.cyl((0, 0, 5.35), (0, 0, 5.75), .62, "dark"); b.cyl((0, 0, 5.75), (0, 0, 5.83), .72, "steel"); ring(.62, 5.83, 8, .05, .05); b.box((.95, .75, 5.45), (.7, .5, .5), "white", .06); b.box((-.4, -1.05, 5.4), (.8, .4, .35), "orange", .05)  # the drill motor and its box
     for i in range(6): a = (i+.5)/6*math.tau; b.box((math.cos(a)*1.765, math.sin(a)*1.765, 4.1), (.05, 1.2, 1.2), "white" if i != 2 else "orange", .02, Matrix.Rotation(a, 3, "Z").to_quaternion())  # covers over the works, one of them replaced
@@ -295,6 +395,39 @@ def Rig(b):  # an outpost: legs that hold on, a drill, and somewhere to put the 
     b.tank((-3.4, 2, 5), (-3.4, 2, 7.5), 1.2, "grey", 2); b.pipe([(0, 0, 5.8), (0, 0, 6.6), (-3.4, 2, 6.6)], .16); [b.cyl((-3.4+math.cos(a)*1.0, 2+math.sin(a)*1.0, 4.9), (-1.5+math.cos(a)*.2, .9+math.sin(a)*.4, 3.4), .07, "steel", n=6) for a in (.3, 2.4, 4.5)]; b.box((-3.4, 2, 4.72), (1.1, 1.1, .3), "steel", .04)
     b.box((2.6, 0, 6.2), (.1, 5, 2.2), "solar", 0); [b.box((2.6, k*2.52, 6.2), (.14, .06, 2.26), "steel", 0) for k in (-1, 0, 1)]; [b.box((2.6, 0, 6.2+k*1.12), (.14, 5.1, .06), "steel", 0) for k in (-1, 1)]; [b.cyl((1.0, 0, 5.2), (2.54, k*1.6, 6.2), .06, "steel", n=8) for k in (-1, 1)]; b.cyl((1.0, 0, 5.2), (2.54, 0, 5.4), .07, "steel", n=8)
     b.cyl((0, 0, 6.6), (0, 0, 8.6), .05, "steel", n=6); b.ball((0, 0, 8.6), .14, "red"); b.lamp((1.4, -1.4, 4.8), (.4, -.4, -.8))
+@model
+def RigShin(b):  # slides in the leg above it until its foot is down. From the ankle up
+    b.cyl((0, 0, 0), (0, 0, 3.55), .19, "bare"); [b.cyl((0, 0, z), (0, 0, z+.05), .20, "dark", n=20) for z in (.75, 1.25, 1.75, 2.25)]; b.cyl((0, 0, -.1), (0, 0, .28), .27, "steel")
+@model
+def RigFoot(b):  # a plate bolted to the rock, on a bed of crushed stone that fills what the rock leaves open under it. The ankle is the origin, the rock's highest point under the plate is at -.62. +X is away from the rig
+    N = random.Random(11); X, Y = .95, .80
+    b.ball((0, 0, 0), .27, "steel"); b.cyl((0, -.36, 0), (0, .36, 0), .115, "bare", n=16)
+    for w in (-1, 1):  # the ankle: a pin through two cheeks welded to the plate
+        q = [(-.40, -.50), (.40, -.50), (.17, .10), (.09, .17), (-.09, .17), (-.17, .10)]; g = [[b.bm.verts.new((x, w*(.285+t), z)) for x, z in q] for t in (0, .05)]
+        for f in [g[0], g[1]]+[[g[0][i], g[0][(i+1) % 6], g[1][(i+1) % 6], g[1][i]] for i in range(6)]: b.bm.faces.new(f)
+        b.add(g[0]+g[1], "steel"); b.cyl((0, w*.335, 0), (0, w*.40, 0), .15, "steel", n=6); b.box((0, w*.55, -.44), (.05, .42, .13), "steel", .01)
+        b.box((.62*w, 0, -.44), (.50, .05, .13), "steel", .01)
+    def out(a, k=1.0, e=5): c, s_ = math.cos(a), math.sin(a); r = (abs(c)**e+abs(s_)**e)**(-1/e); return V((.0+X*k*c*r, Y*k*s_*r, 0))  # the plate's outline: square with round corners
+    n = 40; ring = lambda k, z: [b.bm.verts.new(out(i/n*math.tau, k)+V((0, 0, z))) for i in range(n)]
+    for lo, hi, k, m in ((-.64, -.535, 1.0, "steel"), (-.535, -.505, .985, "steel")):
+        u_, v_ = ring(k, lo), ring(k, hi); b.bm.faces.new(u_); b.bm.faces.new(v_); [b.bm.faces.new((u_[i], u_[(i+1) % n], v_[(i+1) % n], v_[i])) for i in range(n)]; b.add(u_+v_, m)
+    for x in (-.72, 0, .72):  # rock bolts: a square washer, a nut, the end of the thread, and the rod down into the rock
+        for w in (-1, 1):
+            if x == 0: p = V((0, w*.68, 0)); continue
+            p = V((x, w*.57, 0)); q = Matrix.Rotation(N.uniform(-.25, .25), 3, "Z").to_quaternion(); b.box((p.x, p.y, -.49), (.27, .27, .035), "bare", .008, q); b.cyl(p+V((0, 0, -.475)), p+V((0, 0, -.385)), .088, "steel", n=6); b.cyl(p+V((0, 0, -.385)), p+V((0, 0, -.28)), .048, "bare", n=10); b.cyl(p+V((0, 0, -1.3)), p+V((0, 0, -.62)), .06, "steel", n=8)
+    b.box((.62, .30, -.503), (.30, .11, .006), "orange", 0); b.box((-.60, -.20, -.503), (.20, .15, .006), "white", 0)  # which leg, and the load plate
+    m = 84; K = [(.90, -.60), (1.02, -.605), (1.07, -.625), (1.13, -.66), (1.20, -.71), (1.27, -.775), (1.35, -.87), (1.43, -1.0), (1.50, -1.2), (1.55, -1.5)]; wob = [N.uniform(-1, 1) for _ in range(12)]; rows = []
+    lay = lambda a, k: 1+(k-1)*(1+.45*sum(wob[c]*math.sin((c+1)*a+wob[c]*9) for c in range(7))/2.4) if k > 1 else k
+    for j, (k, z) in enumerate(K):
+        r = []
+        for i in range(m): p = out(i/m*math.tau, lay(i/m*math.tau, k), max(3, 5-j*.5))+V((0, 0, z)); t = min(1, max(0, j-.5)/2); h = noise.noise(p*5.5)*.07+noise.noise(p*13)*.05+noise.noise(p*27)*.022; r.append(b.bm.verts.new(p+V((p.x*h*.5, p.y*h*.5, h))*t))
+        rows.append(r)
+    for j in range(len(K)-1): [b.bm.faces.new((rows[j][i], rows[j][(i+1) % m], rows[j+1][(i+1) % m], rows[j+1][i])) for i in range(m)]
+    b.add([v for r in rows for v in r], "rubble", True)
+    for i in range(420):  # broken stones, thick on the bed, most of them small, a few thrown up against the edge of the plate
+        a = N.random()*math.tau; k = 1.015+N.random()**1.25*.50; z = next((z0+(z1-z0)*(k-k0)/(k1-k0) for (k0, z0), (k1, z1) in zip(K, K[1:]) if k0 <= k <= k1), -1.4); s_ = .018+.075*N.random()**2.6; g = bmesh.ops.create_icosphere(b.bm, subdivisions=1, radius=s_)["verts"]; d = V((N.uniform(.7, 1.35), N.uniform(.7, 1.35), N.uniform(.5, .9)))
+        for v in g: v.co = V((v.co.x*d.x, v.co.y*d.y, v.co.z*d.z))*N.uniform(.72, 1.22)
+        bmesh.ops.transform(b.bm, matrix=Matrix.Translation(out(a, lay(a, k), 4)+V((0, 0, z-s_*.1))) @ Matrix.Rotation(N.random()*6, 4, V((N.uniform(-1, 1), N.uniform(-1, 1), N.uniform(.1, 1))).normalized()), verts=g); b.add(g, "rubble")
 @model
 def Drone(b):
     b.box((0, 0, 0), (1.6, 1.1, .8), "white", .16); b.panels((0, 0, 0), (1.6, 1.1, .8), "z+", 2, 1); b.ball((-.85, 0, .05), .26, "glass")
@@ -342,7 +475,7 @@ for n, f in D.items():
     if ONLY and n not in ONLY: continue
     b = B(); f(b); o = b.done("SM_"+n); [q.select_set(False) for q in bpy.data.objects]; o.select_set(True); bpy.context.view_layer.objects.active = o
     for q in objs: q.hide_render = True
-    bpy.ops.object.bake(type="AO", target="VERTEX_COLORS"); bpy.ops.export_scene.fbx(filepath=str(OUT/f"SM_{n}.fbx"), use_selection=True, mesh_smooth_type="FACE", colors_type="LINEAR", axis_forward="-Z", axis_up="Y", bake_anim=False, path_mode="STRIP"); info[n] = len(o.data.polygons); objs.append(o)
+    bpy.ops.object.bake(type="AO", target="VERTEX_COLORS"); scuff(o.data); bpy.ops.export_scene.fbx(filepath=str(OUT/f"SM_{n}.fbx"), use_selection=True, mesh_smooth_type="FACE", colors_type="LINEAR", axis_forward="-Z", axis_up="Y", bake_anim=False, path_mode="STRIP"); info[n] = len(o.data.polygons); objs.append(o)
 print("LOG", info)
 if A and A[0] != "-":
     for q in objs: q.hide_render = False

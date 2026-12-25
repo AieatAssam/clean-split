@@ -1,6 +1,6 @@
 """The five Works, as far as they can be seen from Yard 3: one mesh for each thing a stage adds. Metres, one material, the finish picked by the second UV as in people.py.
 blender -b --factory-startup -P art/blender/works.py -- [sheet.png|-] [only,names]   A sheet is a look at them and exports nothing.
-Budget: 12,000 triangles for the largest, 18,000 for the pit's collar, which the camera goes up to, lighter copies are made on import. They are seen from 300 to 700 m, where a pixel is 15 to 30 cm: nothing thinner than that unless it can be lost without a flicker."""
+Budget: 12,000 triangles for the largest, 20,000 for the pit's collar and 15,000 for its winch, which the camera goes up to, lighter copies are made on import. They are seen from 300 to 700 m, where a pixel is 15 to 30 cm: nothing thinner than that unless it can be lost without a flicker."""
 import pathlib, random
 from mathutils import noise
 KEEP = (pathlib.Path(__file__).parent/"people.py").read_text(); exec(KEEP.split("@model\n", 1)[0]); D = {}
@@ -82,20 +82,87 @@ def WkCollar(b):  # the mouth of the pit: cast segments, a steel lip, a ring of 
     n = 24
     for i in range(n):
         a = i/n*math.tau; q = Matrix.Rotation(a, 3, "Z").to_quaternion(); c, s = math.cos(a), math.sin(a); b.box((c*12, s*12, .5), (3.4, 3.02, 2.4), "block", .10, q); b.box((c*10.5, s*10.5, 1.2), (.5, 2.76, 1.4), "steel", .03, q)
-        if i % 2 == 0: b.cyl((c*13, s*13, 1.7), (c*13, s*13, 3.5), .12, "yellow", n=8); b.box((c*12.86, s*12.86, 3.55), (.40, 1.1, .5), "dark", .03, q); b.box((c*12.63, s*12.63, 3.55), (.06, 1.0, .40), "lamp", 0, q)
+        if i % 2 == 0: b.cyl((c*13, s*13, 1.7), (c*13, s*13, 3.5), .12, "yellow", n=8); b.box((c*12.86, s*12.86, 3.55), (.40, 1.1, .5), "dark", .03, q); b.box((c*12.63, s*12.63, 3.55), (.06, .9, .30), "lamp", 0, q); b.box((c*12.52, s*12.52, 3.80), (.5, 1.14, .05), "dark", 0, q); [b.box((c*12.86-k*.60*s, s*12.86+k*.60*c, 3.45), (.10, .05, .55), "steel", 0, q) for k in (-1, 1)]; b.cyl((c*13.1, s*13.1, 1.7), (c*13.1, s*13.1, 3.3), .03, "dark", n=5); b.box((c*13.1, s*13.1, 2.2), (.18, .26, .4), "grey", .02, q)
     b.cyl((0, 0, -7.2), (0, 0, -7), 10.7, "dark", n=48); shell(b, [(-7, 10.75), (.6, 10.75)], "dark", t=.3, n=48); [shell(b, [(z, 10.5), (z+.3, 10.5)], "steel", t=.25, n=48) for z in (-5, -2.6)]
     for k in (-1, 1): b.box((k*7, 0, 1.0), (1.0, 22, 1.1), "grey", .06); b.box((k*7, 0, 1.75), (2.6, 3.4, .5), "steel", .04); b.cyl((k*7, 0, 1.9), (k*7, 0, 3.2), .75, "orange", n=28); b.cyl((k*7, 0, 3.2), (k*7, 0, 3.6), .5, "steel", n=24)  # one grip for each strand
-    b.box((16.4, 0, 1.2), (4.2, 6, 2.6), "white", .12); b.box((14.27, 1.2, 1.3), (.06, 1.5, .7), "lamp", 0); b.panels((16.4, 0, 1.2), (4.2, 6, 2.6), "y-", 3, 1); b.cyl((17.4, -2, 2.5), (17.4, -2, 5), .05, "steel", n=6)  # the winch hut
     for i in range(n):  # what holds each segment down, and the joint to the next one
         a = i/n*math.tau; c, s_ = math.cos(a), math.sin(a); q = Matrix.Rotation(a, 3, "Z").to_quaternion(); b.box((c*12.35, s_*12.35, 1.73), (1.5, .8, .07), "steel", 0, q)
         for k in (-1, 1): x, y = 12.35*c-k*.62*s_, 12.35*s_+k*.62*c; b.cyl((x+c*1.05, y+s_*1.05, 1.7), (x+c*1.05, y+s_*1.05, 2.02), .13, "bare", n=6)
-        b.box((c*13.74, s_*13.74, .35), (.10, 1.9, .9), "grey", .02, q); b.cyl((c*13.5, s_*13.5, -.6), (c*15.0, s_*15.0, -.9), .13, "steel", n=6); b.cyl((c*15.0, s_*15.0, -1.3), (c*15.0, s_*15.0, -.35), .20, "bare", n=6)
+        [b.box((c*13.72-k*1.44*s_, s_*13.72+k*1.44*c, .5), (.07, .10, 2.2), "dark", 0, q) for k in (-1, 1)]; b.box((c*13.72, s_*13.72, -.52), (.10, 2.8, .16), "dark", 0, q); b.box((c*13.72, s_*13.72, 1.30), (.05, 2.7, .05), "dark", 0, q)
+        if i % 3 == 0: b.box((c*13.74, s_*13.74, .40), (.10, 1.3, 1.1), "grey", .02, q); [b.cyl((c*13.78-e*.55*s_, s_*13.78+e*.55*c, .40+f*.44), (c*13.84-e*.55*s_, s_*13.84+e*.55*c, .40+f*.44), .05, "bare", n=6) for e in (-1, 1) for f in (-1, 1)]; b.cyl((c*13.86-.36*s_, s_*13.86+.36*c, .22), (c*13.86-.36*s_, s_*13.86+.36*c, .58), .04, "yellow", n=6)
+        elif i % 3 == 1: [b.box((c*13.76-e*.5*s_, s_*13.76+e*.5*c, .35), (.16, .10, 1.3), "steel", 0, q) for e in (-1, 1)]; [b.cyl((c*13.86-.5*s_, s_*13.86+.5*c, z), (c*13.86+.5*s_, s_*13.86-.5*c, z), .035, "yellow", n=5) for z in (-.15, .15, .45, .75)]
+        if i % 3 == 2: b.text(f"{i//3+1:02d}", (c*13.715, s_*13.715, .52), 1.05, (-s_, c, 0), (0, 0, 1), "white"); b.text("PIT 1  RIM", (c*13.715, s_*13.715, -.18), .26, (-s_, c, 0), (0, 0, 1), "white")
+        a2 = (i+1)/n*math.tau; [b.cyl((c*13.92, s_*13.92, z), (math.cos(a2)*13.92, math.sin(a2)*13.92, z), r, m_, n=6, cap=False) for z, r, m_ in ((-.22, .075, "steel"), (-.40, .05, "dark"))]
+        if a > .5 and a < math.tau-.5: b.cyl((c*13.25, s_*13.25, 1.7), (c*13.25, s_*13.25, 2.85), .035, "yellow", n=5); i < n-3 and [b.cyl((c*13.25, s_*13.25, z), (math.cos(a2)*13.25, math.sin(a2)*13.25, z), .028, "yellow", n=5, cap=False) for z in (2.3, 2.83)]
+        b.cyl((c*13.5, s_*13.5, -.6), (c*15.0, s_*15.0, -.9), .13, "steel", n=6); b.cyl((c*15.0, s_*15.0, -1.3), (c*15.0, s_*15.0, -.35), .20, "bare", n=6)
     hose = lambda pts, r, m: [b.cyl(p, q, r, m, n=6, cap=False) for p, q in zip(pts, pts[1:])]
     for k, m in ((-1, "dark"), (0, "orange"), (1, "dark")):  # power and signal, from the hut to both grips
         hose([(14.4, k*.42-1.6, .5), (13.95, k*.42-1.6, 1.9), (11.2, k*.42-1.6, 1.95), (9.6, k*.42-1.5, 1.45), (8.4, k*.3-.6, 2.05)], .10, m)
     hose([(8.0, -1.4, 1.75), (6.0, -9.6, 1.9), (0, -11.9, 1.95), (-6.0, -9.6, 1.9), (-8.0, -1.4, 1.75)], .11, "dark")
-    b.cyl((17.0, 4.6, 1.0), (17.0, 6.0, 1.0), 1.0, "dark", n=24); [b.cyl((17.0, y, 1.0), (17.0, y+.12, 1.0), 1.5, "orange", n=28) for y in (4.5, 6.0)]; [b.box((17.0+k*.9, 5.3, -.3), (.25, 2.2, .5), "steel", .03) for k in (-1, 1)]; [b.cyl((17.0, 4.6+i*.2, 1.0), (17.0, 4.68+i*.2, 1.0), 1.04, "grey", n=24, cap=False) for i in range(1, 7)]; b.panels((16.4, 0, 1.2), (4.2, 6, 2.6), "x+", 4, 2); b.panels((16.4, 0, 1.2), (4.2, 6, 2.6), "z+", 2, 3); b.box((17.2, 3.03, 1.0), (1.1, .08, 2.0), "orange", .02); b.box((15.6, 3.04, 1.7), (1.1, .06, .55), "lamp", 0); b.box((17.2, 3.35, -.15), (1.4, .7, .2), "steel", .02); b.box((15.7, 1.9, 2.75), (1.2, .9, .5), "grey", .05); b.cyl((15.7, 1.9, 3.0), (15.7, 1.9, 3.06), .32, "dark", n=16); [b.box((16.4+i*2.12, j*3.02, 1.2), (.16, .16, 2.66), "steel", .02) for i in (-1, 1) for j in (-1, 1)]  # the drum the pilot line came on
     b.cyl((0, 0, 1.55), (0, 0, 1.75), .9, "steel", n=20); [b.box((x, 0, 1.45), (6.2, .5, .4), "grey", .04) for x in (-3.6, 3.6)]; b.cyl((0, 0, 1.75), (0, 0, 2.5), .26, "orange", n=16)  # the first cord goes up from the middle
+@model
+def WkWinch(b):  # the hut the pit is run from, and the drum the pilot line came on. In the pit's own frame, so it stands where the collar leaves room for it
+    c, d = (16.4, 0, 1.2), (4.2, 6, 2.6); b.box(c, d, "white", .05); b.box((16.4, 0, -.12), (4.5, 6.3, .34), "steel", .03); b.box((16.4, 0, 2.56), (4.36, 6.16, .12), "grey", .02)
+    for y in (-1.98, -.99, 0, .99, 1.98): b.box((18.51, y, 1.25), (.05, .07, 2.4), "grey", 0); b.box((14.29, y, 1.25), (.05, .07, 2.4), "grey", 0)
+    for y in (-3, 3): b.box((16.4, y*1.004, 1.25), (.07, .05, 2.4), "grey", 0); b.box((16.4, y*1.004, .62), (4.1, .04, .06), "grey", 0)
+    for x in (14.3, 18.5):
+        for y in (-3, 3): b.box((x, y, 1.25), (.18, .18, 2.6), "steel", .02); b.cyl((x, y, -.9), (x, y, -.1), .13, "steel", n=10); b.box((x, y, -.62), (.7, .7, .10), "steel", .02)
+    b.box((18.55, -2.1, 1.05), (.08, 1.0, 2.0), "grey", .02); b.box((18.60, -2.1, 1.05), (.06, .84, 1.82), "orange", .02); b.box((18.64, -2.1, 1.55), (.04, .34, .34), "glass", 0); b.cyl((18.70, -1.82, .82), (18.70, -1.82, 1.22), .025, "bare", n=6); b.box((18.66, -2.1, 2.24), (.35, 1.1, .05), "dark", 0); b.box((18.62, -2.1, 2.17), (.08, .5, .06), "lamp", 0)  # the door, on the side people come from
+    [b.box((18.95, -2.1, -.02-.22*k), (.42+.02*k, 1.0, .05), "steel", 0) if not k else b.box((19.25, -2.1, -.26), (.34, 1.0, .05), "steel", 0) for k in (0, 1)]; [b.cyl((18.9, -2.1+k*.58, -.1), (18.9, -2.1+k*.58, 1.05), .025, "yellow", n=6) for k in (-1, 1)]; [b.cyl((18.55, -2.1+k*.58, 1.05), (19.3, -2.1+k*.58, .92), .025, "yellow", n=6) for k in (-1, 1)]
+    b.box((18.56, .3, 1.55), (.08, 1.7, .8), "dark", .02); b.box((18.60, .3, 1.55), (.03, 1.54, .64), "glass", 0); [b.box((18.62, .3+k*.27, 1.55), (.04, .05, .66), "steel", 0) for k in (-1, 1)]; b.box((18.70, .3, 1.99), (.34, 1.76, .04), "dark", 0)  # the winchman's window
+    b.box((18.62, 2.15, 1.25), (.24, .9, 1.3), "grey", .03); [b.box((18.75, 2.15, .85+.16*k), (.02, .72, .07), "dark", 0) for k in range(6)]; b.box((18.62, 2.15, .32), (.20, .5, .34), "steel", .02); [b.cyl((18.66, 1.98+k*.17, .18), (18.8+.05*k, 1.9+k*.22, -.62), .035, m, n=6) for k, m in ((0, "dark"), (1, "orange"), (2, "dark"))]  # switchgear, with its cables going down into the ground
+    for k in (-1, 1): b.cyl((14.5, k*2.86, 2.62), (14.5, k*2.86, 3.45), .03, "yellow", n=6); b.cyl((18.3, k*2.86, 2.62), (18.3, k*2.86, 3.45), .03, "yellow", n=6); [b.cyl((14.5, k*2.86, z), (18.3, k*2.86, z), .025, "yellow", n=6) for z in (3.03, 3.43)]
+    [b.cyl((18.3, -2.86, z), (18.3, 2.86, z), .025, "yellow", n=6) for z in (3.03, 3.43)]
+    for k in range(9): b.cyl((18.62, 2.84, .15+.3*k), (18.62, 3.24, .15+.3*k), .02, "yellow", n=5)
+    for y in (2.84, 3.24): b.cyl((18.62, y, -.3), (18.62, y, 3.43), .025, "yellow", n=6)
+    b.box((15.6, 1.4, 2.86), (1.5, 1.2, .5), "grey", .04); b.cyl((15.6, 1.4, 3.1), (15.6, 1.4, 3.18), .42, "dark", n=18); [b.box((15.6, 1.4, 3.2), (.80, .04, .03), "steel", 0, Matrix.Rotation(k*math.pi/3, 3, "Z").to_quaternion()) for k in range(3)]; b.pipe([(16.3, 1.4, 2.85), (17.1, 1.4, 2.85), (17.1, .2, 2.85), (17.6, .2, 2.85), (17.6, .2, 2.6)], .06, "steel")
+    b.cyl((17.6, -2.4, 2.6), (17.6, -2.4, 5.2), .045, "steel", n=8); b.cyl((17.6, -2.4, 5.2), (17.6, -2.4, 6.4), .018, "steel", n=6); b.box((17.6, -2.4, 4.7), (.5, .05, .32), "white", .01); b.cyl((17.6, -2.4, 5.18), (17.6, -2.4, 5.30), .07, "red", n=10); [b.cyl((17.6, -2.4, 4.4), (17.6+x, -2.4+y, 2.62), .012, "steel", n=4) for x, y in ((-1, .7), (.6, .9), (-.2, -.45))]
+    b.box((15.1, -1.5, 2.85), (1.0, 1.7, .42), "foil", .06); [b.box((15.1, -1.5+k*.55, 2.86), (1.04, .05, .44), "dark", 0) for k in (-1, 1)]
+    # the drum: two flanges with spokes, a hub on a bearing, rope laid turn by turn, a brake, and the last turns led away to the pit
+    x, z = 17.0, 1.15; n = 40; f0, f1 = 4.35, 6.35
+    for y, o in ((f0, -1), (f1, 1)):
+        prof = [(1.62, -.05), (1.62, .05), (1.40, .05), (1.40, .02), (.62, .02), (.62, .07), (.26, .07)]; N = b.bm.verts.new; k = b.slot("orange"); k2 = b.slot("steel")
+        rows = [[N((x+math.cos(i/n*math.tau)*r, y+o*h, z+math.sin(i/n*math.tau)*r)) for i in range(n)] for r, h in prof+[(.26, -.05)]]
+        for a, (p, q) in enumerate(zip(rows, rows[1:]+rows[:1])):
+            for i in range(n): v = (p[i], p[(i+1) % n], q[(i+1) % n], q[i]); fc = b.bm.faces.new(v if o > 0 else v[::-1]); fc.material_index = k2 if a in (0, 5) else k; fc.smooth = a in (0,); a == 1 and b.worn([fc], .85)
+        for i in range(8): a = i/8*math.tau; q = Matrix.Rotation(-a, 3, "Y").to_quaternion(); b.box((x+math.cos(a)*1.0, y+o*.05, z+math.sin(a)*1.0), (.80, .07, .10), "orange", 0, q)
+        for i in range(12): a = (i+.5)/12*math.tau; b.cyl((x+math.cos(a)*1.51, y+o*.05, z+math.sin(a)*1.51), (x+math.cos(a)*1.51, y+o*.09, z+math.sin(a)*1.51), .035, "bare", n=6)
+        b.cyl((x, y+o*.0, z), (x, y+o*.36, z), .17, "bare", n=18); b.cyl((x, y+o*.10, z), (x, y+o*.18, z), .30, "steel", n=20); b.box((x, y+o*.42, z-.05), (.62, .24, .5), "grey", .04); [b.box((x+e*.34, y+o*.42, z-.82), (.13, .16, 1.35), "grey", .02, Matrix.Rotation(-e*.24, 3, "Y").to_quaternion()) for e in (-1, 1)]; b.box((x, y+o*.42, -.52), (1.7, .36, .14), "steel", .02)
+    m_ = 26; pit = (f1-f0-.12)/m_
+    for i in range(m_): y = f0+.06+(i+.5)*pit; r = 1.18 if i < 17 else 1.105; [b.cyl((x, y-pit*.5, z), (x, y, z), r-.036, "white" if i % 13 else "orange", r2=r, n=30, cap=False), b.cyl((x, y, z), (x, y+pit*.5, z), r, "white" if i % 13 else "orange", r2=r-.036, n=30, cap=False)]
+    y = f0+.06+16.5*pit; e = V((14.2, 2.6, 1.98)); b.cyl((x-.35, y, z+1.13), e, .036, "white", n=6); b.box((14.2, 2.6, 1.72), (.5, .3, .4), "grey", .02); b.cyl((14.2, 2.44, 1.90), (14.2, 2.76, 1.90), .14, "bare", n=14); b.cyl(e, (9.4, .5, 1.9), .036, "white", n=6)
+    b.box((x, 5.35, -.60), (2.6, 2.9, .16), "steel", .02); b.box((x+1.15, f0-.55, .25), (.7, .55, .8), "orange", .04); b.cyl((x+1.15, f0-.28, .45), (x+1.15, f0+.02, .45), .16, "steel", n=14); b.pipe([(x+1.15, f0-.82, .3), (x+1.15, f0-1.1, .3), (x+1.0, f0-1.1, -.55)], .035, "dark"); b.box((x-1.55, f1-.2, .1), (.5, .5, .9), "grey", .03); b.cyl((x-1.55, f1-.2, .55), (x-1.75, f1-.2, 1.25), .028, "yellow", n=6); b.ball((x-1.76, f1-.2, 1.28), .06, "red")
+    for y in (-1.98, -.99, 0, .99, 1.98):  # what the wall sheets are fixed with
+        for z_ in (.18, .72, 1.28, 1.84, 2.36): [b.cyl((s_*1.0+16.4+e*.02, y, z_), (s_*1.0+16.4+e*.045, y, z_), .032, "bare", n=6) for s_, e in ((2.115, 1), (-2.115, -1))]
+    for y in (-3.02, 3.02):
+        for i in range(8): b.cyl((14.62+i*.51, y, .62), (14.62+i*.51, y*1.012, .62), .032, "bare", n=6)
+        for x_ in (15.42, 17.42): b.box((x_, y*.998, 1.25), (.05, .05, 2.4), "grey", 0)
+    for i in range(9): [b.cyl((14.5+i*.475, e*2.98, 2.60), (14.5+i*.475, e*2.98, 2.645), .030, "bare", n=6) for e in (-1, 1)]
+    b.box((16.4, 0, 2.34), (4.30, 6.10, .10), "orange", .01)  # the painted band under the roof, and what the hut is called
+    b.text("W1", (18.525, -.98, 1.62), .62, (0, 1, 0), (0, 0, 1)); b.text("TETHER WINCH", (18.556, .35, 2.34), .085, (0, 1, 0), (0, 0, 1), "white"); b.text("W1", (16.4, -3.03, 1.45), 1.05, (1, 0, 0), (0, 0, 1)); b.text("400 V", (18.77, 2.15, 1.82), .13, (0, 1, 0), (0, 0, 1))
+    for y, o in ((f0, -1), (f1, 1)):
+        b.text("SWL 12 t", (x, y+o*.056, z+1.505), .13, (-o, 0, 0), (0, 0, 1), "white"); [b.box((x+math.cos(q_)*.86, y+o*.03, z+math.sin(q_)*.86), (.30, .035, .06), "steel", 0, Matrix.Rotation(-q_-math.pi/2, 3, "Y").to_quaternion()) for q_ in [(i+.5)/8*math.tau for i in range(8)]]
+        for e in (-1, 1): b.cyl((x+e*.62, y+o*.42, -.47), (x+e*.62, y+o*.42, -.36), .06, "bare", n=6); b.cyl((x+e*.20, y+o*.54, z+.10), (x+e*.20, y+o*.57, z+.10), .035, "bare", n=6)
+        b.cyl((x, y+o*.53, z), (x, y+o*.565, z), .13, "steel", n=18)
+    b.box((x, 5.35, -.50), (2.2, .5, .05), "deck", 0)
+@model
+def WkBeacon(b):  # one light on the road out: a small ship that never goes anywhere. A tank and thrusters to stay put, two wings, a radar corner for hulls that come in blind, the lamp in a cage
+    b.tank((0, 0, -1.0), (0, 0, 1.0), .78, "foil", 2); [b.cyl((0, 0, z), (0, 0, z+.10), .84, "steel", n=28) for z in (-1.02, .92)]
+    for i in range(8): a = (i+.5)/8*math.tau; c, s = math.cos(a), math.sin(a); b.box((c*.98, s*.98, 0), (.16, .56, 1.5), "white" if i % 2 else "grey", .02, Matrix.Rotation(a, 3, "Z").to_quaternion()); [b.cyl((c*.8, s*.8, z), (c*1.0, s*1.0, z), .04, "steel", n=6) for z in (-.6, .6)]
+    truss(b, (0, 0, 1.35), (0, 0, 5.0), .62, 5, "white", .035); b.box((0, 0, 1.32), (.9, .9, .10), "steel", .01); b.box((0, 0, 5.05), (.86, .86, .10), "steel", .01)
+    b.cyl((0, 0, 5.1), (0, 0, 5.34), .30, "dark", n=20); b.cyl((0, 0, 5.36), (0, 0, 5.86), .20, "lamp", n=20); [b.cyl((0, 0, 5.34+.09*k), (0, 0, 5.37+.09*k), .235, "bare", n=20) for k in range(7)]; b.cyl((0, 0, 5.90), (0, 0, 6.02), .34, "dark", r2=.16, n=20); [b.cyl((math.cos(a)*.32, math.sin(a)*.32, 5.1), (math.cos(a)*.32, math.sin(a)*.32, 5.92), .02, "yellow", n=5) for a in [i*math.tau/6 for i in range(6)]]; b.cyl((0, 0, 6.0), (0, 0, 7.5), .014, "steel", n=5)
+    for s in (-1, 1):
+        b.cyl((s*.9, 0, 0), (s*1.7, 0, 0), .06, "steel", n=10); b.cyl((s*1.25, 0, 0), (s*1.45, 0, 0), .13, "bare", n=14); b.box((s*1.7, 0, 0), (.08, 1.9, .10), "steel", .01)
+        for j in range(3): x = s*(2.55+j*1.62); b.box((x, 0, 0), (1.54, 1.86, .035), "solar", 0); b.box((x, 0, -.035), (1.58, 1.90, .03), "white", 0); [b.box((x-s*.77+s*k*.385, 0, .02), (.018, 1.86, .012), "bare", 0) for k in range(5)]; [b.box((x, y, .02), (1.54, .018, .012), "bare", 0) for y in (-.62, 0, .62)]; j and b.box((x-s*.81, 0, 0), (.06, .5, .09), "steel", 0)
+    b.cyl((0, .8, -.9), (0, 1.35, -1.25), .05, "steel", n=8); o = V((0, 1.5, -1.35)); d = V((.25, 1, -.12)).normalized(); q = d.to_track_quat("Z", "Y"); N = b.bm.verts.new
+    for k_, off in (("white", 0), ("grey", -.03)):
+        rows = [[N(o+q @ V((math.cos(i/28*math.tau)*r, math.sin(i/28*math.tau)*r, .42*r*r+off))) for i in range(28)] for r in (.05, .3, .55, .8)]; kk = b.slot(k_)
+        for p, w in zip(rows, rows[1:]):
+            for i in range(28): v = (p[i], p[(i+1) % 28], w[(i+1) % 28], w[i]); fc = b.bm.faces.new(v if k_ == "white" else v[::-1]); fc.material_index = kk; fc.smooth = True
+    [b.cyl(o+q @ V((math.cos(a)*.62, math.sin(a)*.62, .16)), o+q @ V((0, 0, .62)), .014, "steel", n=5) for a in (0, 2.09, 4.19)]; b.cyl(o+q @ V((0, 0, .56)), o+q @ V((0, 0, .70)), .06, "dark", n=10)
+    truss(b, (0, 0, -1.35), (0, 0, -3.1), .5, 3, "white", .03); c = V((0, 0, -3.45)); [b.box(c, w, "bare", 0) for w in ((.95, .95, .02), (.95, .02, .95), (.02, .95, .95))]  # the corner
+    for i in range(4): a = (i+.5)/4*math.tau; w = V((math.cos(a), math.sin(a), 0)); p = w*1.12+V((0, 0, -.95)); b.cyl(w*.8+V((0, 0, -.95)), p, .035, "steel", n=6); b.box(p, (.2, .2, .22), "grey", .02); t = V((-w.y, w.x, 0)); [b.cyl(p+e*.10, p+e*.26, .03, "dark", r2=.07, n=10, cap=False) for e in (t, -t, w)]
+    b.box((.0, -.99, .25), (.7, .03, .4), "white", 0); [b.box((-.24+.16*k, -1.01, .25), (.09, .02, .26), "dark", 0) for k in range(4)]; b.pipe([(.3, .3, 1.35), (.36, .36, 2.4), (.3, .3, 3.6), (.33, .3, 5.0)], .02, "dark")
 @model
 def WkGround(b):  # the ground the pit is sunk in: 58 m of cratered regolith, falling away at the edge so that no cut shows. Y_block is laid over it in the game
     R2 = random.Random(5); N = b.bm.verts.new; k = b.slot("block"); C_ = []
@@ -106,6 +173,7 @@ def WkGround(b):  # the ground the pit is sunk in: 58 m of cratered regolith, fa
     def h(x, y):
         d = math.hypot(x, y); z = -.55+.9*math.exp(-((d-22)/5)**2)*(.55+.45*math.sin(math.atan2(y, x)*5+1))-14*max(0, (d-26)/32)**2.4; open_ = min(1, max(0, (d-17.5)/6))
         z += open_*(1.5*noise.noise(V((x*.05, y*.05, 3)))+.55*noise.noise(V((x*.16, y*.16, 9)))+.20*noise.noise(V((x*.5, y*.5, 1))))+.05*noise.noise(V((x*1.3, y*1.3, 4)))
+        hx, hy = max(0, abs(x-16.6)-2.2), max(0, abs(y-1.6)-5.0); f = math.hypot(hx, hy); z += (.50*math.exp(-((d-13.9)/.75)**2)+(.34*math.exp(-(f/.55)**2) if f > .02 else 0))*(.55+.75*noise.noise(V((x*.55, y*.55, 21))))
         for cx, cy, r, dp in C_:
             t = math.hypot(x-cx, y-cy)/r
             if t < 2.2: z = z+r*dp*(max(t*t, .22)-1 if t < 1 else 0)+r*.12*math.exp(-((t-1.04)/.22)**2)
@@ -236,12 +304,49 @@ def WkHorn(b):  # hangs under the top of the mast, and points at its own feet
     b.cyl((2.9, 0, 61.6), (2.9, 0, 58.4), 1.5, "white", n=32); move(b, shell(b, [(58.4, 1.2), (55.4, 2.1), (52.6, 3.0)], "bare", "steel"), Matrix.Translation((2.9, 0, 0))); move(b, shell(b, [(52.9, 3.2), (52.4, 3.2)], "steel", t=.3), Matrix.Translation((2.9, 0, 0))); b.cyl((2.9, 0, 61.6), (2.9, 0, 62.2), 1.0, "orange", n=24)
     for k in (-1, 1): b.pipe([(2.9, k*1.5, 60.4), (1.2, k*1.9, 60.8), (1.2, k*1.2, 50), (1.2, k*1.2, 4)], .24, "steel", False)
 @model
-def WkHut(b):  # the cold room: frost on the outside, a lit slot, coats within
-    b.box((0, 0, 2.4), (9, 6, 4.8), "white", .3); b.box((0, 0, 5.1), (9.5, 6.5, .5), "white", .16); b.box((0, -3.03, 2.9), (3.6, .05, .5), "lamp", 0); b.box((3.2, -3.05, 1.6), (1.3, .08, 2.8), "orange", .03)
-    for i in range(3): b.cyl((-6.4-i*2.3, -2, 1.6), (-6.4-i*2.3, 2.2, 1.6), 1.0, "white", n=20); b.cyl((-6.4-i*2.3, 1.2, 2.5), (-6.4-i*2.3, 1.2, 3.4), .18, "white", n=8)
+def WkHut(b):  # the cold room: a lit slot, coats within. Grey, so that the frost on it can be seen: that is WkRime
+    b.box((0, 0, 2.4), (9, 6, 4.8), "grey", .3); b.box((0, 0, 5.1), (9.5, 6.5, .5), "grey", .16); b.box((0, -3.03, 2.9), (3.6, .05, .5), "lamp", 0); b.box((3.2, -3.05, 1.6), (1.3, .08, 2.8), "orange", .03)
+    for z in (2.60, 3.20): b.box((0, -3.06, z), (3.9, .14, .09), "steel", .02)  # the slot's frame, with bars across it
+    for x in (-1.92, -.62, .62, 1.92): b.box((x, -3.06, 2.9), (.09, .14, .6), "steel", .02)
+    for k in (-1, 1): b.box((3.2+k*.72, -3.08, 1.6), (.12, .16, 3.0), "steel", .02)
+    b.box((3.2, -3.08, 3.06), (1.56, .16, .12), "steel", .02); b.box((2.72, -3.14, 1.6), (.08, .10, .5), "yellow", .02); b.box((3.2, -3.5, .12), (1.7, 1.0, .10), "steel", .02)
+    for x in (-3, -1.5, 1.5): b.box((x, -3.0, 2.4), (.10, .10, 4.4), "steel", .02); b.box((x, 3.0, 2.4), (.10, .10, 4.4), "steel", .02)  # seams between the wall panels
+    for y in (-1, 1): b.box((-4.5, y, 2.4), (.10, .10, 4.4), "steel", .02); b.box((4.5, y, 2.4), (.10, .10, 4.4), "steel", .02)
+    for i in range(3): b.tank((-6.4-i*2.3, -2, 1.6), (-6.4-i*2.3, 2.12, 1.6), 1.0, "white", 2); b.cyl((-6.4-i*2.3, -2.46, 1.6), (-6.4-i*2.3, -2.38, 1.6), .22, "steel", n=14); b.cyl((-6.4-i*2.3, 1.2, 2.5), (-6.4-i*2.3, 1.2, 3.4), .18, "white", n=8); [b.box((-6.4-i*2.3, y, .5), (1.7, .22, 1.0), "steel", .03) for y in (-1.4, 1.4)]
     b.pipe([(4.4, 0, 3.6), (8, 0, 3.6), (13, 0, 1.6), (17, 0, 1.6)], .34, "white", False)
     b.cyl((-11.2, 1.2, 3.4), (-4.4, 1.2, 3.4), .2, "white", n=8)
-    for i in range(46): x, y = R.uniform(-4.4, 4.4), R.choice((-3.05, 3.05)); h = R.uniform(.15, .8); b.cyl((x, y, 5.0), (x, y, 5.0-h), R.uniform(.05, .10), "bare" if i % 4 == 0 else "white", r2=.01, n=6)  # icicles that grew towards the cold pipe
+RIME = []
+@model
+def WkRime(b):  # frost on the hut. What leaks past the door, the slot and the seams freezes on the first cold metal it meets, so it is thickest at the leaks. Nothing hangs: there is no weight here and no water, only vapour
+    k = b.slot("white"); fr = lambda p, f: noise.noise(V(p)*f)
+    def leak(p):  # how far from the nearest place where air gets out, in metres, by how badly it leaks
+        x, y, z = p; seg = lambda a, c, u, v, w: math.dist((x, z), (min(max(x, a), c), min(max(z, u), v)))/w; e = 9
+        if y < -2.9: e = min(e, max(0, abs(max(abs(x-3.2)-.74, abs(z-1.6)-1.46)))/1.0, max(0, abs(max(abs(x)-1.95, abs(z-2.9)-.34)))/.62)
+        if abs(y) > 2.9: e = min(e, *(abs(x-q)/.24 for q in (-3, -1.5, 1.5)))
+        if abs(x) > 4.4: e = min(e, *(abs(y-q)/.24 for q in (-1, 1)))
+        e = min(e, abs(4.8-z)/.42)  # under the roof's lip, all the way round
+        if x > 4.4: e = min(e, max(0, math.dist((y, z), (0, 3.6))-.34)/.9)  # where the cold pipe goes in
+        if x < -4.4: e = min(e, max(0, math.dist((y, z), (1.2, 3.4))-.2)/.8)
+        return e
+    def crust(P, N, nu, nv, thick):  # a sheet of ice over a surface. How thick it is also goes into the vertex colour, and the material breaks the thin edge up into grains
+        VS = []
+        for i in range(nu+1):
+            for j in range(nv+1):
+                p, n = V(P(i/nu, j/nv)), V(N(i/nu, j/nv)); t = thick(p)+.018*fr(p, 1.7)+.010*fr(p, 5.1); h = max(0, t)*(1+.7*fr(p, 7.)); VS.append((b.bm.verts.new(p+n*(.006+h)), t)); RIME.append(min(1, max(0, .5+t*9)))
+        for i in range(nu):
+            for j in range(nv):
+                q = [VS[a*(nv+1)+c] for a, c in ((i, j), (i+1, j), (i+1, j+1), (i, j+1))]
+                if max(t for _, t in q) > -.05: f = b.bm.faces.new([v for v, _ in q]); f.material_index = k; f.smooth = True
+    wall = lambda p: .115*math.exp(-leak(p)*2.3)-.038+.030*fr(p, .55); clear = lambda p: -1 if p.y < -2.9 and (abs(p.x) < 1.86 and abs(p.z-2.9) < .27) else wall(p)-(.05 if p.y < -2.9 and abs(p.x-3.2) < .62 and p.z < 3 else 0)
+    sides = [((lambda u, v: (-4.45+8.9*u, -3.0, .1+4.72*v)), (0, -1, 0), 54, 29), ((lambda u, v: (4.45-8.9*u, 3.0, .1+4.72*v)), (0, 1, 0), 38, 20), ((lambda u, v: (4.5, -2.95+5.9*u, .1+4.72*v)), (1, 0, 0), 30, 24), ((lambda u, v: (-4.5, 2.95-5.9*u, .1+4.72*v)), (-1, 0, 0), 28, 22)]
+    for P, n, nu, nv in sides: crust(P, lambda u, v, n=n: n, nu, nv, clear)
+    crust(lambda u, v: (-4.72+9.44*u, -3.22+6.44*v, 5.35), lambda u, v: (0, 0, 1), 72, 50, lambda p: .085*math.exp(-min(4.75-abs(p.x), 3.25-abs(p.y))*1.7)-.050+.055*fr(p, .5))  # the roof: thick along the edge the vapour comes up past, thin and patchy inside
+    lip = lambda p: .05*(.6+fr(p, .9))-.012+.03*fr(p, 3); crust(lambda u, v: (-4.7+9.4*u, -3.25, 4.88+.44*v), lambda u, v: (0, -1, 0), 72, 3, lip); crust(lambda u, v: (4.75, -3.2+6.4*u, 4.88+.44*v), lambda u, v: (1, 0, 0), 48, 3, lip)
+    for i in range(3):  # and on the shaded half of each cold tank
+        c = -6.4-i*2.3; crust(lambda u, v, c=c: (c+math.cos(math.tau*v)*1.0, -1.98+4.1*u, 1.6+math.sin(math.tau*v)*1.0), lambda u, v: (math.cos(math.tau*v), 0, math.sin(math.tau*v)), 13, 20, lambda p, c=c: .05*(-.15+.8*fr((p.x*.6, p.y*.6, p.z*.6+c), 1)-.45*(p.z-1.6)))
+    pipe = [V((4.5, 0, 3.6)), V((8, 0, 3.6)), V((13, 0, 1.6)), V((17, 0, 1.6))]  # the lagging on the pipe to the horn has holes in it
+    for a, c in zip(pipe, pipe[1:]):
+        q = (c-a).to_track_quat("Z", "Y"); L = (c-a).length; crust(lambda u, v: a+q @ V((math.cos(math.tau*v)*.34, math.sin(math.tau*v)*.34, L*u)), lambda u, v: q @ V((math.cos(math.tau*v), math.sin(math.tau*v), 0)), int(L/.17), 14, lambda p: .075*(.35+1.1*fr(p, .8)))
 @model
 def WkDish(b):  # 84 m of glass with a platinum skin, on ribs: the mast stands through the middle of it
     f = 52.; N, Q = 48, 9; k0, k1, k2 = b.slot("white"), b.slot("steel"), b.slot("grey"); S_ = []
@@ -266,7 +371,7 @@ def WkStack(b):  # goods waiting to be built in: beams, a crate, a coil, on one 
         for i in range(4): b.box((-.9, -1.4+i*.62, .5+j*.42), (4, .5, .34), "steel" if (i+j) % 3 else "orange", .02)
     b.box((2.1, .9, 1.0), (1.4, 1.5, 1.4), "white", .06); b.cyl((2.1, -1.1, .9), (2.1, -.2, .9), .6, "dark", n=20)
     for k in (-2, .2): b.box((k, -.47, 1.53), (.12, 2.44, .05), "yellow", 0); [b.box((k, -.47+j*1.22, .92), (.12, .05, 1.26), "yellow", 0) for j in (-1, 1)]
-out = "OUT"+KEEP.split("\nOUT", 1)[1]; exec(out.split("\nif LOOK:", 1)[0])
+out = "OUT"+KEEP.split("\nOUT", 1)[1].replace('bpy.ops.object.bake(type="AO", target="VERTEX_COLORS");', 'bpy.ops.object.bake(type="AO", target="VERTEX_COLORS"); scuff(me);').replace("me.materials.append(kit)", "me.materials.append(frost if n == \"WkRime\" else kit); [setattr(c, \"color\", (c.color[0], RIME[me.loops[i].vertex_index], 0, 1)) for i, c in enumerate(me.color_attributes[\"AO\"].data) if n == \"WkRime\"]"); frost = bpy.data.materials.new("Y_frost"); exec(out.split("\nif LOOK:", 1)[0])
 if LOOK:  # every model at the same size on one sheet
     n = len(O_); w = math.ceil(math.sqrt(n*1.5)); d = V((.45, -1, .55)).normalized(); q = (-d).to_track_quat("-Z", "Y"); X, Y_ = q @ V((1, 0, 0)), q @ V((0, 1, 0)); hs = math.ceil(n/w)
     for i, o in enumerate(O_.values()):

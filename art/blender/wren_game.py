@@ -1,12 +1,12 @@
 """Game-ready ship: moving parts split at their joints, painted parts baked to atlases, foil baked from the crumpled mesh.
-blender -b --factory-startup -P art/blender/wren_game.py -- [atlas size] [Wren|Heron|Auk|...] [foil]   (foil: bake only the tanks again)"""
-import bpy, bmesh, sys, pathlib, time, math, json
+blender -b --factory-startup -P art/blender/wren_game.py -- [atlas size] [Wren|Heron|Auk|...] [foil] [quick]   (foil: bake only the tanks again. quick: keep the tanks' maps and skip the picture)"""
+import bpy, bmesh, sys, pathlib, time, math, json, os, numpy as np
 from mathutils import Vector as V, Matrix
-ROOT = pathlib.Path(__file__).resolve().parents[2]; ARG = sys.argv[sys.argv.index("--")+1:]; N = int(ARG[0]); SHIP = ARG[1] if len(ARG) > 1 else "Wren"; ship = SHIP.lower(); T = time.time(); OUT = ROOT/"assets/game"; say = lambda *m: print("LOG", round(time.time()-T, 1), *m, flush=True)
+ROOT = pathlib.Path(__file__).resolve().parents[2]; ARG = sys.argv[sys.argv.index("--")+1:]; N = int(ARG[0]); SHIP = ARG[1] if len(ARG) > 1 else "Wren"; ship = SHIP.lower(); T = time.time(); OUT = pathlib.Path(os.environ.get("SHIP_OUT", ROOT/"assets/game")); say = lambda *m: print("LOG", round(time.time()-T, 1), *m, flush=True)
 bpy.ops.wm.open_mainfile(filepath=str(ROOT/f"assets/models/{ship}.blend")); sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get()
 cp = bpy.context.preferences.addons["cycles"].preferences; cp.compute_device_type = "METAL"; cp.get_devices()
 for d in cp.devices: d.use = d.type == "METAL"
-PAINT = {"paint_white", "paint_orange", "paint_grey", "eva_yellow", "cabin_liner", "paint_slate", "paint_dark"}
+QUICK = "quick" in ARG; PAINT = {m.name for m in bpy.data.materials if m.get("bake") and not m.name.startswith("mli_")} | {"paint_white", "paint_orange", "paint_grey", "eva_yellow", "cabin_liner", "paint_slate", "paint_dark"}
 def select(*o):
     for x in sc.objects: x.select_set(x in o)
     bpy.context.view_layer.objects.active = o[-1]
@@ -24,39 +24,55 @@ J = {}
 for (g, kind), (pv, objs) in groups.items():
     select(*objs); bpy.ops.object.join(); o = bpy.context.view_layer.objects.active; o.name = f"{g}__{kind}"; J[g, kind] = o; o["pivot"] = pv
     for l in list(o.data.uv_layers): o.data.uv_layers.remove(l)
-    o.data.uv_layers.new(name="uv")
+    uv = o.data.uv_layers.new(name="uv")
+    if kind == "plain" and not {m.name for m in o.data.materials} <= {"window"}:  # bare metal wears one tiling finish: lay it on by position, a tile every two metres
+        me = o.data; n = len(me.loops); vi = np.empty(n, np.int32); me.loops.foreach_get("vertex_index", vi); co = np.empty(len(me.vertices)*3, np.float32); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3); nn = np.empty(len(me.polygons)*3, np.float32); me.polygons.foreach_get("normal", nn); ax = np.abs(nn.reshape(-1, 3)).argmax(1); lt = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get("loop_total", lt); ax = np.repeat(ax, lt); wm = [i for i, m in enumerate(me.materials) if m.name == "window"]; mi = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get("material_index", mi); keep = np.repeat(np.isin(mi, wm), lt); was = np.empty(n*2, np.float32); uv.data.foreach_get("uv", was); p = co[vi]; q = np.where((ax == 0)[:, None], p[:, [1, 2]], np.where((ax == 1)[:, None], p[:, [0, 2]], p[:, [0, 1]]))*.5; q[keep] = was.reshape(-1, 2)[keep]; uv.data.foreach_set("uv", q.astype(np.float32).ravel())
     for m in o.data.materials: assert m, g
 say("joined", {k[0]+"/"+k[1]: tris(o) for k, o in J.items()})
-sc.cycles.samples = 8; sc.render.bake.margin = 6; sc.render.bake.use_selected_to_active = False
+sc.cycles.samples = 5; sc.render.bake.margin = 6; sc.render.bake.use_selected_to_active = False
 def new_mat(name, maps):
     m = bpy.data.materials.new(name); t = m.node_tree; b = next(n for n in t.nodes if n.type == "BSDF_PRINCIPLED")
     for k, im in maps.items():
         x = t.nodes.new("ShaderNodeTexImage"); x.image = im
         if k == "normal": q = t.nodes.new("ShaderNodeNormalMap"); t.links.new(x.outputs[0], q.inputs["Color"]); t.links.new(q.outputs[0], b.inputs["Normal"])
+        elif k == "glow": t.links.new(x.outputs[0], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 1
         else: t.links.new(x.outputs[0], b.inputs[{"color": "Base Color", "rough": "Roughness", "metal": "Metallic"}[k]])
     return m
 def bake(objs, name, size, kinds, hi=None):
     maps = {}; mats = {m for o in objs for m in o.data.materials if m}
     for k in kinds:
-        im = bpy.data.images.new(f"{ship}_{name}_{k}", size, size); im.colorspace_settings.name = "sRGB" if k == "color" else "Non-Color"; undo, tmp = [], []
+        if QUICK and hi: im = bpy.data.images.load(str(OUT/f"{ship}_{name}_{k}.png")); im.colorspace_settings.name = "sRGB" if k == "color" else "Non-Color"; maps[k] = im; continue
+        px = 64 if hi and k == "metal" else size//2 if k in ("metal", "glow") or k == "rough" and not hi else size  # where metal shows needs less detail than its colour does
+        im = bpy.data.images.new(f"{ship}_{name}_{k}", px, px); im.colorspace_settings.name = "sRGB" if k in ("color", "glow") else "Non-Color"; undo, tmp = [], []
         for m in mats: t = m.node_tree; x = t.nodes.new("ShaderNodeTexImage"); x.image = im; t.nodes.active = x; tmp.append((t, x))
-        if k != "normal":
+        if k not in ("normal", "glow"):
             for m in ({m for m in hi.data.materials} if hi else mats):
                 t = m.node_tree; b = next(n for n in t.nodes if n.type == "BSDF_PRINCIPLED"); o = next(n for n in t.nodes if n.type == "OUTPUT_MATERIAL"); e = t.nodes.new("ShaderNodeEmission"); i = b.inputs[{"color": "Base Color", "rough": "Roughness", "metal": "Metallic"}[k]]
                 if i.is_linked: t.links.new(i.links[0].from_socket, e.inputs[0])
                 else: v = i.default_value; e.inputs[0].default_value = tuple(v) if hasattr(v, "__len__") else (v, v, v, 1)
                 t.links.new(e.outputs[0], o.inputs[0]); undo.append((t, b, o, e))
         first = True
-        for o in objs: select(*([hi] if hi else []), o); bpy.ops.object.bake(type="NORMAL" if k == "normal" else "EMIT", use_clear=first); first = False
+        if k == "glow":  # what the cabin's own lamps do to it, Sun off: kept as light, so it costs the game nothing
+            for l in sc.objects:
+                if l.type == "LIGHT": l.hide_render = not l.name.startswith("cab_light")
+            sc.cycles.samples = 64; bk = sc.render.bake; bk.use_pass_direct = bk.use_pass_indirect = bk.use_pass_color = True
+        for o in objs: select(*([hi] if hi else []), o); bpy.ops.object.bake(type={"normal": "NORMAL", "glow": "DIFFUSE"}.get(k, "EMIT"), use_clear=first); first = False
+        if k == "glow":
+            sc.cycles.samples = 5
+            for l in sc.objects:
+                if l.type == "LIGHT": l.hide_render = l.name.startswith("cab_light")
         for t, b, o, e in undo: t.links.new(b.outputs[0], o.inputs[0]); t.nodes.remove(e)
         for t, x in tmp: t.nodes.remove(x)
         im.filepath_raw = str(OUT/f"{im.name}.png"); im.file_format = "PNG"; im.save(); maps[k] = im; say("baked", im.name)
     return new_mat(f"M_{ship}_{name}", maps)
 for a in (() if "foil" in ARG else ("cabin", "body")):
     objs = [o for (g, k), o in J.items() if k == f"paint_{a}"]; select(*objs)
-    bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=.0008); bpy.ops.object.mode_set(mode="OBJECT"); say("uv", a)
-    m = bake(objs, a, N, ("color", "rough", "metal"))
-    for o in objs: o.data.materials.clear(); o.data.materials.append(m); o.data.polygons.foreach_set("material_index", [0]*len(o.data.polygons)); o.data.update()
+    bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=.0008); bpy.ops.object.mode_set(mode="OBJECT"); A3 = A2 = 0
+    for o in objs:
+        me = o.data; me.calc_loop_triangles(); n = len(me.loop_triangles); li = np.empty(n*3, np.int32); me.loop_triangles.foreach_get("loops", li); ar = np.empty(n, np.float32); me.loop_triangles.foreach_get("area", ar); uv = np.empty(len(me.loops)*2, np.float32); me.uv_layers.active.data.foreach_get("uv", uv); t = uv.reshape(-1, 2)[li].reshape(-1, 3, 2); d, e = t[:, 1]-t[:, 0], t[:, 2]-t[:, 0]; A3 += float(ar.sum()); A2 += float(np.abs(d[:, 0]*e[:, 1]-d[:, 1]*e[:, 0]).sum()/2)
+    say("uv", a, "metres across the atlas", round(math.sqrt(A3/A2), 1))  # tools/build_play.py lays the fine paint relief by this
+    m = bake(objs, a, N, ("color", "rough", "metal")+(("glow",) if a == "cabin" else ()))
+    for o in objs: o.data.materials.clear(); o.data.materials.append(m); [o.data.color_attributes.remove(c) for c in list(o.data.color_attributes)]; o.data.polygons.foreach_set("material_index", [0]*len(o.data.polygons)); o.data.update()
 sc.render.bake.use_selected_to_active = True; sc.render.bake.cage_extrusion = .06; sc.render.bake.max_ray_distance = .15; low = []
 for i, h in enumerate(tanks):
     sc.render.bake.max_ray_distance = .15*max(1, max(h.scale))  # the inflation goes with the object's scale, the reach is in metres
@@ -75,4 +91,5 @@ par = {"upper": "base", "fore": "upper", "head": "fore"}
 for n, p in parts.items(): k = n.split("_")[-1]; p["parent"] = n.replace(k, par[k]) if k in par else (None if n.endswith("body") else f"SM_{SHIP}_body")
 for n, p in parts.items(): p["parent"] = "SM_Auk_beam" if n.startswith("SM_Auk_wedge_") else p["parent"]  # the wedges ride on the beam
 (OUT/f"{ship}_parts.json").write_text(json.dumps(parts, indent=1)); say("total tris", sum(p["tris"] for p in parts.values()), {n: p["tris"] for n, p in parts.items()})
+if QUICK: sys.exit()
 sc.cycles.samples = 48; sc.render.filepath = str(ROOT/f"art/renders/{ship}_game.png"); bpy.ops.render.render(write_still=True); say("rendered")

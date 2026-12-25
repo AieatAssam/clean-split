@@ -3,13 +3,12 @@ legs and drives five hydraulic wedges into a row of drilled holes ahead of her f
 blender -b --factory-startup -P art/blender/auk.py -- [samples] [out] [view, or several with commas, or none]
 AUK_OUT=folder puts the .blend and the pictures there instead of assets/models and art/renders."""
 import pathlib, sys, os
-HERE = pathlib.Path(__file__).resolve().parent; BL = next(p for p in (HERE, pathlib.Path.cwd()/"art/blender") if (p/"wren.py").exists()); AUK_OUT = os.environ.get("AUK_OUT")
+BOAT = "auk"; HERE = pathlib.Path(__file__).resolve().parent; BL = next(p for p in (HERE, pathlib.Path.cwd()/"art/blender") if (p/"wren.py").exists()); AUK_OUT = os.environ.get("AUK_OUT")
 SRC = (BL/"wren.py").read_text(); HEAD = SRC[:SRC.index("# ---------------------------------------------------------------- crew cabin")]
 def swap(s, *pairs):
     for a, b in pairs: assert a in s, a; s = s.replace(a, b)
     return s
-# the dust on the paint is laid by position: the Wren's nose and belly are not the Auk's
-HEAD = swap(HEAD, ("pathlib.Path(__file__).resolve().parents[2]", "BL.parents[1]"), ('"wren.png"', '"auk.png"'), ("-3.5, -9.5), rng_(sp.outputs[2], .9, -1.6, .12, 1)", "-11., -20.), rng_(sp.outputs[2], -.8, -5.2, .10, 1)"), ("r=.011", "r=.017"), ("segments=8, radius1=1", "segments=6, radius1=1"), ("bevel_resolution = 3", "bevel_resolution = 2; c.resolution_u = 6")); exec(HEAD)
+HEAD = swap(HEAD, ("pathlib.Path(__file__).resolve().parents[2]", "BL.parents[1]"), ('"wren.png"', '"auk.png"'), ("r=.011", "r=.017"), ("bevel_resolution = 3", "bevel_resolution = 2; c.resolution_u = 6")); exec(HEAD)
 exec(SRC[SRC.index("def window(q, k):"):SRC.index("k = 0\nfor s, (a, b) in enumerate")]); exec(SRC[SRC.index("def rail(a, b, n):"):SRC.index("rail((-5.5")]); exec(SRC[SRC.index("def joint(p, ax"):SRC.index("def arm(y, el, wr, head):")])
 MODELS, PICS = (pathlib.Path(AUK_OUT),)*2 if AUK_OUT else (ROOT/"assets/models", ROOT/"art/renders")
 rng = np.random.default_rng(46); BLACK = mat("paint_dark", (.050, .053, .058), .55, tex="paint", wear=.9, dirt=.45, bump=.0006)  # black back, white front, like the bird. Orange marks what moves
@@ -67,11 +66,10 @@ for j, (a, b) in enumerate(zip(R, R[1:])):
         if (j == 0 and i in (0, 4, 6)) or (j == 1 and i in (0, 4)): continue
         bm.faces.new((a[i], a[(i+1) % 8], b[(i+1) % 8], b[i]))
 bm.faces.new(R[-1]); bm.faces.new([R[0][i] for i in (1, 2, 3, 4)]); add("pressure_shell", bm, LINER, 0)
-for x, ys in ((-18.7, (-1.0, 1.0)), (-16.2, (-1.25, 1.25))):
-    for y in ys: box("seat_back", (x, y, 4.75), (.17, .58, 1.15), CABLE, .05, (0, .14, 0)); box("seat_pan", (x-.35, y, 4.25), (.66, .56, .15), CABLE, .05); box("headrest", (x+.10, y, 5.40), (.12, .32, .30), CABLE, .05); rod("seat_post", (x-.3, y, 3.76), (x-.3, y, 4.2), .07, STEEL)
-for y in (-1.0, 1.0): box("console", (-19.75, y*1.35, 4.35), (.42, .95, .45), GREY, .04, (0, -.5, 0)); box("display", (-19.60, y*1.35, 4.55), (.03, .62, .32), DARK, .01, (0, -.5, 0)); box("console_leg", (-19.7, y*1.35, 4.02), (.2, .5, .5), GREY, .02)
-box("cabin_floor", (-15.9, 0, 3.77), (5.0, 3.9, .05), GREY, 0); box("cabin_lamp", (-17.6, 0, 7.03), (.7, .16, .04), LAMP, .005); box("aft_bulkhead", (-14.2, 0, 5.0), (.1, 4.1, 2.4), LINER, .02); [box("aft_console", (-17.2, y*1.8, 4.23), (.9, .5, .9), GREY, .03) for y in (-1, 1)]
-for y in (-1.9, 1.9): box("locker", (-14.9, y, 4.9), (1.1, .6, 2.0), WHITE, .03); [box("locker_strap", (-14.9, y-math.copysign(.31, y), z), (1.0, .015, .05), YEL, .004) for z in (4.4, 5.4)]
+cabin(-18.55, 3.795, (-1.0, 1.0), 3.5, (-19.57, 4.55), roof=7.03); [seat((-16.4, y, 4.255), 3.795) for y in (-1.25, 1.25)]
+box("cabin_floor", (-15.9, 0, 3.77), (5.0, 3.9, .05), GREY, 0); box("cabin_lamp", (-17.6, 0, 7.03), (.7, .16, .04), LAMP, .005); box("aft_bulkhead", (-14.2, 0, 5.0), (.1, 4.1, 2.4), LINER, .02)
+aft(-14.25, 3.84, 6.18, 4.0)
+for y in (-1.95, 1.95): stow(-14.85, y, 3.80, 4)
 k = 0; F0 = SEC[0]; face = [F0[0], F0[5], F0[4], F0[1]]
 for u0, u1 in ((0, .30), (.30, .70), (.70, 1)): q = lerpq(face, u0, u1, 0, 1); n = (q[1]-q[0]).cross(q[3]-q[0]); window(q if n.x < 0 else [q[1], q[0], q[3], q[2]], k); k += 1
 shell("brow", [F0[j] for j in (1, 2, 3, 4)], BLACK, C0); shell("chin", [F0[j] for j in (0, 5, 6, 7)], WHITE, C0)
@@ -88,6 +86,7 @@ visor = [(-20.62, -1.5, 6.80), (-20.62, 1.5, 6.80)]; beam("visor", (-20.98, -1.6
 for y in (-1.15, 0, 1.15): lamp((-20.95, y, 6.70), (-.62, 0, -.78), .40)
 for y in (-1.2, 1.2): rail((-18.2, y, 7.18), (-15.6, y, 7.26), Z_); rail((-17.0, y*2.33, 4.5), (-15.3, y*2.34, 4.5), (0, y, 0))
 hatch = V((-14.2, 0, 7.02)); hn = V((.255, 0, 1)).normalized(); lathe("hatch", [(0, 0), (.09, .32), (.11, .44), (.10, .52), (.03, .56), (0, .62), (-.05, .62)], WHITE, axis=hn, at=hatch); hu = hn.cross(Y_); bolts([hatch+hn*.02+(Y_*math.cos(t)+hu*math.sin(t))*.58 for t in np.linspace(0, 6.28, 20, endpoint=False)], hn)
+name("AUK", -14.05, 5.45, .82, INK)
 mark("cabin", (-15.0, 0, 3.0))
 # ---------------------------------------------------------------- chest: the box frame that takes the clamps' grip and the wedges' push. Hydraulic power lives in its side bays
 B0 = V((-10.5, 0, .2)); CH = [ring(-17.0, 3.3, -1.6, 2.45, 1.0, .7), ring(-15.7, 4.6, -2.6, 3.0, 1.25, .9), ring(-12.7, 4.6, -2.6, 3.0, 1.25, .9), ring(-8.7, 4.6, -2.6, 3.0, 1.25, .9), ring(-5.6, 4.6, -2.6, 3.0, 1.25, .9), ring(-4.2, 3.0, -1.6, 2.65, 1.0, .7)]
@@ -123,7 +122,7 @@ box("valve_block", (-17.3, 0, 1.75), (.62, 1.5, .55), ALU, .03); [rod("valve", (
 # deck: airlock behind the cab, oil reservoir and its cooler
 lathe("airlock", [(-13.0, 0), (-13.0, .80), (-12.45, .80), (-12.4, 1.08), (-12.2, 1.12), (-10.0, 1.12), (-9.9, 1.0), (-9.72, .95), (-9.72, 0)], WHITE, 72, at=V((0, 0, 4.55))); [lathe("airlock_band", [(x-.07, 1.11), (x-.07, 1.15), (x+.07, 1.15), (x+.07, 1.11)], ALU, 72, at=V((0, 0, 4.55))) for x in (-11.9, -10.3)]; lathe("airlock_door", [(0, .72), (.07, .70), (.10, .55), (.10, .1), (.16, .09), (.16, 0)], GREY, 48, at=V((-9.73, 0, 4.55)))
 for x in (-11.9, -10.3): box("cradle", (x, 0, 3.36), (.26, 1.7, .72), GREY, .03); [strut((x, s*.95, 3.02), (x, s*.96, 4.0), .06, WHITE, Z_) for s in (-1, 1)]
-box("oil_reservoir", (-7.2, -1.35, 3.62), (2.2, 1.7, 1.15), WHITE, .06); [box("tank_band", (x, -1.35, 3.62), (.10, 1.74, 1.19), ALU, .015) for x in (-7.9, -6.5)]; rod("filler", (-7.2, -1.35, 4.15), (-7.2, -1.35, 4.34), .16, STEEL, seg=24)
+wrap((-7.2, -1.35, 3.62), (2.2, 1.7, 1.15), seed=3, pitch=.36); rod("filler", (-7.2, -1.35, 4.15), (-7.2, -1.35, 4.34), .16, STEEL, seg=24)
 box("oil_cooler", (-7.2, 1.35, 3.50), (2.1, 1.6, .92), GREY, .04); [box("cooler_fin", (-8.0+i*.2, 1.35, 4.0), (.05, 1.4, .14), ALU, .004) for i in range(9)]; [hose("oil_line", [(-6.12, -.9+.0*i, 3.4+.3*i), (-5.8, -.6, 3.4+.3*i), (-5.8, .6, 3.4+.3*i), (-6.14, .95, 3.35+.25*i)], .055, CABLE) for i in (0, 1)]
 for s in (-1, 1): rail((-12.4, s*3.4, 3.01), (-9.2, s*3.4, 3.01), Z_); rail((-8.8, s*3.4, 3.01), (-6.2, s*3.4, 3.01), Z_)
 for s in (-1, 1): rcs((-16.35, s*3.97, 1.0), (-.707, s*.707, 0)); rcs((-4.9, s*3.82, .9), (.75, s*.66, 0))
@@ -239,10 +238,10 @@ def leg(i, x, s, lean):
     # foot: piston, ball, sole with studs, four talons
     rod("shin_piston", Q(S-.9), ank, .25, ALU, seg=36); [rod("shin_guide", Q(S-.6, 0, e*.30), ank+ax*e*.30+Z_*.10, .055, STEEL) for e in (-1, 1)]
     lathe("foot", [(.22, 0), (.22, .92), (.30, 1.02), (.46, 1.02), (.54, .92), (.62, .56), (.80, .46), (1.02, .44), (1.02, 0)], GREY, 64, Z_, foot); lathe("ankle", [(-.12, .52), (.10, .52), (.16, .44), (.16, 0)], STEEL, 48, Z_, ank); lathe("foot_band", [(.31, 1.021), (.31, 1.035), (.45, 1.035), (.45, 1.021)], ORANGE, 64, Z_, foot)
-    for t in np.linspace(0, 2*math.pi, 10, endpoint=False): c = foot+V((.68*math.cos(t), .68*math.sin(t), 0)); rod("stud", c+Z_*.24, c-Z_*.06, .10, STEEL, .02, 12)
+    for t in np.linspace(0, 2*math.pi, 10, endpoint=False): c = foot+V((.68*math.cos(t), .68*math.sin(t), 0)); rod("stud", c+Z_*.24, c-Z_*.06, .10, WORN, .02, 12)
     for t in range(4):
         r = Matrix.Rotation(math.pi/4+t*math.pi/2, 3, "Z")@d; tn = Z_.cross(r); G = lambda a, z: foot+r*a+Z_*z; a0, a1, a2, a3 = G(.90, .50), G(1.62, .74), G(1.98, .34), G(1.86, -.16)
-        [beam("talon_lug", G(.72, .50)+tn*e*.15, G(1.04, .50)+tn*e*.15, .07, .30, GREY, .012) for e in (-1, 1)]; rod("talon_pin", a0-tn*.24, a0+tn*.24, .075, STEEL); girder("talon", a0, a1, (.20, .26), (.20, .28), WHITE, tn, .02); girder("talon", a1-(a1-a0)*.08, a2, (.19, .28), (.17, .24), STEEL, tn, .02); girder("talon_tip", a2+Z_*.05, a3, (.16, .23), (.05, .04), STEEL, tn, .008); ram(G(.50, .98), G(1.42, .86), .075, .55, tn); beam("ram_lug", G(1.40, .66), G(1.42, .88), .10, .16, STEEL, .01, tn)
+        [beam("talon_lug", G(.72, .50)+tn*e*.15, G(1.04, .50)+tn*e*.15, .07, .30, GREY, .012) for e in (-1, 1)]; rod("talon_pin", a0-tn*.24, a0+tn*.24, .075, STEEL); girder("talon", a0, a1, (.20, .26), (.20, .28), WHITE, tn, .02); girder("talon", a1-(a1-a0)*.08, a2, (.19, .28), (.17, .24), WORN, tn, .02); girder("talon_tip", a2+Z_*.05, a3, (.16, .23), (.05, .04), WORN, tn, .008); ram(G(.50, .98), G(1.42, .86), .075, .55, tn); beam("ram_lug", G(1.40, .66), G(1.42, .88), .10, .16, STEEL, .01, tn)
     mark(f"clamp_{i}_head", ank); S_ = Matrix.Translation(hip)@Matrix.Scale(LK, 4)@Matrix.Translation(-hip); bpy.context.view_layer.update()
     for o in sc.objects:
         if o["grp"].startswith(f"clamp_{i}_"): o.matrix_world = S_@o.matrix_world; o["pivot"] = tuple(S_@V(o["pivot"]))
@@ -276,8 +275,8 @@ def wedge(i, y):
         bm = bmesh.new(); R = []
         for h, r, g in ((-3.45, .235, .05), (-4.75, .235, .10), (-4.95, .17, .11)): R.append([bm.verts.new((at.x+e*(g+max(0., r*math.cos(t)-g)), y+r*math.sin(t)*(1 if r*math.cos(t) > g else 1), h)) for t in np.linspace(-1.35, 1.35, 9)])
         for p, q in zip(R, R[1:]): [bm.faces.new((p[j], p[(j+1) % 9], q[(j+1) % 9], q[j])) for j in range(9)]
-        bm.faces.new(R[0]); bm.faces.new(R[-1]); add("feather", bm, STEEL, .008)
-    girder("plug", z(-3.4), z(-5.25), (.38, .22), (.30, .05), ALU, Y_, .008); mark(f"wedge_{i}", (at.x, y, BZ))
+        bm.faces.new(R[0]); bm.faces.new(R[-1]); add("feather", bm, WORN, .008)
+    girder("plug", z(-3.4), z(-5.25), (.38, .22), (.30, .05), ALU, Y_, .008); label(str(i+1), at+V((-.33, 0, 1.18)), -X_, Z_, .30, INK, lift=.014); mark(f"wedge_{i}", (at.x, y, BZ))
 for i, y in enumerate(WY): wedge(i, y)
 bpy.context.view_layer.update(); say("parts", len(sc.objects))
 def census():

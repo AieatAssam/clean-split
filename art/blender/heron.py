@@ -1,7 +1,7 @@
 """Model the Heron, 30 m two-armed hauler from the same yard as the Wren, nose towards -X. Every part has a job, noted where it is made.
 blender -b --factory-startup -P art/blender/heron.py -- [samples] [out] [view]"""
 import pathlib, sys
-SRC = (pathlib.Path(__file__).resolve().parent/"wren.py").read_text(); exec(SRC[:SRC.index("# ---------------------------------------------------------------- crew cabin")].replace('"wren.png"', '"heron.png"')); win = SRC[SRC.index("def window(q, k):"):SRC.index("k = 0\nfor s, (a, b) in enumerate")]; exec(win); exec(SRC[SRC.index("def rail(a, b, n):"):SRC.index("rail((-5.5")])
+BOAT = "heron"; SRC = (pathlib.Path(__file__).resolve().parent/"wren.py").read_text(); exec(SRC[:SRC.index("# ---------------------------------------------------------------- crew cabin")].replace('"wren.png"', '"heron.png"')); win = SRC[SRC.index("def window(q, k):"):SRC.index("k = 0\nfor s, (a, b) in enumerate")]; exec(win); exec(SRC[SRC.index("def rail(a, b, n):"):SRC.index("rail((-5.5")])
 rng = np.random.default_rng(23); SLATE = mat("paint_slate", (.055, .085, .115), .5, tex="paint", wear=.9, dirt=.5, bump=.0006); BLOCK = mat("paint_dark", (.06, .062, .066), .6, tex="paint", wear=.7, dirt=.4)
 _p = panel
 def shell(name, q, m, about, **k):  # panel() works out which way is outside from the Wren's middle: move the piece there, build it, move it back
@@ -18,10 +18,9 @@ for j, (a, b) in enumerate(zip(R, R[1:])):
         if (j == 0 and i in (0, 1, 2, 3, 4)) or (j == 1 and i in (1, 3)): continue
         bm.faces.new((a[i], a[(i+1) % 8], b[(i+1) % 8], b[i]))
 bm.faces.new(R[0]); bm.faces.new(R[-1]); add("pressure_shell", bm, LINER, 0)
-for y in (-.85, .85):
-    box("seat_back", (-10.6, y, 1.95), (.17, .58, 1.15), CABLE, .05, (0, .14, 0)); box("seat_pan", (-10.95, y, 1.45), (.66, .56, .15), CABLE, .05); box("headrest", (-10.5, y, 2.68), (.12, .32, .24), CABLE, .05); [box("display", (-12.2, y+d, 1.72), (.03, .46, .30), DARK, .01, (0, -.5, 0)) for d in (-.42, .1)]
-box("console", (-12.35, 0, 1.45), (.45, 3.0, .55), GREY, .04, (0, -.5, 0)); box("cabin_floor", (-10.6, 0, 1.0), (4.2, 3.2, .05), GREY, 0); box("cabin_lamp", (-10.6, 0, 3.42), (.6, .14, .03), LAMP, .005); box("aft_bulkhead", (-8.6, 0, 2.1), (.1, 3.0, 1.9), LINER, .02)
-for y in (-1.5, 1.5): box("locker", (-9.3, y, 2.0), (1.1, .5, 1.7), WHITE, .03); [box("locker_strap", (-9.3, y-math.copysign(.26, y), z), (1.0, .015, .05), YEL, .004) for z in (1.6, 2.4)]
+cabin(-10.95, 1.025, (-.85, .85), 2.9, (-11.97, 1.78), roof=3.42); box("cabin_floor", (-10.6, 0, 1.0), (4.2, 3.2, .05), GREY, 0); box("cabin_lamp", (-10.6, 0, 3.42), (.6, .14, .03), LAMP, .005); box("aft_bulkhead", (-8.6, 0, 2.1), (.1, 3.0, 1.9), LINER, .02)
+aft(-8.65, 1.17, 3.03, 2.9)
+for y in (-1.62, 1.62): stow(-9.3, y, 1.03, 3)
 k = 0
 for s, (a, b) in enumerate(zip(SEC, SEC[1:])):
     for i in range(8):
@@ -37,6 +36,7 @@ shell("nose", [SEC[0][j] for j in (0, 1, 4, 5)][::-1], SLATE, C0); shell("bridge
 for y in (-1.0, 1.0): rail((-12.0, y, 3.42), (-9.9, y, 3.62), (0, 0, 1)); rail((-11.8, y*2.17, 1.5), (-9.9, y*2.24, 1.5), (0, y, 0))
 hatch = V((-10.4, 0, 3.60)); lathe("hatch", [(0, 0), (.09, .32), (.11, .44), (.10, .52), (.03, .56), (0, .62), (-.03, .62)], WHITE, axis=V((0, 0, 1)), at=hatch); bolts([hatch+V((.58*math.cos(t), .58*math.sin(t), .02)) for t in np.linspace(0, 6.28, 22, endpoint=False)], V((0, 0, 1)), .016)
 for y in (-.7, 0, .7): box("lamp_body", (-13.2, y, .82), (.34, .42, .24), GREY, .02, (0, -.3, 0)); box("lamp_face", (-13.38, y, .77), (.02, .33, .16), LAMP, .004, (0, -.3, 0))
+name("HERON", -11.05, 2.18, .50, CHALK)
 mark("cabin")
 # ---------------------------------------------------------------- neck: tapering truss that hangs the bridge off the spine, airlock tunnel inside
 W, H = 1.45, 1.15; cor = [(-W, -H), (-W, H), (W, H), (W, -H)]; X = np.linspace(-7.6, 7.6, 9)
@@ -52,7 +52,7 @@ for j, x in enumerate(X):
 for j, x in enumerate(X[:-1]):  # equipment bays: reactor controls, batteries, water, spares
     for y in (-.72, .72):
         if j in (3, 6) and y > 0: continue
-        s = (rng.uniform(1.0, 1.5), rng.uniform(.8, 1.15), rng.uniform(.7, 1.3)); z = rng.uniform(-.35, .35); box("avionics", (x+.95, y, z), s, (WHITE, GREY, BLOCK)[rng.integers(3)], .025); [box("cooling_fin", (x+.95-s[0]*.38+i*s[0]*.076, y, z+s[2]/2+.03), (.014, s[1]*.8, .07), ALU, .002) for i in range(11)]; bolts([V((x+.95+sx*s[0]*.45, y+math.copysign(s[1]/2+.002, y), z+sz*s[2]*.42)) for sx in (-1, 0, 1) for sz in (-1, 1)], V((0, math.copysign(1, y), 0)), .018)
+        s = (rng.uniform(1.0, 1.5), rng.uniform(.8, 1.15), rng.uniform(.7, 1.3)); z = rng.uniform(-.35, .35); mm = (WHITE, GREY, BLOCK)[rng.integers(3)]; wrap((x+.95, y, z), s, seed=int(x*7+y*3), pitch=.30) if mm is WHITE else box("avionics", (x+.95, y, z), s, mm, .025); mm is WHITE or [box("cooling_fin", (x+.95-s[0]*.38+i*s[0]*.076, y, z+s[2]/2+.03), (.014, s[1]*.8, .07), ALU, .002) for i in range(11)]; mm is WHITE or bolts([V((x+.95+sx*s[0]*.45, y+math.copysign(s[1]/2+.002, y), z+sz*s[2]*.42)) for sx in (-1, 0, 1) for sz in (-1, 1)], V((0, math.copysign(1, y), 0)), .018)
 for k in range(9): y = -1.0+.25*k; hose("line", [(-7.6, y, -1.0), (-4, y, -.98+.04*(k % 2)), (0, y+.05*(k % 3), -1.0), (4, y, -.98), (7.6, y*.9, -.9)], .05 if k < 3 else .024, ALU if k < 3 else CABLE)
 for y in (-1, 1): rail((-6.6, y*(W+.08), H), (-3.0, y*(W+.08), H), (0, y, .4)); [box("walk_plate", (-6.2+i*1.02, y*(W-.32), H+.09), (.94, .42, .03), GREY, .006) for i in range(8)]
 # ---------------------------------------------------------------- propellant: six foil spheres in two rows, slung clear of the hold
@@ -93,11 +93,11 @@ for j, p in enumerate(HP):
     for a, b in zip(p, p[1:]): beam("hoop", a, b, .13, .17, ALU, .015, V((1, 0, 0)))
     [rod("hoop_pin", a-V((.12, 0, 0)), a+V((.12, 0, 0)), .10, STEEL) for a in p[1:-1]]; y0 = p[0]; [beam("hanger", (p[e].x, p[e].y, p[e].z), (p[e].x, math.copysign(W, p[e].y), -H), .11, .13, WHITE, .015, V((1, 0, 0))) for e in (0, -1)]
 for i in range(7): [rod("stringer", a[i], b[i], .05, ALU) for a, b in zip(HP, HP[1:])]
-exec(SRC[SRC.index("def net(q):"):SRC.index("for i in range(8): net(")].replace("/.085", "/.17").replace("w.thickness = .011", "w.thickness = .018"))
+exec(SRC[SRC.index("def net(q):"):SRC.index("for i in range(8): net(")].replace("/.085", "/.17").replace("r = .011", "r = .018"))
 for a, b in zip(HP, HP[1:]): [net([a[i], b[i], b[i+1], a[i+1]]) for i in range(6)]
 net([HP[5][i] for i in (0, 2, 4, 6)]); [box("latch", HP[0][i]+V((-.05, 0, 0)), (.28, .24, .3), YEL, .02) for i in (0, 6)]
 for x in (-3.4, 3.4):
-    for s in (-1, 1): foot = V((x*1.5, s*3.5, -6.0)); rod("leg", (x, s*W, -H), foot+V((0, 0, .25)), .11, WHITE); rod("leg_brace", (x*.45, s*W, -H), foot.lerp(V((x, s*W, -H)), .42), .06, WHITE); rod("leg_ram", (x, s*W, -H), foot.lerp(V((x, s*W, -H)), .55), .15, GREY); rod("ankle", foot+V((0, 0, .1)), foot+V((0, 0, .34)), .12, STEEL); lathe("foot", [(0, 0), (0, .52), (.05, .60), (.12, .58), (.17, .3), (.24, .16), (.24, 0)], ALU, 48, V((0, 0, 1)), foot)
+    for s in (-1, 1): foot = V((x*1.5, s*3.5, -6.0)); rod("leg", (x, s*W, -H), foot+V((0, 0, .25)), .11, WHITE); rod("leg_brace", (x*.45, s*W, -H), foot.lerp(V((x, s*W, -H)), .42), .06, WHITE); rod("leg_ram", (x, s*W, -H), foot.lerp(V((x, s*W, -H)), .55), .15, GREY); rod("ankle", foot+V((0, 0, .1)), foot+V((0, 0, .34)), .12, STEEL); lathe("foot", [(0, 0), (0, .52), (.05, .60), (.12, .58), (.17, .3), (.24, .16), (.24, 0)], WORN, 48, V((0, 0, 1)), foot)
 mark("body")
 # ---------------------------------------------------------------- arms: a pair, held low and forward like a bird about to strike
 exec(SRC[SRC.index("def joint(p, ax"):SRC.index("def arm(y, el, wr, head):")])
@@ -110,7 +110,7 @@ def arm(s, head):
     beam("fore_band", el+e*1.45, el+e*1.75, .347, .407, ORANGE if head == "grip" else SLATE, .04); [bolts([el+e*t+up*.20+sd*y for y in (-.14, 0, .14)], up, .012) for t in (.45, 1.42, 1.78, 2.35)]; mark(f"arm_{head}_fore", el)
     a = V((-1, 0, -.06)).normalized(); p = wr+a*.2; lathe("cutter", [(0, .15), (.03, .29), (.24, .30), (.27, .37), (.78, .37), (.81, .42), (1.0, .42), (1.03, .37), (1.06, .31), (.92, .30)], STEEL, 96, a, p); lathe("cutter_lens", [(.92, .305), (.95, .22), (.97, .12), (.98, 0)], LENS, 64, a, p); [lathe("cutter_fin", [(x, .36), (x, .43), (x+.016, .43), (x+.016, .36)], ALU, 72, a, p) for x in np.linspace(.32, .73, 11)]; box("cutter_camera", p+V((-.45, 0, .52)), (.40, .24, .20), GREY, .03); box("camera_mount", p+V((-.42, 0, .40)), (.16, .14, .12), STEEL, .01); lathe("camera_hood", [(0, .085), (.12, .10), (.12, .085), (.02, .07)], ALU, 32, V((-1, 0, 0)), p+V((-.64, 0, .52))); lathe("camera_eye", [(0, .07), (.03, .05), (.045, 0)], LENS, 32, V((-1, 0, 0)), p+V((-.65, 0, .52))); lathe("head_band", [(.44, .374), (.44, .378), (.66, .378), (.66, .374)], ORANGE if head == "grip" else WHITE, 72, a, p)
     if head == "grip":  # the second arm catches as well: three fingers fold round the barrel
-        for t in (math.pi/2, math.pi*7/6, math.pi*11/6): o1 = V((0, 1, 0)); o2 = a.cross(o1).normalized(); r = o1*math.cos(t)+o2*math.sin(t); b0, b1, b2 = p+a*.5+r*.42, p+a*1.15+r*.82, p+a*1.85+r*.45; tn = a.cross(r); beam("finger", b0, b1, .14, .17, WHITE, .02, tn); beam("fingertip", b1, b2, .12, .14, STEEL, .02, tn); [rod("knuckle", b-tn*.11, b+tn*.11, .09, GREY) for b in (b0, b1)]
+        for t in (math.pi/2, math.pi*7/6, math.pi*11/6): o1 = V((0, 1, 0)); o2 = a.cross(o1).normalized(); r = o1*math.cos(t)+o2*math.sin(t); b0, b1, b2 = p+a*.5+r*.42, p+a*1.15+r*.82, p+a*1.85+r*.45; tn = a.cross(r); beam("finger", b0, b1, .14, .17, WHITE, .02, tn); beam("fingertip", b1, b2, .12, .14, WORN, .02, tn); [rod("knuckle", b-tn*.11, b+tn*.11, .09, GREY) for b in (b0, b1)]
     mark(f"arm_{head}_head", wr)
 arm(-1, "cutter"); arm(1, "grip")
 # ---------------------------------------------------------------- comms and navigation

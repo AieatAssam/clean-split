@@ -4,7 +4,7 @@ blender -b --factory-startup -P art/blender/tern.py -- [samples] [out] [view, or
 TERN_OUT=folder puts the .blend and the pictures there instead of assets/models and art/renders."""
 import pathlib
 _d = next(p for p in (pathlib.Path(__file__).resolve().parent, pathlib.Path.cwd()/"art/blender") if (p/"auk.py").exists()); AUK = (_d/"auk.py").read_text(); HER = (_d/"heron.py").read_text()
-exec(AUK[:AUK.index("GROUND = -6.2" if "GROUND = -6.2" in AUK else "GROUND = -6.5")].replace("AUK_OUT", "TERN_OUT").replace("auk.png", "tern.png"))  # the yard's shared builders
+exec(AUK[:AUK.index("GROUND = -6.2" if "GROUND = -6.2" in AUK else "GROUND = -6.5")].replace('BOAT = "auk"', 'BOAT = "tern"').replace("AUK_OUT", "TERN_OUT").replace("auk.png", "tern.png"))  # the yard's shared builders
 RED = ORANGE = mat("paint_slate", (.33, .040, .028), .55, tex="paint", wear=.9, dirt=.45, bump=.0006); BLACK.name = "paint_dark"  # black cap, white body, red bill and feet, like the bird. Red marks what moves or bites
 GROUND = -5.3
 # ---------------------------------------------------------------- cab: two crew, a black cap over the glass
@@ -15,8 +15,9 @@ for j, (a, b) in enumerate(zip(R, R[1:])):
         if (j == 0 and i in (0, 1, 2, 3, 4)) or (j == 1 and i in (0, 4)): continue
         bm.faces.new((a[i], a[(i+1) % 8], b[(i+1) % 8], b[i]))
 bm.faces.new(R[0]); bm.faces.new(R[-1]); add("pressure_shell", bm, LINER, 0)
-box("cabin_floor", (-14.5, 0, -.60), (3.4, 2.3, .05), GREY, 0); box("aft_bulkhead", (-12.9, 0, .45), (.1, 2.3, 1.8), LINER, .02); box("cabin_lamp", (-14.6, 0, 1.76), (.6, .14, .05), LAMP, .005); box("console", (-16.05, 0, .02), (.45, 2.0, .45), GREY, .04, (0, -.5, 0)); box("console_leg", (-15.95, 0, -.38), (.2, 1.2, .5), GREY, .02)
-for y in (-.62, .62): box("seat_back", (-14.35, y, .35), (.17, .54, 1.1), CABLE, .05, (0, .14, 0)); box("seat_pan", (-14.7, y, -.14), (.62, .52, .15), CABLE, .05); box("headrest", (-14.25, y, .98), (.12, .30, .30), CABLE, .05); rod("seat_post", (-14.65, y, -.62), (-14.65, y, -.16), .07, STEEL); box("display", (-15.86, y, .22), (.03, .50, .30), DARK, .01, (0, -.5, 0))
+cabin(-14.7, -.575, (-.62, .62), 1.95, (-15.72, .17), roof=1.76); box("cabin_floor", (-14.5, 0, -.60), (3.4, 2.3, .05), GREY, 0); box("aft_bulkhead", (-12.9, 0, .45), (.1, 2.3, 1.8), LINER, .02); box("cabin_lamp", (-14.6, 0, 1.76), (.6, .14, .05), LAMP, .005)
+aft(-12.95, -.44, 1.34, 2.2)
+for y in (-1.22, 1.22): stow(-13.45, y, -.57, 3)
 k = 0
 for s, (a, b) in enumerate(zip(SEC, SEC[1:])):
     for i in range(8):
@@ -42,6 +43,7 @@ for x in (-11.65, -10.2, -7.32):  # ports: a bunk, the galley table, the washroo
 for s in (-1, 1): rail((-11.9, s*1.25, 1.60), (-7.0, s*1.25, 1.60), (0, s*.62, .78)) if False else [rail((x0, s*1.02, HZ+1.245), (x1, s*1.02, HZ+1.245), (0, s*.63, .78)) for x0, x1 in ((-10.9, -9.5), (-7.75, -6.85))]
 at = V((-10.2, 0, HZ+RH-.02)); lathe("hatch", [(0, 0), (.09, .32), (.11, .44), (.10, .52), (.03, .56), (0, .62), (-.10, .62)], WHITE, 64, Z_, at)
 for x in (-11.0, -9.9): box("locker", (x, 0, HZ-RH-.20), (.95, 1.5, .52), GREY, .03); [box("locker_strap", (x+d, 0, HZ-RH-.20), (.07, 1.53, .55), ALU, .008) for d in (-.25, .25)]  # spares and food she does not need warm
+name("TERN", -10.2, .02, .46, INK, .36)
 # the knocker: a coil gun that throws one steel slug. It rings the rock, the ear listens
 for x in (-8.9, -7.2): box("knock_bracket", (x, 0, HZ-RH-.18), (.22, .42, .50), STEEL, .02)
 lathe("knocker", [(-1.9, .0), (-1.9, .13), (-1.85, .16), (-.5, .16), (-.45, .24), (1.55, .24), (1.6, .20), (1.6, 0)], WHITE, 32, at=V((-8.0, 0, HZ-RH-.60))); [lathe("knock_coil", [(x-.06, .23), (x-.06, .30), (x+.06, .30), (x+.06, .23)], CABLE, 32, at=V((-8.0, 0, HZ-RH-.60))) for x in (-.2, .1, .4, .7, 1.0, 1.3)]; lathe("knock_muzzle", [(-1.92, .10), (-1.92, .19), (-1.72, .19), (-1.72, .155)], RED, 32, at=V((-8.0, 0, HZ-RH-.60))); hose("knock_feed", [(-6.42, 0, HZ-RH-.58), (-6.15, 0, HZ-RH-.55), (-5.7, .05, -1.35), (-5.3, .05, -.92)], .05, CABLE)
@@ -118,7 +120,7 @@ for s in (-1, 1):
 for s in (-1, 1): n = V((0, s*math.cos(-.72), math.sin(-.72))); rcs(HC+X_*-7.32+n*(RH-.01), n); n = V((0, s*math.cos(.95), math.sin(.95))); rcs(HC+X_*-11.3+n*(RH-.01), n)
 # ---------------------------------------------------------------- legs: long, thin, four. They fold a ram length when she sits down
 for x, fx in ((-2.7, -4.6), (8.7, 10.4)):
-    for s in (-1, 1): a, foot = V((x, s*S, ZC-S)), V((fx, s*4.3, GROUND)); top = foot+Z_*.36; strut(a, top, .085, WHITE); rod("leg_ram", a, a.lerp(top, .48), .125, GREY, seg=24); rod("leg_gland", a.lerp(top, .455), a.lerp(top, .495), .15, STEEL, seg=24); xb = x+(3.8 if fx > 0 else 3.8)*(-1 if fx > 0 else 1); strut((xb, s*S, ZC-S), a.lerp(top, .475), .05, WHITE); lathe("leg_foot", [(0, 0), (0, .46), (.05, .54), (.11, .52), (.17, .28), (.26, .17), (.38, .15), (.38, 0)], ALU, 40, Z_, foot); lathe("foot_band", [(.05, .541), (.05, .55), (.10, .535), (.10, .51), (.05, .52)], RED, 40, Z_, foot)
+    for s in (-1, 1): a, foot = V((x, s*S, ZC-S)), V((fx, s*4.3, GROUND)); top = foot+Z_*.36; strut(a, top, .085, WHITE); rod("leg_ram", a, a.lerp(top, .48), .125, GREY, seg=24); rod("leg_gland", a.lerp(top, .455), a.lerp(top, .495), .15, STEEL, seg=24); xb = x+(3.8 if fx > 0 else 3.8)*(-1 if fx > 0 else 1); strut((xb, s*S, ZC-S), a.lerp(top, .475), .05, WHITE); lathe("leg_foot", [(0, 0), (0, .46), (.05, .54), (.11, .52), (.17, .28), (.26, .17), (.38, .15), (.38, 0)], WORN, 40, Z_, foot); lathe("foot_band", [(.05, .541), (.05, .55), (.10, .535), (.10, .51), (.05, .52)], RED, 40, Z_, foot)
 # ---------------------------------------------------------------- comms: she is a long way out, so a dish of her own at the stern and whips beside it, where they cannot shade the ear
 m0 = V((8.7, 0, ZC+S)); m1 = m0+Z_*1.7; box("mast_foot", m0+Z_*.04, (.34, .34, .22), STEEL, .02); rod("mast", m0, m1, .06, WHITE); [strut(m0+Z_*1.05, (8.7, y, ZC+S), .035, WHITE) for y in (-1.3, 1.3)]; dn = V((-.55, .30, .80)).normalized(); box("dish_gimbal", m1, (.24, .24, .28), GREY, .02); lathe("dish", [(0, .04), (.05, .24), (.14, .48), (.27, .70), (.28, .70), (.155, .47), (.06, .23), (.02, 0)], WHITE, 64, dn, m1+dn*.11); u = dn.orthogonal().normalized(); [rod("feed_leg", m1+dn*.28+Matrix.Rotation(t, 3, dn)@u*.54, m1+dn*.72+Matrix.Rotation(t, 3, dn)@u*.05, .014, ALU, seg=8) for t in (0, 2.09, 4.19)]; rod("feed_horn", m1+dn*.66, m1+dn*.80, .07, GREY)
 for i in range(2): p = V((12.5, -.45+.9*i, ZC+S)); box("whip_foot", p+Z_*.05, (.18, .16, .16), STEEL, .01); rod("whip", p, p+V((.35, 0, 2.0+.5*i)), .018, STEEL, seg=8)

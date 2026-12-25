@@ -5,15 +5,26 @@ import pathlib
 src = (pathlib.Path(__file__).parent/"yard.py").read_text(); exec(src.split("D = {}\n", 1)[0]); D = {}
 PAL = ["white", "grey", "orange", "dark", "foil", "lamp", "steel", "yellow", "deck", "bare", "glass", "red", "block", "radiator", "solar", "hot"]  # the same order as M_kit in tools/build_play.py
 def model(f): D[f.__name__] = f; return f
-W_ = random.Random(77)
+from mathutils import noise as mnoise
+import itertools
+_nth = itertools.count(1); W_ = random.Random(77)
 def wob(p, s): return math.sin(p[0]*31*s+p[2]*23*s+1.3)*.5+math.sin(p[1]*37*s-p[2]*41*s+p[0]*13*s)*.35+math.sin(p[2]*67*s+p[1]*19*s+4)*.25
+PRESS = []  # where something hard lies on the cloth, it lies flat: (from z, to z, half angle about +X, how far to die out in m)
 def loft(b, rings, mat, n=28, fold=0, cap=(True, True), axis=None, sq=2.0):  # rings of (z, half x, half y, x offset, y offset): a soft shell drawn over them. fold: how much the cloth creases
     M = axis or Matrix(); vs = []; k = b.slot(mat)
+    if fold:  # cloth: enough rings to carry creases, that run round the limb on a slant, fork, and die out, deepest where it bends
+        rings = [(*r, 0, 0, 0)[:5] for r in rings]; n = max(n, 40); fine = [rings[0]]; seed_ = next(_nth)*3.7; z_, zz = rings[0][0], rings[-1][0]; L_ = abs(zz-z_)
+        for p, q in zip(rings, rings[1:]): m_ = max(1, round(abs(q[0]-p[0])/.0125)); fine += [tuple(a+(c-a)*(j/m_) for a, c in zip(p, q)) for j in range(1, m_+1)]
+        rings = fine
+        def crease(p, a):
+            s_ = abs(p.z-z_); q1 = mnoise.noise(V((p.x*4.2+seed_, p.y*4.2, p.z*5))); q2 = mnoise.noise(V((p.x*9, p.y*9+seed_, p.z*11))); ph = s_/.054+.75*math.sin(a+seed_)+.42*math.sin(2*a-seed_)+1.1*q1; w_ = max(0, min(1, .5+1.4*mnoise.noise(V((p.x*4, p.y*4-seed_, p.z*4))))); w_ = w_*w_*(3-2*w_); end = max(0, min(1, s_/.020, (L_-s_)/.020)); end = end*end*(3-2*end)
+            for z0, z1, h_, d_ in PRESS: u = max(0, min(1, max(z0-p.z, p.z-z1, (abs((a+math.pi) % math.tau-math.pi)-h_)*.09)/d_)); end *= u*u*(3-2*u)
+            return fold*end*(2.0*w_*((.5+.5*math.cos(math.tau*ph))**2.2-.30)+1.0*q2+.5*math.sin(3*a+seed_+s_*9))
     for r in rings:
         z, rx, ry, ox, oy = (*r, 0, 0, 0)[:5]; row = []
         for i in range(n):
             a = i/n*math.tau; c, s = math.cos(a), math.sin(a); e = 2/sq; p = V((ox+math.copysign(abs(c)**e, c)*rx, oy+math.copysign(abs(s)**e, s)*ry, z))
-            if fold: p += V((c, s, 0))*fold*wob(p, 1)
+            if fold: p += V((c, s, 0))*crease(p, a)
             row.append(b.bm.verts.new(M @ p))
         vs.append(row)
     def face(q): f = b.bm.faces.new(q); f.material_index = k; f.smooth = True; return f
@@ -21,15 +32,23 @@ def loft(b, rings, mat, n=28, fold=0, cap=(True, True), axis=None, sq=2.0):  # r
         for i in range(n): face((p[i], p[(i+1) % n], q[(i+1) % n], q[i]))
     if cap[0]: face(vs[0][::-1]).smooth = False
     if cap[1]: face(vs[-1]).smooth = False
-def sleeve(b, z0, z1, r0, r1, mat="white", n=9, puff=.006, fold=.004):  # cloth between two bearings, full in the middle
+def sleeve(b, z0, z1, r0, r1, mat="white", n=9, puff=.008, fold=.0068):  # cloth between two bearings, full in the middle
     R_ = []
     for i in range(n+1): t = i/n; r = r0+(r1-r0)*t+puff*math.sin(t*math.pi); R_.append((z0+(z1-z0)*t, r, r))
     loft(b, R_, mat, 20, fold, (False, False))
-def pleat(b, z0, z1, r, mat="white", n=4, d=.007):  # the gathers at an elbow or a knee
+def pleat(b, z0, z1, r, mat="white", n=4, d=.010):  # the gathers at an elbow or a knee
     R_ = []
     for i in range(n*4+1): t = i/(n*4); q = r+d*(math.cos(t*n*math.tau)*.5-.5); R_.append((z0+(z1-z0)*t, q, q))
-    loft(b, R_, mat, 20, .0025, (False, False))
+    loft(b, R_, mat, 20, .0036, (False, False))
 def knob(b, c, r, mat): loft(b, [(-r*.9, r*.45, r*.45), (-r*.45, r*.9, r*.9), (r*.45, r*.9, r*.9), (r*.9, r*.45, r*.45)], mat, 8, axis=Matrix.Translation(c))
+def pad(b, z0, z1, r0, r1, w):  # a moulded knee pad: follows the leg, thick in the middle, its edge rolled under
+    k = b.slot("grey"); n, m = 16, 12; vs = []
+    for i in range(n+1):
+        row = []
+        for j in range(m+1): u, v = i/n*2-1, j/m*2-1; q = 1-.10*v**6; e = max(0, 1-max(abs(u), abs(v))**6); R = r0+(r1-r0)*(j/m)-.012+.030*e**.5+.004*(1-v*v)*(1-u*u); a = u*w*q; z = z0+(z1-z0)*(.5+.5*v*(1-.05*u**6)); row.append(b.bm.verts.new((R*math.cos(a), R*math.sin(a), z)))
+        vs.append(row)
+    for p, q in zip(vs, vs[1:]):
+        for j in range(m): f = b.bm.faces.new((p[j], p[j+1], q[j+1], q[j])); f.material_index = k; f.smooth = True
 def ring(b, z, h, r, mat="grey", ry=1): loft(b, [(z-h/2, r*.965, r*.965*ry), (z-h*.38, r, r*ry), (z+h*.38, r, r*ry), (z+h/2, r*.965, r*.965*ry)], mat, 24)
 def curve(b, pts, r, mat, n=8, steps=4):  # a hose: smooth through its points
     P = [V(p) for p in pts]; Q = []
@@ -40,13 +59,13 @@ def curve(b, pts, r, mat, n=8, steps=4):  # a hose: smooth through its points
     for a, c in zip(Q, Q[1:]): b.cyl(a, c, r, mat, n=n, cap=False)
 @model
 def CrewHips(b):  # origin: the middle of the pelvis
-    loft(b, [(-.155, .070, .085), (-.135, .105, .125), (-.09, .135, .165), (-.03, .150, .188), (.04, .150, .186), (.10, .146, .176), (.125, .140, .168)], "white", 32, .005, (True, False), sq=2.2)
+    loft(b, [(-.155, .070, .085), (-.135, .105, .125), (-.09, .135, .165), (-.03, .150, .188), (.04, .150, .186), (.10, .146, .176), (.125, .140, .168)], "white", 36, .0075, (True, False), sq=2.2)
     ring(b, .118, .034, .158, "grey", 1.14); ring(b, .088, .02, .160, "orange", 1.16)
     for k in (-1, 1): b.box((.02, k*.178, .085), (.05, .018, .045), "steel", .006); b.cyl((.02, k*.187, .075), (.02, k*.197, .075), .017, "steel", n=14)  # where the tether clips on
     b.box((.02, -.205, .0), (.10, .055, .13), "dark", .015); b.cyl((.03, -.215, .03), (.03, -.215, .13), .012, "steel", n=10); b.cyl((-.01, -.215, .03), (-.01, -.215, .11), .010, "orange", n=10)  # tool pouch
 @model
 def CrewChest(b):  # origin: the waist bearing
-    loft(b, [(0, .138, .166), (.03, .146, .178), (.09, .152, .192), (.17, .160, .212, .004), (.25, .164, .226, .004), (.32, .156, .222, .002), (.375, .140, .196), (.415, .122, .156), (.44, .112, .128)], "white", 40, .0045, (True, True), sq=2.35)
+    loft(b, [(0, .138, .166), (.03, .146, .178), (.09, .152, .192), (.17, .160, .212, .004), (.25, .164, .226, .004), (.32, .156, .222, .002), (.375, .140, .196), (.415, .122, .156), (.44, .112, .128)], "white", 44, .0070, (True, True), sq=2.35)
     ring(b, .455, .04, .138, "grey"); ring(b, .432, .02, .146, "steel")
     for k in (-1, 1): b.cyl((0, k*.185, .335), (0, k*.236, .322), .092, "grey", n=30)  # shoulder bearings
     b.box((.176, 0, .19), (.085, .205, .145), "grey", .018); b.box((.222, .052, .222), (.008, .062, .036), "lamp", 0); b.cyl((.215, -.045, .225), (.234, -.045, .225), .019, "orange", n=18); b.cyl((.215, -.045, .165), (.231, -.045, .165), .012, "steel", n=12)  # the box on the chest that runs the suit
@@ -78,21 +97,25 @@ def CrewFore(b):  # elbow to wrist, 27 cm
     pleat(b, .0, -.055, .072, n=3); sleeve(b, -.05, -.20, .072, .057, n=7); b.box((.058, 0, -.13), (.016, .062, .10), "grey", .005); b.box((.067, .0, -.13), (.004, .046, .07), "glass", 0); ring(b, -.212, .026, .068, "steel"); ring(b, -.238, .022, .064, "orange"); sleeve(b, -.245, -.275, .056, .048, "dark", 3, .002)
 @model
 def CrewHand(b):  # a glove closed round a bar that runs along Y, 9 cm below the wrist
-    loft(b, [(0, .042, .044), (-.02, .040, .048), (-.05, .032, .052, .006), (-.085, .028, .050, .010), (-.10, .020, .044, .012)], "dark", 20, .002, sq=2.6)
+    bm = bmesh.new()
+    def cap(a, c, r0, r1):
+        a, c = V(a), V(c); g = bmesh.ops.create_cone(bm, cap_ends=True, segments=16, radius1=r0, radius2=r1, depth=(c-a).length)["verts"]; bmesh.ops.transform(bm, matrix=Matrix.Translation((a+c)/2)@(c-a).to_track_quat("Z", "Y").to_matrix().to_4x4(), verts=g)
+        for p, r in ((a, r0), (c, r1)): bmesh.ops.translate(bm, vec=p, verts=bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=10, radius=r)["verts"])
+    for y in (-.022, 0, .022): cap((0, y*.75, .004), (.004, y, -.050), .031, .029); cap((.004, y, -.050), (.010, y*1.15, -.088), .028, .021)
     for i in range(4):
-        y = (i-1.5)*.0245; r = .0122-.0009*abs(i-1.3); P_ = [V((.020, y, -.088)), V((.012, y, -.122-.004*(i in (1, 2)))), V((-.022, y, -.136)), V((-.044, y, -.112))]
-        for a, c in zip(P_, P_[1:]): b.cyl(a, c, r, "dark", r2=r*.94, n=8, cap=False)
-        for p in P_: knob(b, p, r*1.04, "dark")
-        b.box((.026, y, -.105), (.008, .016, .02), "grey", .003)
-    T_ = [V((-.012, .046, -.045)), V((-.034, .052, -.078)), V((-.046, .030, -.098))]
-    for a, c in zip(T_, T_[1:]): b.cyl(a, c, .0145, "dark", r2=.013, n=10, cap=False)
-    for p in T_: knob(b, p, .015, "dark")
+        y = (i-1.5)*.0245; l = (.94, 1.03, 1.0, .88)[i]; P_ = [(.016, y, -.084), (.017, y*1.03, -.084-.036*l), (-.012, y*1.02, -.084-.054*l), (-.040, y*.98, -.084-.030*l)]; r = (.0146, .0150, .0146, .0134)[i]
+        cap(P_[0], P_[1], r*1.04, r); cap(P_[1], P_[2], r, r*.97); cap(P_[2], P_[3], r*.97, r*.88); cap(V(P_[0]).lerp(V(P_[1]), .46), V(P_[0]).lerp(V(P_[1]), .54), r*1.13, r*1.13)  # a gather of cloth over the finger bone
+    cap((-.006, .034, -.030), (-.026, .052, -.066), .021, .0175); cap((-.026, .052, -.066), (-.045, .036, -.098), .0170, .0145)
+    me = bpy.data.meshes.new("g"); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new("g", me); bpy.context.scene.collection.objects.link(o); z = o.modifiers.new("r", "REMESH"); z.mode = "VOXEL"; z.voxel_size = .0034; z = o.modifiers.new("s", "SMOOTH"); z.iterations = 5; z = o.modifiers.new("d", "DECIMATE"); z.ratio = .30
+    m2 = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); vs = [b.bm.verts.new(v.co+v.normal*.0011*mnoise.noise(v.co*95)) for v in m2.vertices]; kd, kw = b.slot("dark"), b.slot("white")
+    for p in m2.polygons: f = b.bm.faces.new([vs[i] for i in p.vertices]); c = p.center; f.material_index = kd if c.z < -.094 and c.x < .004 or c.x < -.020 and c.z < -.02 or p.normal.x < -.55 and c.z < -.012 else kw; f.smooth = True  # rubber where it grips, cloth over the back
+    ring(b, -.006, .016, .0435, "grey"); b.box((.0325, 0, -.046), (.006, .046, .014), "grey", .002)  # the strap that keeps the palm from ballooning
 @model
 def CrewThigh(b):  # hip to knee, 43 cm
-    b.ball((0, 0, 0), .112, "white", (1.02, .95, 1)); sleeve(b, .02, -.30, .114, .090, n=11, puff=.008, fold=.006); ring(b, -.12, .036, .1265, "orange"); ring(b, -.31, .03, .099, "grey"); pleat(b, -.325, -.43, .089, n=4, d=.009); b.ball((0, 0, -.43), .085, "white")
+    b.ball((0, 0, 0), .112, "white", (1.02, .95, 1)); sleeve(b, .02, -.30, .114, .090, n=11, puff=.012, fold=.0058); ring(b, -.12, .036, .1265, "orange"); ring(b, -.31, .03, .099, "grey"); pleat(b, -.325, -.43, .089, n=4, d=.009); b.ball((0, 0, -.43), .085, "white")
 @model
 def CrewShin(b):  # knee to ankle, 42 cm
-    pleat(b, 0, -.06, .087, n=2, d=.009); loft(b, [(-.02, .02, .045, .078), (-.03, .03, .055, .072), (-.09, .032, .058, .068), (-.13, .02, .045, .064)], "grey", 18, 0, sq=2.8); sleeve(b, -.055, -.33, .087, .073, n=9, puff=.009, fold=.006); ring(b, -.345, .03, .082, "grey"); pleat(b, -.36, -.42, .070, n=2)
+    pleat(b, 0, -.06, .087, n=2, d=.009); PRESS[:] = [(-.150, .0, .95, .022), (-.058, -.036, 9, .012), (-.124, -.102, 9, .012)]; sleeve(b, -.055, -.33, .087, .073, n=9, puff=.012, fold=.0068); PRESS.clear(); ring(b, -.047, .022, .0935, "dark"); ring(b, -.113, .022, .1005, "dark"); pad(b, -.012, -.146, .098, .104, .92); ring(b, -.345, .03, .082, "grey"); pleat(b, -.36, -.42, .070, n=2)
 @model
 def CrewBoot(b):  # ankle to sole, 11 cm, with the magnet plate that holds it down
     loft(b, [(.02, .070, .070, -.01), (-.02, .074, .070, -.008), (-.055, .085, .066, .002)], "white", 24, .003, (False, False)); loft(b, [(-.105, .012, .040, .062), (-.095, .035, .054, .055), (-.05, .044, .058, .050), (.02, .046, .055, .048), (.09, .036, .058, .060), (.15, .028, .054, .068), (.178, .018, .040, .076), (.186, .008, .024, .080)], "white", 24, .002, axis=Matrix.Rotation(math.pi/2, 4, "Y"), sq=2.6)
