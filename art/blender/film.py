@@ -412,10 +412,10 @@ def SixRig(b):  # what was left in number six: the riser to the cap, rungs besid
     x0, y1 = -.30, 1.95; b.pipe([(px, py, .55), (px+.35, py, .55), (px+.35, y1+.02, .55), (px+.35, y1+.02, 1.86), (x0+2.45, y1+.02, 1.86)], .038, "worn")
     # the rack: five bays, four bottles
     for x in (x0-.10, x0+2.30):
-        for y in (y1-.20, y1+.16): b.box((x, y, .82), (.05, .05, 1.64), "worn", .006)
-        for z in (.10, .62, 1.24, 1.62): b.box((x, y1-.02, z), (.045, .36, .045), "worn", .005)
+        for y in (y1-.262, y1+.16): b.box((x, y, .82), (.05, .05, 1.64), "worn", .006)
+        for z in (.10, .62, 1.24, 1.62): b.box((x, y1-.05, z), (.045, .42, .045), "worn", .005)
     for z in (.62, 1.24): b.box((x0+1.10, y1+.16, z), (2.40, .045, .06), "worn", .006)
-    b.box((x0+1.10, y1-.02, .10), (2.40, .40, .05), "worn", .006); b.box((x0+1.10, y1-.20, .20), (2.40, .04, .14), "worn", .006); b.box((x0+1.10, y1+.16, 1.62), (2.40, .045, .045), "worn", .006)
+    b.box((x0+1.10, y1-.05, .10), (2.40, .46, .05), "worn", .006); b.box((x0+1.10, y1-.262, .19), (2.44, .035, .15), "worn", .006); b.box((x0+1.10, y1+.16, 1.62), (2.40, .045, .045), "worn", .006)
     for i in range(5):
         x = x0+.14+.48*i; gone = i == 2; lean = 0 if i != 3 else .035
         for z in (.62, 1.24):  # half a ring behind each bottle
@@ -425,7 +425,7 @@ def SixRig(b):  # what was left in number six: the riser to the cap, rungs besid
             o = V((lean, 0, 0)); b.cyl((x, y1-.06, .16), V((x, y1-.06, 1.30))+o, .165, "bottle", n=40, cap=False); ball(b, V((x, y1-.06, .16)), .165, "bottle", (1, 1, .28), n=36); ball(b, V((x, y1-.06, 1.30))+o, .165, "bottle", (1, 1, .80), n=36)
             b.cyl(V((x, y1-.06, 1.40))+o, V((x, y1-.06, 1.50))+o, .042, "worn", n=16); b.cyl(V((x, y1-.06, 1.50))+o, V((x, y1-.06, 1.545))+o, .055, "worn", n=6); b.cyl(V((x-.09, y1-.06, 1.525))+o, V((x+.05, y1-.06, 1.525))+o, .016, "worn", n=8); b.cyl(V((x-.10, y1-.06, 1.525))+o, V((x-.085, y1-.06, 1.525))+o, .04, "hazard", n=14)
             b.cyl(V((x, y1-.06, 1.06))+o*.8, V((x, y1-.06, 1.13))+o*.8, .1662, "chalk", n=40, cap=False); curve([(x, y1+.02, 1.68), (x+.03, y1-.02, 1.63), (x+.10, y1-.05, 1.56), V((x+.05, y1-.06, 1.525))+o], .012, "strap", 8, 6)
-            for z in (.60, 1.22): ribbon([(x+math.cos(a)*.176+lean*z/1.3, y1-.06-math.sin(a)*.176, z+.01*math.sin(a*2+i)) for a in [math.pi*(k/18*1.12-.06) for k in range(19)]], .045, (0, 0, 1)); b.box((x+.05+lean*z/1.3, y1-.06-.184, z), (.06, .018, .062), "worn", .004)
+            for z in (.60, 1.22): ribbon([(x+math.cos(a)*.176+lean*z/1.3, y1-.06-math.sin(a)*.176, z+.01*math.sin(a*2+i)) for a in [math.pi*(k/18*1.12-.06) for k in range(19)]], .045, (0, 0, 1)); b.box((x+.05+lean*z/1.3, y1-.06-.184, z), (.05, .012, .055), "strap", .004)
         else:
             for z, s in ((.60, 1), (1.22, -1)):  # undone and never done up again: with nothing to pull it down a strap stays the way it was let go
                 ribbon([(x-.19, y1-.05, z), (x-.215, y1-.17, z+.01), (x-.17, y1-.32, z+.05*s), (x-.05, y1-.43, z+.10*s), (x+.10, y1-.46, z+.08*s), (x+.20, y1-.40, z+.13*s)], .045, (0, .1, 1)); ribbon([(x+.19, y1-.05, z), (x+.21, y1-.16, z-.02), (x+.24, y1-.26, z+.03*s)], .045, (0, .1, 1)); b.box((x+.24, y1-.27, z+.03*s), (.06, .02, .062), "worn", .004)
@@ -435,7 +435,7 @@ def SixRig(b):  # what was left in number six: the riser to the cap, rungs besid
     k = b.slot("rime"); L = []; nz = lambda x, y, z: noise.fractal(V((x, y, z)), .8, 2.1, 5)
     for i in range(64):  # a crust, thick at the leak and thin and broken higher up
         z = .20+i*.022; row = []
-        for j in range(48): a = j*math.tau/48; c, d = math.cos(a), math.sin(a); body = .105+.075*max(0, 1-((z-.55)/.20)**2); q = nz(c*2.2, d*2.2, z*4.5); f_ = nz(c*7, d*7, z*16+9); row.append(b.bm.verts.new((px+c*(body+max(-.02, (.085*(1-(i/63)**.8)-.018)+q*.05+f_*.022)), py+d*(body+max(-.02, (.085*(1-(i/63)**.8)-.018)+q*.05+f_*.022)), z+f_*.02)))
+        for j in range(48): a = j*math.tau/48; c, d = math.cos(a), math.sin(a); body = .105+.075*max(0, 1-((z-.55)/.20)**2); q = nz(c*2.2, d*2.2, z*4.5); f_ = nz(c*7, d*7, z*16+9); row.append(b.bm.verts.new((px+c*(body+max(-.02, (.085*(1-(i/63)**.8)-.018)+q*.05+f_*.034)), py+d*(body+max(-.02, (.085*(1-(i/63)**.8)-.018)+q*.05+f_*.034)), z+f_*.03)))
         L.append(row)
     for a, c in zip(L, L[1:]):
         for j in range(48): f = b.bm.faces.new((a[j], a[(j+1) % 48], c[(j+1) % 48], c[j])); f.material_index = k; f.smooth = True
