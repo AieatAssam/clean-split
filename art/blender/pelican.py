@@ -55,6 +55,10 @@ for x in (-9.0, -7.2): lathe("frame_ring", [(x-.05, RH-.01), (x-.05, RH+.035), (
 for s in (-1, 1): t = .2; n = V((0, s*math.cos(t), math.sin(t))); p = HC+X_*-8.1+n*(RH-.02); lathe("port_frame", [(-.03, .34), (.05, .34), (.07, .31), (.07, .24), (.035, .22), (.02, .22)], GREY, 40, n, p); lathe("port_glass", [(.028, .225), (.034, .12), (.036, 0)], LENS, 32, n, p); bolts([p+n*.072+Matrix.Rotation(a, 3, n)@(X_*.275) for a in np.linspace(0, 6.283, 10, endpoint=False)], n, .015); rail((-8.8, s*.80, HC.z+1.165), (-7.4, s*.80, HC.z+1.165), (0, s*.55, .83)); n = V((0, s*math.cos(.75), math.sin(.75))); rcs(HC+X_*-9.45+n*(RH-.01), n)
 lathe("hatch", [(0, 0), (.09, .32), (.11, .44), (.10, .52), (.03, .56), (0, .60), (-.12, .60)], WHITE, 64, Z_, V((-8.1, 0, HC.z+RH-.02)))
 name("PELICAN", -8.1, 3.82, .34, INK, .40)
+for s in (-1, 1):  # the cylinder is skinned in plates; the ones at the working height come off
+    A = lambda a, b: (a, b) if s > 0 else (math.pi-b, math.pi-a)
+    for x0, x1, a, b, m in ((-9.72, -9.10, -.62, .08, WHITE), (-9.72, -9.10, .14, .80, WHITE), (-8.90, -8.34, .42, .86, WHITE), (-7.86, -7.30, .42, .86, WHITE), (-8.90, -7.30, -1.05, -.62, GREY)): saddle("quarters_plate", HC, x0, x1, RH, *A(a, b), .016, m)
+    for x in (-9.41, -8.10): r_ = RH+.035; t = -.80 if x > -9 else -.27; c = V((0, s*math.cos(t), math.sin(t))); rod("plate_latch", HC+X_*(x-.06)+c*r_, HC+X_*(x+.06)+c*r_, .015, STEEL, seg=12)
 # ---------------------------------------------------------------- spine: square frame with bays as long as what they carry, then a cage that widens round the tank
 S, ZC = 1.3, .2; XN = [-7.6, -5.2, -2.4, .6, 3.6, 6.6]; cor = [(-S, ZC-S), (-S, ZC+S), (S, ZC+S), (S, ZC-S)]; W = 2.25; big = [(-W, ZC-W), (-W, ZC+W), (W, ZC+W), (W, ZC-W)]; XB = (7.9, 12.5)
 for y, z in cor: rod("longeron", (-7.75, y, z), (6.7, y, z), .10, WHITE)
@@ -95,6 +99,8 @@ for s in (-1, 1):
 # ---------------------------------------------------------------- the still: boils the frost clean and sends steam round the coil to the pumps
 SX = -3.75; zt = ZC+S; box("still_base", (SX, 0, zt+.10), (1.9, 2.5, .20), STEEL, .03); [beam("still_beam", (SX+d, -S, zt), (SX+d, S, zt), .14, .20, ALU, .015) for d in (-.75, .75)]
 lathe("still", [(.20, 0), (.20, .98), (.32, .98), (.34, .86), (2.35, .86), (2.62, .74), (2.80, .48), (2.86, .22), (3.25, .20), (3.27, .30), (3.36, .30), (3.38, 0)], WHITE, 72, Z_, V((SX, 0, zt)))
+for z in (.98, 2.20): lathe("still_hoop", [(z-.035, .858), (z-.035, .885), (z+.035, .885), (z+.035, .858)], ALU, 64, Z_, V((SX, 0, zt)))
+lathe("gauge", [(0, 0), (0, .11), (.05, .12), (.07, .10), (.06, .09), (.06, 0)], STEEL, 32, V((-.6, -.8, 0)), V((SX, 0, zt+2.52))+V((-.6, -.8, 0)).normalized()*.74)
 tube("still_coil", [(SX+1.05*math.cos(t), 1.05*math.sin(t), zt+.62+t*.052) for t in np.linspace(0, 2*math.pi*5, 121)], .075, ALU, 10); [box("coil_post", (SX+1.05*math.cos(t), 1.05*math.sin(t), zt+1.32), (.12, .12, 2.1), STEEL, .01, (0, 0, t)) for t in (math.pi/4, 3*math.pi/4, 5*math.pi/4, 7*math.pi/4)]
 tube("steam_pipe", [(SX, 0, zt+3.30), (SX+.12, 0, zt+3.62), (SX+.45, 0, zt+3.74), (SX+1.0, 0, zt+3.70), (SX+1.35, 0, zt+3.45), (SX+1.45, 0, zt+3.0), (SX+1.45, 0, zt+.55), (SX+1.6, 0, zt+.15), (SX+1.9, 0, zt-.35)], .13, ALU, 16); box("pipe_stay", (SX+1.18, 0, zt+1.75), (.60, .12, .10), STEEL, .01)
 for i, (x, y) in enumerate(((-1.35, -.55), (-1.35, .55))): at = V((x, y, ZC-.35)); [beam("pump_rail", (x+d, -S, ZC-S+.05), (x+d, S, ZC-S+.05), .10, .14, ALU, .01) for d in (-.6, .6) if i == 0]; lathe("pump", [(-.95, 0), (-.95, .34), (-.85, .44), (.15, .44), (.20, .36), (.75, .36), (.85, .28), (.95, .28), (.95, 0)], GREY, 44, at=at); [lathe("pump_rib", [(d-.02, .43), (d-.02, .50), (d+.02, .50), (d+.02, .43)], GREY, 40, at=at) for d in np.linspace(-.7, 0, 7)]; [box("pump_foot", (x+d, y, ZC-.96), (.16, .56, .46), STEEL, .02) for d in (-.6, .6)]; hose("pump_line", [(-.45, y, ZC-.35), (.2, y, ZC-.3), (1.6, y*1.1, ZC-.55), (5.8, y*1.1, ZC-.55), (6.8, y*.8, ZC-.4), (7.55, y*.5, ZC-.2)], .09, ALU); hose("pump_in", [(SX+1.9, 0, zt-.35), (-1.6, y*.5, zt-.7), (-1.35, y, ZC+.05)], .10, ALU)
@@ -150,6 +156,7 @@ for s in (-1, 1):
 # ---------------------------------------------------------------- engines: two short, wide steam engines on a cone. Low heat, big throats
 E0, rE = 13.9, 2.25; C = V((0, 0, ZC)); K = 1.30; YE = 1.22
 lathe("aft_drum", [(E0, 0), (E0, rE-.2), (E0+.08, rE), (E0+.75, rE), (E0+.76, rE-.02), (E0+.78, rE), (E0+.95, rE), (E0+1.55, rE-.35), (E0+1.6, rE-.5), (E0+1.6, 0)], WHITE, 112, at=C); lathe("aft_band", [(E0+.14, rE-.01), (E0+.14, rE+.02), (E0+.42, rE+.02), (E0+.42, rE-.01)], OCHRE, 112, at=C); bolts([C+V((E0+.6, (rE+.005)*math.cos(t), (rE+.005)*math.sin(t))) for t in np.linspace(0, 6.283, 32, endpoint=False)], X_, .02)
+for i in range(10): a = i*2*math.pi/10; saddle("drum_plate", C, E0+.48, E0+.73, rE, a+.05, a+2*math.pi/10-.05, .014, GREY if i in (2, 7) else WHITE)
 for y, z in big: q = V((E0+.05, y*.70, ZC+(z-ZC)*.70)); strut((XB[1], y, z), q, .12, WHITE, None, -X_, .42)
 for y in (-YE, YE):
     at = V((E0+1.6, y, ZC)); rr = lambda *p: [((x-6.6)*K if x < 7.75 else 1.15*K+(x-7.74)*1.5*K, r*K) for x, r in p]; g = lambda t: .19+.66*math.sin(t*math.pi/2)**.72*(1-.06*t); bx = lambda x: 1.15*K+(x-7.74)*1.5*K

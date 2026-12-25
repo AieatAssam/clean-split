@@ -1,6 +1,6 @@
 """Model the Wren, 18 m tug, nose towards -X. Every part has a job, noted where it is made.
 blender -b --factory-startup -P art/blender/wren.py -- [samples] [out] [view]"""
-import bpy, bmesh, numpy as np, sys, pathlib, math, time
+import os, bpy, bmesh, numpy as np, sys, pathlib, math, time
 from mathutils import Vector as V, Matrix, Euler
 ROOT = pathlib.Path(__file__).resolve().parents[2]; sys.path.insert(0, str(ROOT/"art/blender")); sys.dont_write_bytecode = True
 import nz
@@ -263,8 +263,16 @@ def arm(y, el, wr, head):
 wr, e = arm(-.75, (-8.2, -.85, -2.75), (-9.7, -.9, -2.85), "cutter"); a = V((-1, 0, -.12)).normalized(); p = wr+a*.12 # cutter: focusing optics in a cooled barrel
 lathe("cutter", [(0, .1), (.02, .19), (.16, .2), (.18, .25), (.52, .25), (.54, .28), (.66, .28), (.68, .25), (.70, .21), (.60, .20)], STEEL, 80, a, p); lathe("cutter_lens", [(.60, .205), (.625, .15), (.64, .08), (.645, 0)], LENS, 64, a, p); [lathe("cutter_fin", [(x, .24), (x, .285), (x+.012, .285), (x+.012, .24)], ALU, 64, a, p) for x in np.linspace(.22, .48, 9)]; box("cutter_camera", p+V((-.3, 0, .33)), (.26, .13, .12), GREY, .015)
 mark("arm_cutter_head", wr); wr, e = arm(.75, (-8.1, .95, -2.7), (-9.2, 1.0, -3.25), "grip"); a = V((-1, 0, -.35)).normalized(); rod("palm", wr+a*.1, wr+a*.36, .15, GREY, .19, 40, .02)
-for t in (math.pi/2, math.pi*7/6, math.pi*11/6): # three fingers self-centre on any shape
+def jaws(k, r0, up, wr):  # two jaws for the game to turn: one finger below, two above, hinged where they meet the head. Without JAWS=1 they stay on the head
+    if not os.environ.get("JAWS"): return
+    n_ = [o for o in sc.objects if "grp" not in o]; lo, hi = wr+k+up*r0, wr+k-up*r0*.5
+    for o in n_: low_ = o.get("jaw") == 0; o["grp"] = "jaw_l" if low_ else "jaw_r"; o["pivot"] = tuple(lo if low_ else hi)
+if os.environ.get("JAWS"): mark("arm_grip_head", wr)
+for i_, t in enumerate((math.pi/2, math.pi*7/6, math.pi*11/6)): # three fingers self-centre on any shape
+    had_ = set(sc.objects)
     o1 = V((0, 1, 0)); o2 = a.cross(o1).normalized(); r = o1*math.cos(t)+o2*math.sin(t); b0, b1, b2 = wr+a*.34+r*.15, wr+a*.62+r*.33, wr+a*.95+r*.16; tn = a.cross(r); beam("finger", b0, b1, .085, .10, WHITE, .015, tn); beam("fingertip", b1, b2, .075, .085, WORN, .015, tn); [box("pad_rib", b1.lerp(b2, u)-(r+a*.515).normalized()*.043, (.022, .078, .020), DARK, .003, tuple(Matrix(((b2-b1).normalized(), tn.normalized(), (b2-b1).normalized().cross(tn.normalized()))).transposed().to_euler())) for u in (.30, .42, .54, .66, .78, .90)]; rod("finger_ram", b0+a*.02+r.normalized()*.075, b0.lerp(b1, .55)+r.normalized()*.082, .021, GREY, seg=16); rod("finger_piston", b0.lerp(b1, .5)+r.normalized()*.080, b1+r.normalized()*.050, .011, ALU, seg=12); hose("finger_line", [b0+r.normalized()*.08, b0-a*.12+r.normalized()*.16, wr+r.normalized()*.14], .009, CABLE); rod("knuckle", b0-tn*.07, b0+tn*.07, .058, GREY); rod("knuckle", b1-tn*.065, b1+tn*.065, .052, GREY)
+    for o in set(sc.objects)-had_: o["jaw"] = i_
+jaws(a*.34, .15, a.cross(V((0, 1, 0))).normalized(), wr)
 mark("arm_grip_head", wr)
 # ---------------------------------------------------------------- comms and navigation
 mast = V((-4.6, .55, 1.35)); rod("mast", mast, mast+V((.1, .1, 1.1)), .03, WHITE); lathe("dish", [(0, .02), (.03, .14), (.09, .28), (.17, .40), (.175, .40), (.10, .275), (.04, .13), (.012, 0)], WHITE, 64, V((-.5, -.4, .8)).normalized(), mast+V((.1, .1, 1.1)))

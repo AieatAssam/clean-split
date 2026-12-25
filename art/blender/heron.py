@@ -100,7 +100,7 @@ for x in (-3.4, 3.4):
     for s in (-1, 1): foot = V((x*1.5, s*3.5, -6.0)); rod("leg", (x, s*W, -H), foot+V((0, 0, .25)), .11, WHITE); rod("leg_brace", (x*.45, s*W, -H), foot.lerp(V((x, s*W, -H)), .42), .06, WHITE); rod("leg_ram", (x, s*W, -H), foot.lerp(V((x, s*W, -H)), .55), .15, GREY); rod("ankle", foot+V((0, 0, .1)), foot+V((0, 0, .34)), .12, STEEL); lathe("foot", [(0, 0), (0, .52), (.05, .60), (.12, .58), (.17, .3), (.24, .16), (.24, 0)], WORN, 48, V((0, 0, 1)), foot)
 mark("body")
 # ---------------------------------------------------------------- arms: a pair, held low and forward like a bird about to strike
-exec(SRC[SRC.index("def joint(p, ax"):SRC.index("def arm(y, el, wr, head):")])
+exec(SRC[SRC.index("def joint(p, ax"):SRC.index("def arm(y, el, wr, head):")]); exec(SRC[SRC.index("def jaws("):SRC.index('if os.environ.get("JAWS"): mark("arm_grip_head"')])
 def arm(s, head):
     sh, el, wr = V((-8.2, s*2.65, -.9)), V((-10.9, s*3.35, -3.6)), V((-15.2, s*2.0, -3.1)); ax = (0, 1, 0); box("yoke", (-7.75, s*2.0, -.8), (.9, 1.5, .55), GREY, .04); box("shoulder", sh+V((.25, 0, .15)), (.8, .6, .7), SLATE, .05); joint(sh, ax, .36, .74); mark(f"arm_{head}_base", sh)
     d = (el-sh).normalized(); beam("upper_arm", sh+d*.28, el-d*.24, .40, .46, WHITE, .045); beam("arm_band", sh+d*.9, sh+d*1.5, .407, .467, SLATE, .045); rod("upper_ram", sh+d*.45+V((-.36, 0, .22)), el-d*.7+V((-.30, 0, .2)), .075, GREY); rod("ram_rod", el-d*1.3+V((-.31, 0, .2)), el-d*.2+V((-.12, 0, .12)), .042, STEEL); mark(f"arm_{head}_upper", sh)
@@ -110,7 +110,11 @@ def arm(s, head):
     beam("fore_band", el+e*1.45, el+e*1.75, .347, .407, ORANGE if head == "grip" else SLATE, .04); [bolts([el+e*t+up*.20+sd*y for y in (-.14, 0, .14)], up, .012) for t in (.45, 1.42, 1.78, 2.35)]; mark(f"arm_{head}_fore", el)
     a = V((-1, 0, -.06)).normalized(); p = wr+a*.2; lathe("cutter", [(0, .15), (.03, .29), (.24, .30), (.27, .37), (.78, .37), (.81, .42), (1.0, .42), (1.03, .37), (1.06, .31), (.92, .30)], STEEL, 96, a, p); lathe("cutter_lens", [(.92, .305), (.95, .22), (.97, .12), (.98, 0)], LENS, 64, a, p); [lathe("cutter_fin", [(x, .36), (x, .43), (x+.016, .43), (x+.016, .36)], ALU, 72, a, p) for x in np.linspace(.32, .73, 11)]; box("cutter_camera", p+V((-.45, 0, .52)), (.40, .24, .20), GREY, .03); box("camera_mount", p+V((-.42, 0, .40)), (.16, .14, .12), STEEL, .01); lathe("camera_hood", [(0, .085), (.12, .10), (.12, .085), (.02, .07)], ALU, 32, V((-1, 0, 0)), p+V((-.64, 0, .52))); lathe("camera_eye", [(0, .07), (.03, .05), (.045, 0)], LENS, 32, V((-1, 0, 0)), p+V((-.65, 0, .52))); lathe("head_band", [(.44, .374), (.44, .378), (.66, .378), (.66, .374)], ORANGE if head == "grip" else WHITE, 72, a, p)
     if head == "grip":  # the second arm catches as well: three fingers fold round the barrel
-        for t in (math.pi/2, math.pi*7/6, math.pi*11/6): o1 = V((0, 1, 0)); o2 = a.cross(o1).normalized(); r = o1*math.cos(t)+o2*math.sin(t); b0, b1, b2 = p+a*.5+r*.42, p+a*1.15+r*.82, p+a*1.85+r*.45; tn = a.cross(r); beam("finger", b0, b1, .14, .17, WHITE, .02, tn); beam("fingertip", b1, b2, .12, .14, WORN, .02, tn); [rod("knuckle", b-tn*.11, b+tn*.11, .09, GREY) for b in (b0, b1)]
+        if os.environ.get("JAWS"): mark("arm_grip_head", wr)
+        for i_, t in enumerate((math.pi/2, math.pi*7/6, math.pi*11/6)):
+            had_ = set(sc.objects); o1 = V((0, 1, 0)); o2 = a.cross(o1).normalized(); r = o1*math.cos(t)+o2*math.sin(t); b0, b1, b2 = p+a*.5+r*.42, p+a*1.15+r*.82, p+a*1.85+r*.45; tn = a.cross(r); beam("finger", b0, b1, .14, .17, WHITE, .02, tn); beam("fingertip", b1, b2, .12, .14, WORN, .02, tn); [rod("knuckle", b-tn*.11, b+tn*.11, .09, GREY) for b in (b0, b1)]
+            for o in set(sc.objects)-had_: o["jaw"] = i_
+        jaws(a*.7, .42, a.cross(V((0, 1, 0))).normalized(), wr)
     mark(f"arm_{head}_head", wr)
 arm(-1, "cutter"); arm(1, "grip")
 # ---------------------------------------------------------------- comms and navigation

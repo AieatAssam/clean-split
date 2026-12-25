@@ -94,6 +94,11 @@ def leaf(q, m0, side, tip=False):
     for a, b in ((0, 3), (1, 2)): girder("rad_edge", q[a], q[b], (.09, .17), (.09, .15), ALU, q[1]-q[0], .015)
     for a, b in ((0, 1), (3, 2)): d = (q[b]-q[a]).normalized(); rod("rad_header", q[a]-d*.07, q[b]+d*.07, .085, ALU, seg=20)
     f = lambda v: (q[0].lerp(q[3], v), q[1].lerp(q[2], v)); a, b = f(.5); girder("rad_spar", a, b, (.14, .18), (.14, .18), ALU, q[3]-q[0], .015)
+    for v in np.linspace(0, 1, 9)[1:-1]:  # the leaf is made of eight sheets: a joint strip over each gap, screwed down, and a tube that crosses under it
+        if abs(v-.5) < .03: continue
+        a, b = f(float(v)); d = (b-a).normalized(); [girder("rad_joint", a+n*e*.061, b+n*e*.061, (.075, .012), (.075, .012), ALU, q[3]-q[0], .003) for e in (-1, 1)]; k = max(4, round((b-a).length/.34)); bolts([a.lerp(b, (i+.5)/k)+n*.068 for i in range(k)], n, .011); bolts([a.lerp(b, (i+.5)/k)-n*.068 for i in range(k)], -n, .011)
+    for u, v in ((.20, .19), (.80, .81)): a, b = f(v); p = a.lerp(b, u); up = (q[1]-q[0]).normalized(); [label("HOT SURFACE", p+n*e*.031, n*e, up, .052, WHITE, "CENTER", .003) for e in (-1, 1)]
+    a, b = f(.69); p = a.lerp(b, .4); g = (q[1]-q[0]).normalized(); y_ = n.cross(g); R_ = tuple(Matrix((g, y_, n)).transposed().to_euler()); box("rad_patch", p+n*.036, (.27, .44, .010), ALU, .003, R_); bolts([p+n*.042+g*i*.11+y_*j*.19 for i in (-1, 1) for j in (-1, 0, 1)], n, .010)  # a stone went through here once
     if tip: d = (q[3]-q[0]).normalized(); girder("wing_tip", q[3]+d*.14-(q[2]-q[3])*.03, q[2]+d*.14+(q[2]-q[3])*.03, (.26, .20), (.26, .20), BLACK, d, .03)
 for s in (-1, 1):
     r0, r1 = V((-1.9, s*1.95, 2.35)), V((.9, s*1.95, 2.35)); w0, w1 = V((-.7, s*4.75, 4.45)), V((1.75, s*4.75, 4.45)); t0, t1 = V((3.0, s*10.0, 5.0)), V((4.25, s*10.0, 5.0)); leaf([r0, r1, w1, w0], RAD, s); o = V((0, s*.24, .03)); leaf([w0+o, w1+o, t1, t0], RAD, s, True)

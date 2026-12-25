@@ -9,7 +9,7 @@ def swap(s, *pairs):
     for a, b in pairs: assert a in s, a; s = s.replace(a, b)
     return s
 HEAD = swap(HEAD, ("pathlib.Path(__file__).resolve().parents[2]", "BL.parents[1]"), ('"wren.png"', '"auk.png"'), ("r=.011", "r=.017"), ("bevel_resolution = 3", "bevel_resolution = 2; c.resolution_u = 6")); exec(HEAD)
-exec(SRC[SRC.index("def window(q, k):"):SRC.index("k = 0\nfor s, (a, b) in enumerate")]); exec(SRC[SRC.index("def rail(a, b, n):"):SRC.index("rail((-5.5")]); exec(SRC[SRC.index("def joint(p, ax"):SRC.index("def arm(y, el, wr, head):")])
+exec(SRC[SRC.index("def window(q, k):"):SRC.index("k = 0\nfor s, (a, b) in enumerate")]); exec(SRC[SRC.index("def rail(a, b, n):"):SRC.index("rail((-5.5")]); exec(SRC[SRC.index("def joint(p, ax"):SRC.index("def arm(y, el, wr, head):")]); exec(SRC[SRC.index("def jaws("):SRC.index('if os.environ.get("JAWS"): mark("arm_grip_head"')])
 MODELS, PICS = (pathlib.Path(AUK_OUT),)*2 if AUK_OUT else (ROOT/"assets/models", ROOT/"art/renders")
 rng = np.random.default_rng(46); BLACK = mat("paint_dark", (.050, .053, .058), .55, tex="paint", wear=.9, dirt=.45, bump=.0006)  # black back, white front, like the bird. Orange marks what moves
 X_, Y_, Z_ = V((1, 0, 0)), V((0, 1, 0)), V((0, 0, 1)); _p = panel
@@ -87,7 +87,7 @@ for y in (-1.15, 0, 1.15): lamp((-20.95, y, 6.70), (-.62, 0, -.78), .40)
 for y in (-1.2, 1.2): rail((-18.2, y, 7.18), (-15.6, y, 7.26), Z_); rail((-17.0, y*2.33, 4.5), (-15.3, y*2.34, 4.5), (0, y, 0))
 hatch = V((-14.2, 0, 7.02)); hn = V((.255, 0, 1)).normalized(); lathe("hatch", [(0, 0), (.09, .32), (.11, .44), (.10, .52), (.03, .56), (0, .62), (-.05, .62)], WHITE, axis=hn, at=hatch); hu = hn.cross(Y_); bolts([hatch+hn*.02+(Y_*math.cos(t)+hu*math.sin(t))*.58 for t in np.linspace(0, 6.28, 20, endpoint=False)], hn)
 name("AUK", -14.05, 5.45, .82, INK)
-mark("cabin", (-15.0, 0, 3.0))
+mark("cabin")
 # ---------------------------------------------------------------- chest: the box frame that takes the clamps' grip and the wedges' push. Hydraulic power lives in its side bays
 B0 = V((-10.5, 0, .2)); CH = [ring(-17.0, 3.3, -1.6, 2.45, 1.0, .7), ring(-15.7, 4.6, -2.6, 3.0, 1.25, .9), ring(-12.7, 4.6, -2.6, 3.0, 1.25, .9), ring(-8.7, 4.6, -2.6, 3.0, 1.25, .9), ring(-5.6, 4.6, -2.6, 3.0, 1.25, .9), ring(-4.2, 3.0, -1.6, 2.65, 1.0, .7)]
 bm = bmesh.new(); R = [[bm.verts.new((B0.x+(p.x-B0.x)*.997, p.y*.985, B0.z+(p.z-B0.z)*.985)) for p in s] for s in CH]
@@ -110,6 +110,8 @@ for s in (-1, 1):  # bays: one nitrogen accumulator per wedge on each side. They
         x = x0+.52+i*.74; y = s*4.03; zb = z0+.42; lathe("accumulator", [(0, 0), (0, .14), (.06, .24), (.16, .285), (1.92, .285), (2.06, .24), (2.16, .12), (2.20, .07), (2.32, .07), (2.32, 0)], BLACK, 32, Z_, V((x, y, zb))); rod("acc_boot", (x, y, z0+.04), (x, y, zb+.10), .20, STEEL, seg=24); rod("acc_valve", (x, y, zb+2.28), (x, y, zb+2.48), .11, ALU, seg=16); hose("acc_line", [(x, y, zb+2.44), (x, y, zb+2.68), (x, s*3.75, zb+2.70), (x, s*3.46, zb+2.60)], .035, ALU)
         lathe("acc_band", [(-.05, .28), (-.05, .30), (.05, .30), (.05, .28)], ORANGE if i == 0 else ALU, 32, Z_, V((x, y, .7))); box("acc_clamp", (x, s*3.60, .7), (.16, .30, .12), STEEL, .01)
     for z in (-.30, 1.35): beam("bay_rail", (x0, s*4.52, z), (x1, s*4.52, z), .06, .10, YEL if z > 1 else ALU, .01)  # keeps a boot or a rock off the valves
+for s in (-1, 1):  # doors in the chest's sides: what a yard hand opens every trip, and says so on the plate
+    hatchway((-16.35, s*7.5, 1.55), (0, -s, 0), Z_, .72, .42, "VALVES", None, 1); hatchway((-16.30, s*7.5, -.42), (0, -s, 0), Z_, .86, .74, "PUMPS", None, 3); hatchway((-16.45, s*7.5, -1.18), (0, -s, 0), Z_, .40, .26, "EARTH", GREY, 1)
 mast = {}
 for s in (-1, 1):  # masts the wedge beam rides on, bolted to the front of the chest and braced under it
     for dy in (-.17, .17): box("mast_flange", (-17.92, s*2.4+dy, -.95), (.44, .07, 6.7), STEEL, .01)

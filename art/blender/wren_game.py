@@ -88,7 +88,7 @@ for g in sorted({g for g, _ in J}):
     o = bpy.context.view_layer.objects.active if len(objs) > 1 else objs[0]; o.name = f"SM_{SHIP}_{g}"; select(o); bpy.ops.export_scene.fbx(filepath=str(OUT/f"{o.name}.fbx"), use_selection=True, mesh_smooth_type="FACE", add_leaf_bones=False)
     o.location = pv; parts[o.name] = {"pivot_m": [round(x, 4) for x in pv], "tris": tris(o), "materials": [m.name for m in o.data.materials]}
 par = {"upper": "base", "fore": "upper", "head": "fore"}
-for n, p in parts.items(): k = n.split("_")[-1]; p["parent"] = n.replace(k, par[k]) if k in par else (None if n.endswith("body") else f"SM_{SHIP}_body")
+for n, p in parts.items(): k = n.split("_")[-1]; p["parent"] = n.replace(k, par[k]) if k in par else (f"SM_{SHIP}_arm_grip_head" if "_jaw_" in n else None if n.endswith("body") else f"SM_{SHIP}_body")
 for n, p in parts.items(): p["parent"] = "SM_Auk_beam" if n.startswith("SM_Auk_wedge_") else p["parent"]  # the wedges ride on the beam
 (OUT/f"{ship}_parts.json").write_text(json.dumps(parts, indent=1)); say("total tris", sum(p["tris"] for p in parts.values()), {n: p["tris"] for n, p in parts.items()})
 if QUICK: sys.exit()

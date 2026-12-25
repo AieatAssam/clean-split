@@ -180,3 +180,23 @@ def aft(x, z0, z1, w):
     W_ = [a+F*.17+V((0, math.cos(t), math.sin(t)))*.15 for t in np.linspace(0, 6.283, 13)]; hose("hatch_wheel", W_, .013, YEL); rod("wheel_shaft", a+F*.08, a+F*.18, .022, ALU, seg=12); [rod("wheel_spoke", a+F*.17, a+F*.17+V((0, math.cos(t), math.sin(t)))*.142, .008, ALU, seg=8) for t in (.5, 2.6, 4.7)]
     y = w*.33; box("tray", (x-.045, y, zc), (.05, .15, h*.94), ALU, .006); [hose("tray_lead", [(x-.08, y+o, z0+.05), (x-.085, y+o*1.1, zc-.2), (x-.08, y+o*.8, zc+.3), (x-.08, y+o, z1-.05)], .011, CABLE) for o in (-.05, -.022, .006, .034, .058)]; [box("tray_strap", (x-.082, y, z0+h*t), (.022, .16, .03), STRAP, .003) for t in (.16, .39, .62, .85)]
     y = -w*.34; rod("fire_bottle", (x-.11, y, z0+.22), (x-.11, y, z0+.60), .062, ORANGE, seg=20); rod("bottle_valve", (x-.11, y, z0+.60), (x-.11, y, z0+.69), .022, ALU, seg=12); [box("bottle_clip", (x-.075, y, z0+t), (.14, .135, .03), DARK, .004) for t in (.31, .52)]; rail((x-.02, y, zc+.10), (x-.02, y, z1-.12), F)
+
+# ---------------------------------------------------------------- what breaks up a big plain face: doors that open, plates that have been replaced, and what is written on them
+def hatchway(at, d, up, w, h, text=None, m=None, latches=2):
+    """A service door laid on whatever flat face is met first from `at` in the direction d: seam, plate, hinges on one side, quarter-turn latches on the other, screws round the edge."""
+    bpy.context.view_layer.update(); ok, p, n, *_ = sc.ray_cast(bpy.context.evaluated_depsgraph_get(), V(at), V(d).normalized())
+    if not ok: say("no face for a door at", at); return
+    n = V(n).normalized(); n = n if n.dot(V(d)) < 0 else -n; up = V(up); up = (up-n*up.dot(n)).normalized(); x = up.cross(n).normalized(); R_ = tuple(Matrix((x, up, n)).transposed().to_euler()); at = lambda a, b, c=0: p+x*a+up*b+n*c
+    box("door_seam", at(0, 0, .004), (w+.035, h+.035, .012), DARK, .002, R_); box("door", at(0, 0, .016), (w, h, .024), m or WHITE, .008, R_)
+    for b in (-.30, .30): rod("door_hinge", at(-w/2-.012, b*h-.07, .026), at(-w/2-.012, b*h+.07, .026), .018, STEEL, seg=14)
+    for i in range(latches): b = ((i+.5)/latches-.5)*h; box("door_latch", at(w/2-.07, b, .033), (.075, .045, .012), STEEL, .004, R_); rod("latch_turn", at(w/2-.07, b, .036), at(w/2-.07, b, .050), .016, DARK, seg=12)
+    e = .035; k = max(2, round(w/.22)); bolts([at((i/(k-1)-.5)*(w-2*e), sg*(h/2-e), .029) for i in range(k) for sg in (-1, 1)], n, .009)
+    if text: label(text, at(-.02, 0, .029), n, up, min(.075, w*.10), INK, "CENTER", .003)
+def saddle(name, at, x0, x1, r, a0, a1, th, m, screws=True):
+    """A curved plate on a drum that lies along X: from angle a0 to a1, measured from +Y towards +Z."""
+    k = max(4, round((a1-a0)*r/.09)); bm = bmesh.new(); L = []
+    for i in range(k+1): t = a0+(a1-a0)*i/k; c = V((0, math.cos(t), math.sin(t))); L.append([bm.verts.new(V(at)+X_*x+c*q) for x, q in ((x0, r-.004), (x0, r+th), (x1, r+th), (x1, r-.004))])
+    for a, b in zip(L, L[1:]): [bm.faces.new((a[j], a[j+1], b[j+1], b[j])) for j in range(3)]
+    bm.faces.new(L[0][::-1]); bm.faces.new(L[-1]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); o = add(name, bm, m, .004, True); o.data.set_sharp_from_angle(angle=math.radians(35))
+    if screws:
+        for t in np.linspace(a0+.03/r, a1-.03/r, max(2, round((a1-a0)*r/.28))): c = V((0, math.cos(t), math.sin(t))); bolts([V(at)+X_*x+c*(r+th+.001) for x in (x0+.03, x1-.03)], c, .009)
