@@ -304,3 +304,4 @@ constexpr int MaxNamed = 64; constexpr double NamedPay = 10000, ClockHours = 6, 
 }  // namespace ob
 #include "Named.h"
 namespace ob { constexpr int NNamed = int(sizeof(Named) / sizeof(Named[0])); static_assert(NNamed <= MaxNamed); }
+#include "Deeds.h"

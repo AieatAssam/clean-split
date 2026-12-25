@@ -125,13 +125,15 @@ In the tests a wall on the right side stops every strike of a stream that otherw
 
 | Bot | Credits an hour | Lien cleared | Last region | First big hull | Works all built | Typical longest wait for something new: to 60 h, 60 to 120 h |
 |---|---|---|---|---|---|---|
-| Careful, builds factories | 77,800 | 21 h | 76 h | 72 h | 187 h | 2.9 h, 5.0 h |
+| Careful, builds factories | 77,100 | 21 h | 76 h | 72 h | 187 h | 2.9 h, 5.0 h |
 | Careful, never builds | 32,600 | 22 h | never | never | never | 50 h, 40 h |
 | Careless, builds factories | 65,100 | 26 h | 106 h | 94 h | 24 of 25 stages | 5.1 h, 7.9 h |
 | Leaves the yard running | 0 | never | never | never | never | - |
 
 - "Something new" is an unlock, a material, a region, a stage of the Works or a named rock beaten.
 - **Until about hour 190 there is always something close.** After that the bot waits a day or more: what remains is named rocks it could not beat, more sails and better marks. New content would have to start there.
+- **Counting smaller things too** (deeds, ranks, sails), nine waits in ten are under 34 minutes in the first ten hours, 82 minutes to hour 60 and 3 hours to hour 120. The longest after that is 9 hours. Late play is still thin.
+- **The table is for a player who leaves the benches empty.** With all six filled the bot earns about 84,000 an hour, 9% more. No single fitting moved the median more than 5%. The bot does not lean on its outposts, so the fitting for the rigs is unmeasured.
 - **Care pays 19% more than carelessness.** Clean splits in a row add 5% ore each, up to 40%, and a burst resets the run. The bonus shows beside the cargo figure and under the words "Clean split", and each landing ends with a pay slip: tonnes, splits, worth.
 
 ## What we took from other games

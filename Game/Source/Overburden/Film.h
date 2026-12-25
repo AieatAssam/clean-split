@@ -3,7 +3,8 @@
 #include "CoreMinimal.h"
 class AOreGameMode; class AOrePawn;
 namespace Film {
-	constexpr int Opening = 10; constexpr int Launch = 10, Voyage = 11;  // shots 0 to 9 are the opening, 10 is a sail leaving Ceres, 11 and 12 the flight from the Earth to Ceres
+	constexpr int Opening = 10; constexpr int Launch = 10, Voyage = 11, Dawn = 13, Close = 14;  // shots 0 to 9 are the opening, 10 is a sail leaving Ceres, 11 and 12 the flight from the Earth to Ceres, 13 the first daylight over the crater city, 14 the end
 	void Start(AOreGameMode* G, AOrePawn* P, int First = 0, int Last = Opening - 1); void Stop(); void Tick(float Dt); bool On(); void Globe(AOreGameMode* G, AOrePawn* P, bool Up);  // Globe: the first shift borrows the Earth and hides Ceres
-	struct FWords { FString Year, Line; float Alpha = 0, Black = 0, Title = 0, Split = 0, Bars = 1; double Time = 0; }; const FWords& Words();
+	struct FWords { FString Year, Line; float Alpha = 0, Black = 0, Title = 0, Split = 0, Bars = 1; double Time = 0; }; const FWords& Words(); bool Playing_();
+	void Hold(bool On, const FString& Line = FString(), float Alpha = 0, float Black = 0); bool Skipped();  // Hold: a scene that Story plays in the running game, with the film's bars and caption and none of the flight instruments. Skipped: asked for twice, so one stray press does not lose it
 }

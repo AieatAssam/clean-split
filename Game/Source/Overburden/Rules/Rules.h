@@ -15,7 +15,8 @@ struct Report { std::string text; double hours; };
 using Piece = std::array<double, NRaw>;
 struct WorkSite { int stage = 0; std::array<double, 4> given{}; };
 struct Attempt { int named = -1; bool again = false, over = false; double tonnes = 0, vein = 0, clean = 0, kept = 0, clock = -1; int run = 0; };  // the named rock being tried. again: its vein was taken on an earlier try, so it counts but pays nothing. clock: hours since the first cut, -1 before it
-struct Slip { double tonnes = 0, worth = 0; int cuts = 0, clean = 0, row = 0; bool shown = false; };  // one trip out, not saved
+struct Slip { double tonnes = 0, worth = 0; int cuts = 0, clean = 0, row = 0; bool shown = false; bool towed = false, best = false, rowBest = false; int zone = NZones; std::array<int, NRocks> kinds{}; std::array<double, NRaw> ore{}; std::array<bool, NRaw> first{}; };  // one trip out, not saved. best: worth more than any before it. rowBest: the longest clean row so far was made on it. zone: the nearest region it cut in. first: ores never landed before
+struct Book { int trips = 0, dry = 0, row = 0; double load = 0, usual = 0, from = 0; bool home = true; std::array<double, NRaw> haul{}; std::array<double, NRocks> learn{}; std::array<int, NRocks> clean{}, rank{}; };  // dry: trips since the last tow. row: longest clean row ever. load: worth of the best trip. usual, haul, learn: what a trip has brought lately, worth, tonnes and clean splits. from: the hour this trip began. rank: what you knew when it began
 struct State {
 	Slip out, slip;  // the trip being flown, and the last one landed
 	double hours = 0, cash = 6000, lien = LienStart, profitBase = 0, fuel = Wren.tank, hull = 1, toolHeat = 0, foam = 0;
@@ -38,6 +39,7 @@ struct State {
 	int water = 0; double waterAt = -1;  // waterAt: the hour the claim was signed
 	std::array<WorkSite, NWorks> works{};
 	std::array<double, MaxNamed> best{}; std::array<bool, MaxNamed> heardOf{}; Attempt attempt;
+	std::array<bool, NDeeds> deeds{}; std::array<double, NDeeds> deedAt; std::array<int, NBenches> way{}; Book book;  // deedAt: the hour it was done, -1 when nobody wrote it down. way: 0 nothing mounted, 1 or 2
 	uint32_t rng = 2187; int cracks = 0, clean = 0, bursts = 0, rescues = 0, filled = 0; double power = 0, use = 0;
 	State();
 };
@@ -49,7 +51,7 @@ inline bool Has(const State& s, U x) { return s.has[int(x)]; }
 inline const HullDef& Hull(const State& s) { return Ships[s.ship]; } bool Owns(const State&, int ship); bool Swap(State&, int ship);  // Swap: at the dock only, with an empty hold. Refuel after it
 double HoldCap(const State&); double TankCap(const State&); double Load(const State&); double Mass(const State&); double Accel(const State&);
 double BurnFuel(const State&, double dv); double Margin(const State&, double dvHome = DeltaVHome);  // share of the tank left after getting home
-void Burn(State&, double dv); double Refuel(State&); double Dump(State&, Item, double n); void Rescue(State&); double Repair(State&); double Dock(State&); double FuelPrice(const State&);  // Dock: moves the hold into the yard, returns tonnes moved
+void Burn(State&, double dv); double Refuel(State&); double Dump(State&, Item, double n); void Rescue(State&); double Repair(State&); double Dock(State&, bool haul = false); double FuelPrice(const State&);  // Dock: moves the hold into the yard, returns tonnes moved. haul: the drones took it and the trip goes on
 bool Use(State&, Item);
 // cracking
 struct Crack { Rock rock; double lo = 0, hi = 0, est = 0, err = 0, strain = 0, last = -1; int soundings = 0; bool relief = false, saved = false; bool twin = false, rest = false, slab = false; double strain2 = 0, pace = 1;
@@ -90,6 +92,9 @@ bool SetLine(State&, int recipe); double Tender(State&, int outpost);  // Tender
 void Settle_(State&, int water); inline const WaterDef& Water(const State& s) { return Waters[s.water]; }
 double WorkRoom(const State&, int work, int slot); const char* WorkWhy(const State&, int work, int slot); double BargeWait(const State&);  // WorkRoom: how much it would take now. WorkWhy: why not more, or null. BargeWait: hours to the next loading, 0 while one loads
 bool GiveWork(State&, int work, int slot, double n); bool WorkReady(const State&, int work); double WorkReward(int work, int stage); bool RaiseWork(State&, int work); std::string LeadWork(const State&, int work);
+// deeds and benches (Deeds.h)
+void WriteUp(State&); bool Counted(const State&, int deed, double& have, double& want); int Beaten(const State&);  // WriteUp: writes down every deed that has been made. Called wherever something can have been finished, never by the clock
+const char* CanMount(const State&, int bench, int way); bool Mount(State&, int bench, int way); inline bool Open_(const State& s, int bench) { return s.deeds[int(Benches[bench].opens)]; } inline bool Fitted(const State& s, int bench, int way) { return s.way[bench] == way; }  // Mount: way 1 or 2, at the dock. The first is free
 // named rocks
 int Rumour(State&); const char* CanTry(const State&, int named); int Try(State&, int named); const char* CanCut(const State&, const Site&); double Score(const State&); bool Idle(State&, Crack&, double seconds);  // Rumour: hear of the next one. Try: puts the rock out whole, returns its site. Idle: each frame a crack is open and the heat is off, true when it goes by itself
 int Marked(const State&, int number); std::string Called(const Site&); std::string Save(const State&); bool LoadState(State&, const std::string&);

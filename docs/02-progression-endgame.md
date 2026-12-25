@@ -43,6 +43,25 @@ One of the four should always be within one sortie of a step.
 
 Re-speccing costs a dock visit and a fee, never a restart.
 
+**In the rules now: six benches.** Each holds two fittings and has room to mount one. A deed opens it, the first fitting is free, and changing over costs a rising fee at the dock. The workshop pages for them are still to come.
+
+| Bench | Opened by | One | Or the other |
+|---|---|---|---|
+| Cutter tip | 40 clean splits | Fine tip: more room between the marks, slower | Broad tip: faster, less room |
+| Hold floor | 25 clean in a row | Sorting grid: half the waste | Saddle tanks: more ore and propellant |
+| Cooling pump | 50 trips without a tow | On the cutter: cools faster | On the engine: cheaper burns |
+| Cutting bench | 1,000 clean splits | Follow the vein: more of it whole | Take the face: more common ore |
+| The order book | 100 orders | Bulk line: common goods sell deeper | Small parcels: rare goods sell for more |
+| The night crew | Six named rocks | At the rigs: outposts dig faster | In the yard: machines run faster |
+
+## Deeds
+
+36 things you can do once, in `Rules/Deeds.h`. They pay nothing. Each is meant to leave a stone, a lamp, a case or a boat in the yard for good, and six of them open a bench. They mark skill and history: a shift without a burst, a hundred clean in a row, the mark beaten on a rock that allows no burst.
+
+## Three goals at a time
+
+`Rules/Goals.cpp` works out a near, a middle and a far goal from the state, each of a different kind, and what one more load would finish. In the pacing bots all three were there at every docking.
+
 ## Something new, on a schedule
 
 | Hours | New verb or place | New question |
