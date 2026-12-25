@@ -43,6 +43,21 @@ This list is our own judgment.
 - No purple or cyan glow, glass panels or gradient buttons in the interface.
 - Every action has its own sound, camera response and failure response.
 
+### What the game ships with
+
+Chosen side by side on 25 December 2026. The values live in `tools/build_play.py` and `Game/Config/DefaultEngine.ini`.
+
+| Setting | Value | Why |
+|---|---|---|
+| Sun | 9.5, slightly warm, disc 0.24° wide, four shadow cascades to 220 m | One hard light, as in vacuum |
+| Light off the planet | 0.22, near neutral | Dark sides stay readable. It casts shadows, or it would light cracks from inside the rock |
+| Exposure | Manual, 0 | Never drifts when the Sun comes into view |
+| Contrast | 1.12, with Unreal's own filmic curve | Deeper blacks without crushing the rock |
+| Bloom, flare, vignette, motion blur, film grain | 0 in play | Only the opening film uses a little of some of these |
+| Contact shadows | Off | They speckled the crane |
+| Soft-edged shadows | Off | 2 to 4 ms a frame for little gain |
+| Edge smoothing | Temporal (TAA), drawn at 80% size | Unreal's costlier smoothing (TSR) could not hold 60 frames a second in the late yard. The film still uses it |
+
 ## Names, story and text
 
 | Signal | Test |
