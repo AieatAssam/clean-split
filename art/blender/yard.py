@@ -328,7 +328,10 @@ def Deck(b):  # one cell of the platform: grating on a truss
 @model
 def Pad(b):  # where the ship lands: 30 m across
     b.cyl((0, 0, -.8), (0, 0, 0), 15, "grey", n=64); b.cyl((0, 0, 0), (0, 0, .03), 14.4, "deck", n=64)
-    for i in range(24): a = i/24*math.tau; b.cyl((math.cos(a)*14.6, math.sin(a)*14.6, 0), (math.cos(a)*14.6, math.sin(a)*14.6, .18), .16, "lamp" if i % 2 else "steel", n=12)
+    for i in range(24):  # rim lights: a steel puck bolted down, a guard over it, one small lens to each side
+        a = i/24*math.tau; c = V((math.cos(a)*14.6, math.sin(a)*14.6, .03)); d = V((-math.sin(a), math.cos(a), 0)); b.cyl(c, c+V((0, 0, .05)), .24, "steel", n=20); b.cyl(c+V((0, 0, .05)), c+V((0, 0, .15)), .15, "grey", n=16); b.cyl(c+V((0, 0, .15)), c+V((0, 0, .18)), .15, "steel", r2=.09, n=16)
+        if i % 2: [b.cyl(c+d*k*.12+V((0, 0, .10)), c+d*k*.156+V((0, 0, .10)), .034, "lamp", n=10) for k in (-1, 1)]
+        for k in (-1, 1): q = V((math.cos(a), math.sin(a), 0)); b.pipe([c+q*k*.10-d*.22, c+q*k*.10-d*.22+V((0, 0, .22)), c+q*k*.10+d*.22+V((0, 0, .22)), c+q*k*.10+d*.22], .014, "yellow", False)
     for i in range(3): a = i/3*math.tau; c, s = math.cos(a), math.sin(a); b.box((c*7, s*7, .05), (5, .5, .04), "yellow", 0, Matrix.Rotation(a, 3, "Z").to_quaternion())
     for k in (-1, 1): b.pipe([(k*13, 6, -.5), (k*13, 6, 2.2), (k*11, 6, 2.6)], .28, "white")
 @model

@@ -42,7 +42,7 @@ struct State {
 	std::array<WorkSite, NWorks> works{};
 	std::array<double, MaxNamed> best{}; std::array<bool, MaxNamed> heardOf{}; Attempt attempt;
 	std::array<bool, NDeeds> deeds{}; std::array<double, NDeeds> deedAt; std::array<int, NBenches> way{}; Book book;
-	std::array<uint8_t, MaxLife> life{}; LifeJob ask, crew; double calmAt = 0; std::array<double, int(Perk::Count)> perks{};  // Life.h. life: 0 not met, 1 waiting for an answer, 2 or 3 agreed and under way, 4 or 5 done. ask: what somebody is waiting for. crew: what is being built. calmAt: the hour anything new last happened. perks: worked out from life, not saved
+	std::array<uint8_t, MaxLife> life{}; LifeJob ask, crew; double calmAt = 0; std::array<double, int(Perk::Count)> perks{}; std::array<double, NMachines> runs{};  // Life.h. life: 0 not met, 1 waiting for an answer, 2 or 3 agreed and under way, 4 or 5 done. ask: what somebody is waiting for. crew: what is being built. calmAt: the hour anything new last happened. perks: worked out from life, not saved. runs: the same, for each kind of machine
 	Extra found_, caller, tip; uint32_t strays = 0; int strayed = 0, called = 0, marks = 0, counted = 0, bonus = 0; bool strayLast = false; double landed = 0, before = 0; std::array<int, MaxHouses> house{}; std::array<uint32_t, MaxHouses> asked{}; std::array<bool, MaxHouses> favour{};  // Strays.h. found_: a lost ship waiting for an answer. caller: a buyer, a pilot or the count at the airlock. tip: a rock from a log, not yet on the chart. strays: the number they are made from. strayed, called, marks: how many so far, and marks beaten. counted: years counted. bonus: the perk bought at the last count. landed: tonnes up to the last count. before: tonnes in the year before it. house: how often each buyer's order has grown. asked: when it last asked. favour: a ship of theirs was sent back since
 	  // deedAt: the hour it was done, -1 when nobody wrote it down. way: 0 nothing mounted, 1 or 2
 	uint32_t rng = 2187; int cracks = 0, clean = 0, bursts = 0, rescues = 0, filled = 0; double power = 0, use = 0;
@@ -79,7 +79,7 @@ const char* CanPlace(const State&, M, int x, int y, int turn); bool Place(State&
 bool SetRecipe(State&, int index, int recipe); bool RecipeAllowed(const State&, int recipe); double StoreCap(const State&); double Stored(const State&);
 void Tick(State&, double hours);
 // money
-double StreakBonus(const State&); double Price(const State&, Item); double Sell(State&, Item, double n); bool Buy(State&, Item, double n);
+double StreakBonus(const State&); double Price(const State&, Item); double Sell(State&, Item, double n); bool Buy(State&, Item, double n); const char* CanBuy(const State&, Item, double N);
 const char* CanUnlock(const State&, U); bool Unlock(State&, U);
 void Earn(State&, double); bool Fill(State&, int contract); void Post(State&);
 bool Assign(State&, int job, int delta);
@@ -102,7 +102,7 @@ bool GiveWork(State&, int work, int slot, double n); bool WorkReady(const State&
 void WriteUp(State&); bool Counted(const State&, int deed, double& have, double& want); int Beaten(const State&);  // WriteUp: writes down every deed that has been made. Called wherever something can have been finished, never by the clock
 const char* CanMount(const State&, int bench, int way); bool Mount(State&, int bench, int way); inline bool Open_(const State& s, int bench) { return s.deeds[int(Benches[bench].opens)]; } inline bool Fitted(const State& s, int bench, int way) { return s.way[bench] == way; }  // Mount: way 1 or 2, at the dock. The first is free
 // finds, callers and builds (Life.h)
-inline double Has_(const State& s, Perk p) { return s.perks[int(p)]; } int Waiting(const State&, LifeSort); std::vector<int> Offers(const State&);  // Waiting: the row that wants an answer, or -1. Offers: what the crew could build next, three at most
+inline double Has_(const State& s, Perk p) { return s.perks[int(p)]; } double Pace(const State&, M); std::string Says(const State&, const Gain&, bool Had = false, bool Total = true);  /* Pace: how fast that kind of machine runs for all that has been done for it. Says: what a gain is worth, with the new total. Had: it already counts */ int Waiting(const State&, LifeSort); std::vector<int> Offers(const State&);  // Waiting: the row that wants an answer, or -1. Offers: what the crew could build next, three at most
 const char* CanPick(const State&, int row, int way); bool Pick(State&, int row, int way); double Deliver(State&); bool Asked(const State&, double& have, double& want);  // way: 1 or 2. Pick a build: at the dock, paid at once. Deliver: hands over what the caller asked for from store. Asked: how far along
 struct Job { std::string name, way; LifeTask task = LifeTask::None; int what = 0; double have = 0, want = 0, due = 0; }; bool Working(const State&, Job&);  // the one thing somebody is waiting for. due: the hour it lapses, 0 never
 Telling Spell(const State&, const Extra&); const char* CanAnswer(const State&, bool door, int way); bool Answer(State&, bool door, int way);  // lost ships (door false: s.found_) and callers without a row (door true: s.caller). Waiting when state is 1

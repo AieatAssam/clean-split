@@ -125,20 +125,20 @@ In the tests a wall on the right side stops every strike of a stream that otherw
 
 | Bot | Credits an hour | Lien cleared | Last region | First big hull | Works all built |
 |---|---|---|---|---|---|
-| Careful, builds factories | 95,200 | 20 h | 80 h | 79 h | 197 h |
-| Careful, never builds | 27,700 | 23 h | 131 h | never | never |
-| Careless, builds factories | 82,700 | 26 h | 103 h | 106 h | 225 h |
+| Careful, builds factories | 91,700 | 20 h | 80 h | 84 h | 198 h |
+| Careful, never builds | 28,700 | 23 h | 131 h | never | never |
+| Careless, builds factories | 83,100 | 25 h | 103 h | 103 h | 228 h |
 | Leaves the yard running | 0 | never | never | never | never |
 
 Minutes between new things, nine in ten within and the longest in any yard. New means an unlock, a material, a region, a drawing, a stage of the Works, a named rock first tried or beaten, a find, a caller, a caller settled, or a build finished. Ranks, deeds and repeat sails do not count. These are the highest of four runs of 44 yards for each bot, and none of those yards was used to tune anything.
 
 | Bot | 1 to 10 h | 10 to 60 h | 60 to 120 h | 120 to 200 h | 200 to 300 h |
 |---|---|---|---|---|---|
-| Careful, builds factories | 55, 85 | 67, 91 | 71, 116 | 74, 119 | 82, 132 |
-| Careful, never builds | 76, 85 | 77, 97 | 77, 111 | 79, 121 | 83, 139 |
-| Careless, builds factories | 69, 96 | 78, 101 | 86, 131 | 95, 123 | 77, 124 |
+| Careful, builds factories | 54, 84 | 68, 97 | 70, 116 | 75, 118 | 81, 133 |
+| Careful, never builds | 76, 83 | 76, 101 | 78, 115 | 80, 121 | 84, 161 |
+| Careless, builds factories | 71, 89 | 78, 102 | 86, 132 | 95, 121 | 77, 118 |
 
-- **These figures have finds, callers and builds switched on.** The game does not show them yet.
+- **These figures have finds, callers and builds switched on**, as the game has them.
 - **The test fails** if any yard of any of the three waits more than 3 hours at any time up to hour 300, if one wait in ten of a careful bot is over 90 minutes, if any yard has fewer than two new things between minutes 24 and 42, or if Smelting or the first ship comes clearly later than in the same yards without finds and callers. It checks 11 tuning yards and 44 others. `pace wide SEED YARDS` runs it on any others.
 - **It no longer runs out.** The table of finds is used up between hours 240 and 272. Lost ships, growing orders, marks and the yearly count carry on. Past hour 300 what comes is mostly those, and a player will come to know the parts they are made from.
 - **Rigs are used and measured.** About three are at work, and their ore is worth 7% of what is earned. Until now rigs broke within about 20 hours of play and nothing could mend them.

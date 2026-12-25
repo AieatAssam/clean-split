@@ -1,7 +1,7 @@
 """Craft, sails and ground for the opening film, built with the yard's tools. One unit is a metre, noses point along +X.
 blender -b --factory-startup -P art/blender/film.py -- [sheet.png|-] [only,names]"""
 import pathlib, sys, numpy as np
-src = (pathlib.Path(__file__).parent/"yard.py").read_text(); head, tail = src.split("D = {}\n", 1); exec(head.replace("lamp=(1, .93, .82)", "worked=(.10,.095,.088), cityrock=(.13,.125,.12), bottle=(.20,.085,.045), worn=(.20,.195,.19), strap=(.05,.05,.052), glove=(.34,.31,.26), rime=(.8,.84,.88), pane=(1,.72,.40), leaf=(.055,.13,.03), soil=(.06,.045,.03), sandpath=(.34,.29,.22), red_=(.35,.05,.03), hazard=(.40,.23,.035), cast0=(.25,.235,.215), cast1=(.19,.175,.158), cast2=(.29,.262,.225), cast3=(.16,.155,.15), rib=(.33,.325,.31), roofglass=(.02,.02,.02), leaf2=(.07,.08,.035), leaf3=(.035,.055,.03), grass=(.042,.050,.024), cloth_a=(.27,.075,.05), cloth_b=(.10,.15,.19), cloth_c=(.36,.25,.11), cloth_d=(.13,.14,.115), paving=(.30,.285,.26), chalk=(.42,.40,.37), cloth=(.66, .62, .54), wood=(.28, .15, .06), mirror=(.86, .87, .88), amber=(.62, .30, .08), print=(.15, .146, .14), blackfoil=(.05, .045, .04), suit=(.035, .033, .032), skin=(.42, .24, .16), hair=(.05, .03, .02), shirt=(.75, .73, .68), film=(.62, .60, .56), sand=(.42, .31, .20), moon=(.17, .165, .16), earth=(.1, .2, .4), lamp=(1, .93, .82)")); D = {}; PLAIN = {}
+src = (pathlib.Path(__file__).parent/"yard.py").read_text(); head, tail = src.split("D = {}\n", 1); exec(head.replace("c.resolution_u = 4 if size > .3 else 2", "c.resolution_u = 6 if size > .1 else 3").replace("lamp=(1, .93, .82)", "worked=(.10,.095,.088), cityrock=(.13,.125,.12), bottle=(.20,.085,.045), worn=(.20,.195,.19), strap=(.05,.05,.052), glove=(.34,.31,.26), rime=(.8,.84,.88), pane=(1,.72,.40), leaf=(.055,.13,.03), soil=(.06,.045,.03), sandpath=(.34,.29,.22), red_=(.35,.05,.03), hazard=(.40,.23,.035), cast0=(.25,.235,.215), cast1=(.19,.175,.158), cast2=(.29,.262,.225), cast3=(.16,.155,.15), cast4=(.235,.180,.115), cast5=(.215,.140,.112), cast6=(.135,.150,.158), cast7=(.33,.315,.285), cast8=(.142,.150,.124), nail=(.42,.27,.215), palm=(.45,.275,.205), rib=(.33,.325,.31), roofglass=(.02,.02,.02), leaf2=(.07,.08,.035), leaf3=(.035,.055,.03), grass=(.058,.055,.034), claimice=(.12,.2,.24), plaster=(.24,.215,.18), stair=(.24,.215,.18), slab=(.17,.165,.155), tankpaint=(.10,.135,.125), rimed=(.55,.58,.6), brass=(.34,.24,.10), enamel=(.5,.48,.44), gaugewater=(.2,.35,.36), gaugeglass=(.3,.32,.32), linen=(.52,.50,.46), wool1=(.12,.085,.06), wool2=(.06,.068,.078), wool3=(.30,.19,.07), wool4=(.09,.13,.16), wool5=(.20,.07,.05), cloth_a=(.27,.075,.05), cloth_b=(.10,.15,.19), cloth_c=(.36,.25,.11), cloth_d=(.13,.14,.115), paving=(.30,.285,.26), chalk=(.42,.40,.37), cloth=(.66, .62, .54), wood=(.28, .15, .06), mirror=(.86, .87, .88), amber=(.62, .30, .08), print=(.15, .146, .14), blackfoil=(.05, .045, .04), suit=(.035, .033, .032), skin=(.42, .24, .16), hair=(.05, .03, .02), shirt=(.75, .73, .68), film=(.62, .60, .56), sand=(.42, .31, .20), moon=(.17, .165, .16), earth=(.1, .2, .4), lamp=(1, .93, .82)")); D = {}; PLAIN = {}
 def model(f): D[f.__name__] = f; return f
 def plain(f): PLAIN[f.__name__] = f; return f
 class B(B):  # film keeps the map it had when the sail was whole, however it is torn or curled
@@ -517,7 +517,7 @@ def baked(b, name):
     except Exception as e: print("LOG cpu", e)
     bpy.ops.object.bake(type="AO", target="VERTEX_COLORS"); return o
 @plain
-def City(): b = Many_(); city(b); return baked(b, "City")
+def City(): b = Many_(); city(b); print("LOG near", len(NEAR), sorted(NEAR)[:14], "faces", len(b.f)); return baked(b, "City")
 @plain
 def CityFar(): b = Many_(); city(b, True); return baked(b, "CityFar")
 @plain
@@ -566,6 +566,9 @@ def person(b, p, R_):  # small in the picture, but standing like somebody: weigh
     b.cyl(hip-V((0, 0, .04)), neck, .15*g, mat, r2=.20*g, n=8); b.round(neck, .19*g, mat, (1, 1, .5), n=8, low=-2); b.round(p+V((0, 0, h*.93))+x*.03, .115, R_.choice(("wood", "sandpath", "strap", "soil")), (1, .9, 1.15), n=7, low=-2)
 def near_(c, n):  # can the lens tell? True for a wall that faces one of the places it looks from
     return any((e-c).dot(n) > 0 for e in EYES)
+STY = [None]  # how the house now being built is kept: its own dice, the colour of its shutters, of its painted foot, and of the stone under the render
+def patch(b, P, u, z, ru, rz, V_, mat, d=-.014):  # where the render has come away
+    n = 9; k = [V_.uniform(.55, 1.15) for _ in range(n)]; b.put([P(u+math.cos(i*math.tau/n)*ru*k[i], z+math.sin(i*math.tau/n)*rz*k[i], d) for i in range(n)], [list(range(n))], mat)
 def wall(b, o, U, w, h, nz, R_, mat, lit=.2, plain=False, door=True, batter=.02, bay=2.7):  # one cast wall: thick, leaning in a little, every opening set deep in it. o: foot of the wall at its left end; U: along it
     U = U.normalized(); N = V((U.y, -U.x, 0)); Z = V((0, 0, 1)); nx = max(1, round(w/bay)); jit = lambda: (R_.random()-.5)*.10
     P = lambda u, z, d=0.: o+U*(u+batter*z*(1-2*u/w))+Z*z-N*(d+batter*z)
@@ -579,6 +582,11 @@ def wall(b, o, U, w, h, nz, R_, mat, lit=.2, plain=False, door=True, batter=.02,
             f = [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)]; g = [P(u0+.06, v0+.03, D), P(u1-.06, v0+.03, D), P(u1-.06, v1-.05, D), P(u0+.06, v1-.05, D)]
             b.put([a, c, d, e]+f+g, [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [4, 5, 9, 8], [5, 6, 10, 9], [6, 7, 11, 10], [7, 4, 8, 11]], mat)
             q = R_.random(); b.quad(*g, "soil" if isd and q > .3 else "pane" if q < lit else "glass" if q < .72 else R_.choice(CLOTH)); 
+            if STY[0] and not isd:
+                V_, sh, _, raw = STY[0]
+                if sh and V_.random() < .72: [b.box((f[0]+f[1])/2+U*e*(ow*.5+ow*.23)+Z*(v1-v0)/2+N*.05, (ow*.44, .06, v1-v0+.06), sh, 0, U.to_track_quat("X", "Z")) for e in (-1, 1)]
+                if V_.random() < .5: patch(b, P, (u0+u1)/2+V_.uniform(-.4, .4), v0-.42, V_.uniform(.05, .20), .34, V_, "cast3", -.010)  # what runs off a sill
+            if STY[0] and STY[0][2] and j == 0 and not isd: b.quad(P(x0, 0, -.012), P(x1, 0, -.012), P(x1, .92, -.012), P(x0, .92, -.012), STY[0][2])
             if not isd and R_.random() < .5: b.box((f[0]+f[1])/2+N*.08-Z*.05, (ow+.35, .34, .11), mat, 0, U.to_track_quat("X", "Z"))
     return N, P
 def awning(b, P, u0, u1, z, out, R_, mat=None):
@@ -595,18 +603,21 @@ def stair(b, p, d, up, w, n_, mat):  # solid steps with a side wall
     d = d.normalized(); q = d.to_track_quat("X", "Z"); s = V((-d.y, d.x, 0))
     for i in range(n_): h = up*(i+1)/n_; b.box(V(p)+d*(i+.5)*.30+V((0, 0, h/2)), (.31, w, h), mat, 0, q)
     b.cyl(V(p)+s*(-w/2+.05)+V((0, 0, .95)), V(p)+s*(-w/2+.05)+d*n_*.30+V((0, 0, up+.95)), .03, "worn", n=5)
-def house(b, c, w, d, h, yaw, R_, mat, lit=.2, plain=False):  # cast in Ceres rock: battered walls half a metre thick, a rough parapet, and on it, against it and hung from it whatever people put there
-    c = V(c); q = Matrix.Rotation(yaw, 3, "Z"); X, Y = q @ V((1, 0, 0)), q @ V((0, 1, 0)); nz = max(1, round(h/3.0)); C_ = [c-X*w/2-Y*d/2, c+X*w/2-Y*d/2, c+X*w/2+Y*d/2, c-X*w/2+Y*d/2]; F_ = []
+def house(b, c, w, d, h, yaw, R_, mat, lit=.2, plain=False, nested=False):  # cast in Ceres rock: battered walls half a metre thick, a rough parapet, and on it, against it and hung from it whatever people put there
+    c = V(c); V_ = random.Random(int(c.x*97)*7919+int(c.y*89)+int(c.z*13)); away = c-LENS[0]; near = not plain and 0 < away.length < NEARD and away.normalized().dot(LENS[1]) > .945 and h > 3
+    if not nested: mat = V_.choice(TINT) if V_.random() < .52 else mat; STY[0] = None if plain else (V_, V_.choice(("wood", "cloth_b", "cloth_d", "worn", "cloth_a", None)), V_.choice((None, None, "cast3", "cast5", "cast6")), "cast3"); near and NEAR.append((round(away.length), tuple(round(x) for x in c)))
+    q = Matrix.Rotation(yaw, 3, "Z"); X, Y = q @ V((1, 0, 0)), q @ V((0, 1, 0)); nz = max(1, round(h/3.0)); C_ = [c-X*w/2-Y*d/2, c+X*w/2-Y*d/2, c+X*w/2+Y*d/2, c-X*w/2+Y*d/2]; F_ = []
     for i, (U, L) in enumerate(((X, w), (Y, d), (-X, w), (-Y, d))): F_.append((U, L)+wall(b, C_[i], U, L, h, nz, R_, mat, lit, plain, door=i % 2 == 0))
-    t = .02*h; T = [p+(c-p).normalized()*t*1.41+V((0, 0, h)) for p in C_]; b.quad(*[p+V((0, 0, -.35)) for p in T], mat); m = 6
+    t = .02*h; T = [p+(c-p).normalized()*t*1.41+V((0, 0, h)) for p in C_]; b.quad(*[p+V((0, 0, -.35)) for p in T], mat if plain else V_.choice(("cast1", "cast0", "cast3", "cast1"))); m = 6
     for i in range(4):  # the parapet, cast in short lengths and chipped since
         a, e = T[i], T[(i+1) % 4]; u = (e-a).normalized(); n = V((u.y, -u.x, 0)); hs = [.55+.16*(R_.random()-.5)-(.22 if R_.random() < .08 else 0) for _ in range(m+1)]
         if plain: hs = [.5]*(m+1)
         for j in range(m if not plain else 1):
             k = m if not plain else 1; p0, p1 = a.lerp(e, j/k), a.lerp(e, (j+1)/k); z0, z1 = V((0, 0, hs[j])), V((0, 0, hs[j+1] if not plain else hs[0])); i0, i1 = p0-n*.40, p1-n*.40; b.quad(p0, p1, p1+z1, p0+z0, mat); b.quad(p0+z0, p1+z1, i1+z1, i0+z0, mat); b.quad(i1-V((0, 0, .35)), i0-V((0, 0, .35)), i0+z0, i1+z1, mat)
     if plain: return
+    lived(b, c, w, d, h, X, Y, q, mat, F_, V_, near); STY[0] = None
     top = c+V((0, 0, h-.35)); rp = lambda: top+X*(R_.random()-.5)*w*.72+Y*(R_.random()-.5)*d*.66; k = R_.random()
-    if k < .5 and h < 8: w2, d2 = w*R_.uniform(.35, .55), d*.55; o = X*(w-w2)*.5*R_.choice((-.8, .8))+Y*d*.12; house(b, top+o, w2, d2, 2.9, yaw, R_, mat, lit, True) if R_.random() < .3 else [wall(b, top+o+(X*sx*w2/2+Y*sy*d2/2), U, L, 2.9, 1, R_, mat, lit, door=False) for sx, sy, U, L in ((-1, -1, X, w2), (1, -1, Y, d2), (1, 1, -X, w2), (-1, 1, -Y, d2))] and b.box(top+o+V((0, 0, 2.95)), (w2+.3, d2+.3, .22), mat, 0, q.to_quaternion())
+    if k < .5 and h < 8: w2, d2 = w*R_.uniform(.35, .55), d*.55; o = X*(w-w2)*.5*R_.choice((-.8, .8))+Y*d*.12; house(b, top+o, w2, d2, 2.9, yaw, R_, mat, lit, True, True) if R_.random() < .3 else [wall(b, top+o+(X*sx*w2/2+Y*sy*d2/2), U, L, 2.9, 1, R_, mat, lit, door=False) for sx, sy, U, L in ((-1, -1, X, w2), (1, -1, Y, d2), (1, 1, -X, w2), (-1, 1, -Y, d2))] and b.box(top+o+V((0, 0, 2.95)), (w2+.3, d2+.3, .22), mat, 0, q.to_quaternion())
     for i in range(R_.randrange(2, 6)):
         p = rp(); k = R_.random()
         if k < .3: b.cyl(p+V((0, 0, .35)), p+V((0, 0, 1.75)), .55, "worn", n=12); [b.box(p+V((s_*.35, 0, .17)), (.08, .9, .35), "worn") for s_ in (-1, 1)]
@@ -619,6 +630,43 @@ def house(b, c, w, d, h, yaw, R_, mat, lit=.2, plain=False):  # cast in Ceres ro
         if R_.random() < .55: u = R_.uniform(.05, .6)*L; awning(b, P, u, min(L-.2, u+R_.uniform(2.2, 4.2)), 2.75, 1.5, R_)
         if R_.random() < .45 and h > 5: washing(b, P(L*.1, h*.62, -.9), P(L*.8, h*.66, -.9), R_); [b.cyl(P(L*s_, h*.62, 0), P(L*s_, h*.62, -1.0), .025, "worn", n=5) for s_ in (.1, .8)]
         if R_.random() < .30: stair(b, c-X*w*.45-Y*(d/2+.65), X, min(h, 3.1), 1.1, 14, mat)
+NEARD = 178.; TINT = ("cast4", "cast5", "cast6", "cast7", "cast8", "cast7", "cast4"); LENS = (V((-165, -95, 43)), V((162, 250, -34)).normalized()); NEAR = []
+def lived(b, c, w, d, h, X, Y, q, mat, F_, V_, near):  # what thirty years of people do to a cast box
+    Q = q.to_quaternion(); Z = V((0, 0, 1)); nz = max(1, round(h/3.0)); top = c+Z*(h-.35); raw = "cast3" if mat != "cast3" else "cast1"; spot = lambda e=.34: top+X*V_.uniform(-e, e)*w+Y*V_.uniform(-e, e)*d
+    for i in (0, 3, 1):
+        U, L, N, P = F_[i]
+        if not near_(c, N): continue
+        for f in range(1, nz+1):
+            for _ in range(2 if near else 1):
+                if V_.random() < .6: patch(b, P, V_.uniform(.12, .88)*L, f*h/nz-V_.uniform(.0, .25), V_.uniform(.3, 1.3), V_.uniform(.15, .42), V_, raw)
+        if V_.random() < .5: patch(b, P, V_.uniform(.1, .9)*L, .1, V_.uniform(.6, 1.9), V_.uniform(.3, .75), V_, "cast3", -.02)  # damp
+        for f in range(1, nz):  # balconies
+            if V_.random() < (.62 if i == 0 else .28) and L > 5: 
+                l = V_.uniform(2.2, min(5., L*.6)); s0 = V_.uniform(.06, .94)*(L-l); z = f*h/nz+.12; b.box(P(s0+l/2, z-.08, -.58), (l, 1.2, .17), mat, 0, U.to_track_quat("X", "Z")); m = max(4, int(l/.28))
+                if V_.random() < .4: b.box(P(s0+l/2, z+.42, -1.12), (l, .10, .86), mat, 0, U.to_track_quat("X", "Z"))
+                else: [b.cyl(P(s0+a, z+.92, -1.12), P(s0+e, z+.92, -1.12), .028, "worn", n=4) for a, e in ((0, l),)]; [b.cyl(P(s0+l*j/m, z, -1.12), P(s0+l*j/m, z+.92, -1.12), .014, "worn", n=3, cap=False) for j in range(m+1)]
+                if V_.random() < .55: a = V_.uniform(.05, .5)*l; e = a+V_.uniform(.7, 1.5); b.quad(P(s0+a, z+.96, -1.16), P(s0+min(e, l), z+.96, -1.16), P(s0+min(e, l), z+.96-V_.uniform(.5, .9), -1.18), P(s0+a, z+.05+V_.uniform(0, .3), -1.18), V_.choice(CLOTH+("chalk",)))
+                if V_.random() < .4: leaves(b, P(s0+V_.uniform(.2, .8)*l, z+1.0, -1.0), (.5, .3, .3), 26, V_, .15)
+        if i and V_.random() < .35: a = V_.uniform(.05, .5)*L; awning(b, P, a, min(L-.2, a+V_.uniform(2, 3.6)), 2.75, 1.4, V_)
+    if V_.random() < .20 and h < 8: b.cyl(top+Y*d*.02-X*w*.40, top+Y*d*.02+X*w*V_.uniform(-.05, .40), d*.33, V_.choice((mat, "cast7")), n=18)  # a vault
+    for _ in range(V_.choice((0, 1, 1, 2))):  # water on the roof
+        p = spot(); g = V_.uniform(.5, .82); m = V_.choice(("rimed", "tankpaint", "worn", "cloth_b", "cast7")); t = V_.uniform(.5, 1.1); [b.cyl(p+X*e*g*.6+Y*k*g*.6, p+X*e*g*.6+Y*k*g*.6+Z*(t+.4), .05, "worn", n=4, cap=False) for e in (-1, 1) for k in (-1, 1)]; b.cyl(p+Z*(t+.35), p+Z*(t+.35+g*2.1), g, m, n=14); b.cyl(p+Z*(t+.35+g*2.1), p+Z*(t+.5+g*2.1), g, m, r2=g*.3, n=14)
+    if V_.random() < .42:  # shade to sit under
+        p = spot(.2); a, e = V_.uniform(1.5, 2.4), V_.uniform(1.2, 2.); H = V_.uniform(1.9, 2.4)+.35; G = lambda i, j: p+X*a*(i-1)+Y*e*(j-1)+Z*(H-(.22 if i == 1 and j == 1 else .10 if i == 1 or j == 1 else 0)); m = V_.choice(CLOTH+("chalk", "chalk", "wood")); [b.cyl(p+X*a*i+Y*e*j, p+X*a*i+Y*e*j+Z*H, .035, "wood", n=4, cap=False) for i in (-1, 1) for j in (-1, 1)]; [b.quad(G(i, j), G(i+1, j), G(i+1, j+1), G(i, j+1), m) for i in (0, 1) for j in (0, 1)]
+    if V_.random() < .45:
+        k = V_.choice((-.28, .28)); p0, p1 = top+X*-w*.40+Y*d*k, top+X*w*.40+Y*d*k; [b.cyl(p, p+Z*2.35, .035, "worn", n=4, cap=False) for p in (p0, p1)]; washing(b, p0+Z*2.3, p1+Z*2.3, V_)
+    for _ in range(3): p = spot(.40); n = 9; kk = [V_.uniform(.6, 1.2) for _ in range(n)]; g = V_.uniform(.5, 1.7); b.put([p+Z*.02+X*math.cos(j*math.tau/n)*g*kk[j]+Y*math.sin(j*math.tau/n)*g*kk[j]*.7 for j in range(n)], [list(range(n))], V_.choice(("cast3", "cast0", "cast2", "soil")))  # tar, puddles that dried, repairs
+    if V_.random() < .35: p = spot(.4); b.cyl(p, p+Z*3.4, .03, "worn", n=4, cap=False); [b.box(p+Z*(2.5+.35*j), (1.1-.2*j, .03, .03), "worn", 0, Q) for j in range(3)]
+    if near:  # near enough to see that no edge is straight any more: the corners are knocked, the parapet is broken and patched
+        for i in range(4):
+            U, L, N, P = F_[i]; z = V_.uniform(0, .3)
+            while z < h+.3:
+                l = V_.uniform(.18, .75)
+                if V_.random() < .72:
+                    for e, g in ((0, V_.uniform(.05, .34)), (L, -V_.uniform(.05, .34))): k = V_.uniform(.3, 1.1); b.put([P(e, z, -.016), P(e+g, z+.06, -.016), P(e+g*k, z+l*.5, -.016), P(e+g*V_.uniform(.2, .8), z+l*.9, -.016), P(e, z+l, -.016)], [[0, 1, 2, 3, 4] if e == 0 else [4, 3, 2, 1, 0]], raw)
+                z += l
+            for _ in range(int(L*1.1)): a = V_.uniform(.02, .96)*L; b.box(P(a, h+V_.uniform(.50, .60), .2), (V_.uniform(.12, .7), .44, V_.uniform(.05, .16)), V_.choice((raw, mat, mat)), 0, U.to_track_quat("X", "Z"))
+            if near_(c, N): [patch(b, P, V_.uniform(.05, .95)*L, V_.choice((h-.1, h*.5, .4)), V_.uniform(.1, .5), V_.uniform(.08, .3), V_, V_.choice((raw, "cast1", mat))) for _ in range(5)]
 def leaves(b, c, r, n, R_, s=.16, mats=("leaf", "leaf", "leaf2", "leaf3")):  # single leaves and sprays, turned every way: a crown is mostly gaps
     c = V(c); by = {m: ([], []) for m in set(mats)}
     for i in range(n):
@@ -641,7 +689,7 @@ def dome(b, c, r, R_, lit=.35):  # a printed hall: a drum with deep openings, a 
     b.cyl(c+V((0, 0, r*.84)), c+V((0, 0, r*1.0)), r*.13, "worn", n=16); b.cyl(c+V((0, 0, r*.89)), c+V((0, 0, r*.95)), r*.134, "pane", n=16)
 def city(real, far_=False):  # built twice from the same throw of the dice: what the light can reach, and the terraces above it, which need no shadows
     none = Many_(); b = real
-    R_ = random.Random(12); lamp = lambda p, h=5.0: (b.cyl(p, V(p)+V((0, 0, h)), .06, "worn", n=6), b.box(V(p)+V((0, 0, h)), (.7, .28, .10), "pane", 0))
+    U_ = random.Random(77); R_ = random.Random(12); lamp = lambda p, h=5.0: (b.cyl(p, V(p)+V((0, 0, h)), .06, "worn", n=6), b.box(V(p)+V((0, 0, h)), (.7, .28, .10), "pane", 0))
     lo, hi = math.radians(28), math.radians(140); TONE = ("cast1", "cast0", "cast2", "cast0", "cast3", "cast1", "cast2"); OTHER = ("cast0", "cast2", "cast3", "cast1", "cast0", "cast3", "cast1")
     for k in range(TERR):  # each terrace: homes cut into its face, a street along its edge, houses standing on it. The stone came from the same cut, so each terrace keeps to its own
         b = real if (k > 3) == far_ else none; r0 = FLOOR+STEP*k; z0 = RISE*k; z1 = z0+RISE; a = lo; far = k > 3; tone = lambda: TONE[k] if R_.random() < .8 else OTHER[k]
@@ -693,10 +741,20 @@ def city(real, far_=False):  # built twice from the same throw of the dice: what
         cx, wx, cy = (x0+x1)/2, x1-x0, gy+s*10.6; b.box((gx+cx, cy, .35), (wx, 13.6, .6), "cast2", 0); b.box((gx+cx, cy, .62), (wx-.8, 12.8, .16), "grass", 0)
         for i in range(int(wx*11)): px, py = (R_.random()-.5)*(wx-1.2), (R_.random()-.5)*12.2; leaves(b, (gx+cx+px, cy+py, .72), (.8, .8, .06), 6, R_, .13, ("leaf3", "leaf2", "leaf"))
         for i in range(int(wx/2.2)): px = (R_.random()-.5)*(wx-2); leaves(b, (gx+cx+px, cy-s*(4.9+R_.random()), 1.0), (1.0, .6, .40), 70, R_, .20, R_.choice((("leaf", "leaf3"), ("leaf2", "leaf"), ("leaf", "leaf", "leaf2", "cloth_a"), ("leaf3", "leaf2", "chalk"))))
+        for i in range(int(wx*1.5)): b.round((gx+cx+(U_.random()-.5)*(wx-3.4), cy+(U_.random()-.5)*10.4, .702), U_.uniform(.5, 1.9), U_.choice(("soil", "sandpath", "soil", "leaf2")), (1, U_.uniform(.4, .9), .012), 10, 0., lambda: U_.uniform(.72, 1.18))  # bare where people sit and cut across; thin where the lamps do not reach
+        b.box((gx+cx+U_.uniform(-2, 2), cy, .705), (.7, 12.6, .02), "soil", 0, Matrix.Rotation(U_.uniform(-.5, .5), 3, "Z").to_quaternion())
         for i in range(max(2, int(wx/5.2))): tree(b, (gx+x0+(i+.5)*wx/max(2, int(wx/5.2))+R_.gauss(0, .8), cy+R_.uniform(-4, 4), .6), R_)
     for i in range(12): x = -44+i*8; s = 1 if i % 2 else -1; b.box((gx+x, gy+s*2.4, .62), (1.8, .5, .07), "wood", 0); [b.box((gx+x+e*.7, gy+s*2.4, .36), (.10, .42, .46), "cast1", 0) for e in (-1, 1)]
     for i in range(70): u = gx+R_.uniform(-44, 44); abs(u-pool.x) < 8 or person(b, (u, gy+R_.uniform(-2.6, 2.6), .16), R_)
     b.box((gx, gy-33, .08), (112, 27, .16), "paving", 0); [b.box((gx+x, gy-33, .165), (.10, 27, .02), "cast1", 0) for x in range(-54, 55, 6)]; [b.box((gx, gy-33+y, .165), (112, .10, .02), "cast1", 0) for y in (-12, -6, 0, 6, 12)]
+    stain = lambda x, y, z, r: b.round((x, y, z), r, U_.choice(("cast3", "cast1", "cast1", "soil", "sandpath")), (1, U_.uniform(.25, .8), .004), 9, 0., lambda: U_.uniform(.7, 1.25))  # what use leaves on a street: damp, spilt grit, the tracks people take
+    for i in range(170): stain(gx+U_.uniform(-54, 54), gy-33+U_.uniform(-13, 13), .166, U_.uniform(.4, 2.6))
+    for i in range(520):
+        r, m = U_.choice((213, 194, 174, 151, 129, 107, 86, 222, 219)), math.radians(U_.uniform(10, 170)); q_ = at(r+U_.uniform(-2, 1.4), m); keep(*q_.xy) or stain(q_.x, q_.y, .125 if r < 215 else .225, U_.uniform(.3, 1.8))
+    for i in range(110):  # handcarts, crates, drums and bundles left where somebody will want them
+        r, m = U_.choice((213, 194, 174, 151, 129, 107)), math.radians(U_.uniform(12, 168)); q_ = at(r+U_.uniform(-2.2, 1.8), m, .12); k = Matrix.Rotation(U_.uniform(0, 3), 3, "Z").to_quaternion(); h = U_.uniform(.35, .9)
+        if keep(*q_.xy): continue
+        [b.box(q_+V((U_.uniform(-.8, .8), U_.uniform(-.5, .5), h*(j+.5))), (U_.uniform(.5, 1.1), U_.uniform(.4, .8), h), U_.choice(("wood", "worn", "cast3", "cloth_b", "cloth_d")), 0, k) for j in range(U_.choice((1, 1, 2)))]
     for i in range(9):  # stalls
         x = gx-46+i*9.5+R_.uniform(-1, 1); y = gy-25+R_.uniform(-.8, .8)-(5 if i % 3 == 1 else 0); m = R_.choice(CLOTH); [b.cyl((x+sx*1.7, y+sy*1.2, .1), (x+sx*1.7, y+sy*1.2, 2.5+.3*sy), .04, "wood", n=5) for sx in (-1, 1) for sy in (-1, 1)]; n = 6
         for j in range(n): u0, u1 = -2+4*j/n, -2+4*(j+1)/n; g = lambda u, yy: V((x+u, y+yy, 2.55+.25*yy/1.2-.10*math.cos(u*math.pi*.9)*(abs(yy) < .1))); b.quad(g(u0, -1.5), g(u1, -1.5), g(u1, 1.5), g(u0, 1.5), m if j % 2 else "chalk"); b.quad(g(u0, -1.5), g(u1, -1.5), g(u1, -1.5)-V((0, 0, .28)), g(u0, -1.5)-V((0, 0, .28)), m if j % 2 else "chalk")
@@ -704,6 +762,146 @@ def city(real, far_=False):  # built twice from the same throw of the dice: what
     for i in range(70): person(b, (gx+R_.gauss(0, 27), gy-31+R_.gauss(0, 5), .17), R_)
     for x in range(-48, 49, 16): lamp((gx+x, gy-45, .1)); lamp((gx+x, gy-20.6, .1))
     for i in range(5): x = -40+i*20; b.box((gx+x, gy-40, .45), (4.4, 1.5, .8), "cast2", 0); tree(b, (gx+x, gy-40, .7), R_)
+# ---- the claim, what it does, and the street the light comes down into
+def lay(b, v, f, mats, M=None):  # a mesh made elsewhere: points, triangles, a finish for each
+    vs = [b.bm.verts.new((M @ V(p)) if M else V(p)) for p in v]
+    for q, m in zip(f, mats):
+        try: g = b.bm.faces.new([vs[i] for i in q]); g.material_index = b.slot(m); g.smooth = True
+        except ValueError: pass
+def folk(b, name, M, dress):
+    z = np.load(ROOT/"assets/src/folk.npz"); n = [str(q) for q in z["names"]]; lay(b, z[name+"_v"].tolist(), z[name+"_f"].tolist(), [dress[n[i]] for i in z[name+"_m"]], M)
+def dented(b, P, n, m, mat, amp, seed):  # a pressed panel: P(u, v) gives the place, and years of loading have knocked it about
+    k = b.slot(mat); G = [[b.bm.verts.new(V(P(i/n, j/m))) for j in range(m+1)] for i in range(n+1)]; F_ = []
+    for i in range(n):
+        for j in range(m): f = b.bm.faces.new((G[i][j], G[i+1][j], G[i+1][j+1], G[i][j+1])); f.material_index = k; f.smooth = True; F_.append(f)
+    b.bm.normal_update()
+    for i in range(1, n):
+        for j in range(1, m): v = G[i][j]; q = noise.noise(v.co*3.1+V((seed, 0, 0)))*.6+noise.noise(v.co*7.7+V((0, seed, 0)))*.4; v.co += v.normal*amp*q*min(1, 5*min(i/n, 1-i/n, j/m, 1-j/m))
+    return F_
+def bolts(b, c, ax, r, n, s, mat="worn", h=.02):  # a ring of them
+    c, ax = V(c), V(ax).normalized(); q = ax.to_track_quat("Z", "Y"); [b.cyl(c+q @ V((math.cos(i*math.tau/n)*r, math.sin(i*math.tau/n)*r, 0)), c+q @ V((math.cos(i*math.tau/n)*r, math.sin(i*math.tau/n)*r, h)), s, mat, n=6) for i in range(n)]
+def flange(b, c, ax, r, mat="worn", t=.03, n=12): c, ax = V(c), V(ax).normalized(); b.cyl(c-ax*t*1.05, c-ax*.002, r, mat, n=40); b.cyl(c+ax*.002, c+ax*t*1.05, r, mat, n=40); bolts(b, c+ax*t, ax, r*.82, n, r*.075, mat, .022); bolts(b, c-ax*t, -ax, r*.82, n, r*.075, mat, .022)
+def ringof(b, c, ax, r, s, mat, n=36): q = V(ax).to_track_quat("Z", "Y"); c = V(c); P = [c+q @ V((math.cos(i*math.tau/n)*r, math.sin(i*math.tau/n)*r, 0)) for i in range(n)]; [b.cyl(P[i], P[(i+1) % n], s, mat, n=10, cap=False) for i in range(n)]
+@model
+def ClaimCrate(b):  # an ore crate turned over: the rim is on the pad, the runners are on top. Origin on the pad, long side along Y
+    H, X0, Y0, X1, Y1 = .66, .43, .72, .36, .63  # rim and bottom, half sizes
+    C_ = [((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))]
+    for i, (p, q) in enumerate(C_):
+        lo, hi, li, hj = V((p[0]*X0, p[1]*Y0, .05)), V((q[0]*X0, q[1]*Y0, .05)), V((p[0]*X1, p[1]*Y1, H)), V((q[0]*X1, q[1]*Y1, H)); n = max(8, int((hi-lo).length/.035)); dented(b, lambda u, v, lo=lo, hi=hi, li=li, hj=hj: lo.lerp(hi, u).lerp(li.lerp(hj, u), v), n, 18, "orange", .020, i*3.7)
+        d = (hi-lo).normalized(); out = d.cross(V((0, 0, 1))); L = (hi-lo).length; up = (li-lo).normalized(); k = 5 if L > 1 else 3
+        for j in range(k):  # pressed ribs up the side
+            u = (j+.5)/k; a, c = lo.lerp(hi, u)+(li-lo)*.06, li.lerp(hj, u)-(li-lo)*.05; m = (a+c)/2+out*.012; Q = Matrix((d, (c-a).normalized().cross(d), (c-a).normalized())).transposed().to_quaternion(); b.box(m, (.055, .036, (c-a).length), "orange", .012, Q)
+        b.box((lo+hi)/2+V((0, 0, -.018))+out*.012, (L+.07 if abs(d.x) > .5 else .058, L+.07 if abs(d.y) > .5 else .058, .062), "steel", .010); b.cyl(lo+out*.004+V((0, 0, .03)), li+out*.004, .017, "orange", n=10)  # the rolled rim, now the foot, and the corner weld
+    dented(b, lambda u, v: V((-X1+2*X1*u, -Y1+2*Y1*v, H)), 24, 40, "orange", .012, 11)
+    for s in (-1, 1):  # the runners it stood on: channel, worn bright underneath, which is now on top
+        b.box((s*.27, 0, H+.026), (.075, 2*Y1+.02, .05), "steel", .008); [b.cyl((s*.27, y, H+.05), (s*.27, y, H+.058), .012, "bare", n=6) for y in (-.52, -.18, .18, .52)]
+    for s in (-1, 1): [b.cyl((s*(X0*.5+X1*.5+.012), y, .36), (s*(X0*.5+X1*.5+.075), y, .36), .012, "steel", n=10) for y in (-.13, .13)]; b.cyl((s*(X0*.5+X1*.5+.075), -.14, .36), (s*(X0*.5+X1*.5+.075), .14, .36), .013, "steel", n=12)  # a handle at each side
+    R_ = random.Random(3); k = b.slot("strap")
+    for y0, sk in ((-.36, .02), (.38, -.03)):  # two straps thrown over and pulled down, a buckle on the near side of one
+        P = [V((-X0-.05, y0-sk, .02)), V((-X0-.034, y0-sk, .10)), V((-X1-.030, y0-sk*.3, H-.02)), V((-X1-.006, y0, H+.010)), V((-.315, y0, H+.054)), V((-.225, y0, H+.055)), V((-.05, y0+.004, H+.012)), V((.08, y0+.002, H+.013)), V((.225, y0, H+.055)), V((.315, y0, H+.054)), V((X1+.006, y0, H+.010)), V((X1+.030, y0+sk*.3, H-.02)), V((X0+.034, y0+sk, .10)), V((X0+.05, y0+sk, .02))]
+        for off, rev in ((.0, 0), (.004, 1)):
+            L = []
+            for i, p in enumerate(P): d = (P[min(i+1, len(P)-1)]-P[max(i-1, 0)]).normalized(); nn = d.cross(V((0, 1, 0))); nn = -nn if nn.z < 0 and abs(nn.z) > .3 or (abs(nn.z) <= .3 and nn.x*p.x < 0) else nn; L.append((b.bm.verts.new(p+nn*off-V((0, .024, 0))), b.bm.verts.new(p+nn*off+V((0, .024, 0)))))
+            for a, c in zip(L, L[1:]): f = b.bm.faces.new((a[0], a[1], c[1], c[0])); f.material_index = k; f.smooth = False
+    q = (P[2]-P[1]).normalized(); c = P[1].lerp(P[2], .55); M = Matrix((V((0, 1, 0)), q.cross(V((0, 1, 0))), q)).transposed().to_quaternion(); out = V((-1, 0, .1)).normalized(); b.box(c+out*.016, (.072, .022, .13), "bare", .005, M); b.cyl(c+out*.034-V((0, .044, 0)), c+out*.034+V((0, .044, 0)), .011, "steel", n=12); b.box(c+out*.036+q*.045, (.060, .008, .11), "steel", .003, M)
+ICE_P = [((-0.9017, -0.1049, 0.4194), 20.033, 0), ((-0.2211, 0.0301, 0.9748), 24.5, 2), ((-0.1638, 0.9728, 0.1638), 20.466, 3), ((-0.2243, -0.9483, 0.2243), 22.192, 1), ((0.8835, -0.2876, 0.3698), 20.938, 1), ((0.6362, 0.6773, 0.3694), 23.433, 1), ((0.0, 0.0, -1.0), 0, 4), ((-0.7398, 0.6725, 0.0224), 19.869, 1), ((-0.5151, -0.7096, -0.4807), 13.831, 1)]  # the faces of the piece from fourteen: which way, how far from the middle of its foot in centimetres, and what made it (0 the wedge, 1 a break, 2 the saw, 3 weather, 4 what it stands on). y as the engine has it; tools/claimice.hlsl looks into the same nine
+@plain
+def ClaimIce():  # the piece from fourteen, 40 cm: only the outline is here. Every edge, saw mark and crack is drawn by the pixel in tools/claimice.hlsl
+    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=7, radius=1); c0 = V((0, 0, .12)); PP = [(V((n[0], -n[1], n[2])), h/100) for n, h, k in ICE_P]
+    for v in bm.verts:
+        d = v.co.normalized(); s = sorted(((h-c0.dot(n))/max(d.dot(n), 1e-4), i) for i, (n, h) in enumerate(PP) if d.dot(n) > 1e-3); p = c0+d*s[0][0]; q = sorted((p.dot(n)-h for n, h in PP), reverse=True); e = q[0]-q[1]; k = ICE_P[s[0][1]][2]
+        w = .0015+.016*max(0, noise.noise(p*23+V((3, 1, 5)))+.15); chip = max(0, 1-e/w)*w*.42+max(0, 1-e/.004)*.0016
+        lump = noise.noise(p*14)*.0030+noise.noise(p*37)*.0020+noise.noise(p*90)*.0008 if k == 3 else noise.noise(p*9)*.0022 if k == 1 else 0
+        v.co = p-(p-c0).normalized()*(chip+(lump+.002 if k in (1, 3) else 0))
+    bm.normal_update(); me = bpy.data.meshes.new("ClaimIce"); bm.to_mesh(me); bm.free(); me.materials.append(MAT["claimice"]); me.polygons.foreach_set("use_smooth", [True]*len(me.polygons)); me.uv_layers.new(name="UVMap"); o = bpy.data.objects.new("ClaimIce", me); sc.collection.objects.link(o); return o
+GAUGE = (-.02, -1.32); LOW, HIGH = .82, 1.98  # the glass on the city's tank, seen from -Y
+@model
+def HoldTank(b):  # a tank in the city's water room. It has stood empty long enough for people to write on it. Origin on the floor under the middle of the tank
+    r = 1.18; b.cyl((0, 0, .10), (0, 0, 3.6), r, "tankpaint", n=96, cap=False); b.cyl((0, 0, -.02), (0, 0, .12), r+.10, "plaster", n=64)
+    for z in (.16, 1.02, 1.95, 2.88): b.cyl((0, 0, z-.012), (0, 0, z+.012), r+.004, "tankpaint", n=96); [ringof(b, (0, 0, z+e), (0, 0, 1), r+.003, .006, "tankpaint", 96) for e in (-.016, .016)]
+    [b.cyl((math.cos(a)*(r+.002), math.sin(a)*(r+.002), z0), (math.cos(a)*(r+.002), math.sin(a)*(r+.002), z1), .006, "tankpaint", n=8) for a, z0, z1 in ((-1.95, .16, 1.02), (-1.12, 1.02, 1.95), (-2.1, 1.95, 2.88), (-1.0, .16, 1.02))]
+    gx, gy = GAUGE; b.box((gx, gy+.052, (LOW+HIGH)/2), (.30, .012, HIGH-LOW+.10), "enamel", .004)  # the plate behind the glass, with its marks
+    for i in range(21): z = LOW+.05+(HIGH-LOW-.10)*i/20; w = .050 if i % 10 == 0 else .036 if i % 2 == 0 else .022; b.box((gx+.138-w/2, gy+.045, z), (w, .003, .0045 if i % 10 else .007), "strap", 0)
+    [b.text(t, (gx+.106, gy+.0445, LOW+.05+(HIGH-LOW-.10)*k+.024), .036, (1, 0, 0), (0, 0, 1), "strap") for t, k in (("25", .25), ("50", .5), ("75", .75))]
+    for z in (LOW-.045, HIGH+.045):  # the cocks at each end of the glass, and the pipes back to the tank
+        b.cyl((gx, gy, z-.035), (gx, gy, z+.035), .046, "brass", n=6); b.cyl((gx, gy, z-.058), (gx, gy, z+.058), .034, "brass", n=24); b.cyl((gx, gy, z), (gx, -r+.02, z), .021, "brass", n=20); b.cyl((gx, -r-.012, z), (gx, -r+.01, z), .060, "brass", n=24); bolts(b, (gx, -r-.012, z), (0, -1, 0), .044, 4, .007, "worn", .008); b.cyl((gx, gy, z), (gx-.10, gy, z), .017, "brass", n=16); b.cyl((gx-.10, gy-.006, z), (gx-.10, gy-.006, z+(.075 if z < 1.4 else .075)), .008, "worn", n=10); b.ball((gx-.10, gy-.006, z+.085), .015, "red_")
+    b.cyl((gx, gy, LOW-.045), (gx, gy, LOW-.19), .013, "brass", n=16); b.cyl((gx, gy, LOW-.19), (gx, gy, LOW-.21), .020, "brass", n=6)
+    for s in (-1, 1): b.cyl((gx+s*.058, gy-.018, LOW-.01), (gx+s*.058, gy-.018, HIGH+.01), .0055, "worn", n=10)  # rods that keep elbows off the glass
+    def onto(t, ang, z, size, mat, slant=0):  # stencilled round the curve, letter by letter
+        w = size*.70
+        for i, ch in enumerate(t): a = ang+(i-(len(t)-1)/2)*w/r; x = V((-math.sin(a), math.cos(a), slant)).normalized(); b.text(ch, V((math.cos(a), math.sin(a), 0))*(r+.001)+V((0, 0, z+slant*(i*w))), size, x, V((0, 0, 1)), mat) if ch != " " else 0
+    onto("CITY MAINS", -math.pi/2+.62, 1.56, .135, "chalk"); onto("1", -math.pi/2+.62, 1.33, .20, "chalk")
+    ix = -.86; p = V((ix, -1.02, 0))  # the main that fills it: comes up from the floor cold enough to grow frost, and goes in at the shoulder
+    b.pipe([(ix, -1.38, -.02), (ix, -1.38, 2.42), (ix*.80, -.80, 2.42)], .085, "rimed", False); [flange(b, (ix, -1.38, z), (0, 0, 1), .155, "worn", .022, 10) for z in (.52, 2.06)]; b.cyl((ix, -1.38, .86), (ix, -1.38, 1.20), .118, "worn", n=32); [b.cyl((ix, -1.38, z-.012), (ix, -1.38, z+.012), .135, "worn", n=32) for z in (.86, 1.20)]; b.cyl((ix, -1.38, 1.03), (ix, -1.60, 1.03), .042, "worn", n=20); ringof(b, (ix, -1.60, 1.03), (0, 1, 0), .125, .012, "hazard", 40); [b.cyl((ix, -1.60, 1.03), (ix+math.cos(a)*.125, -1.60, 1.03+math.sin(a)*.125), .009, "hazard", n=8) for a in (.4, 2.5, 4.6)]; b.cyl((ix, -1.62, 1.03), (ix, -1.585, 1.03), .024, "worn", n=6)
+    b.box((ix, -1.24, 1.62), (.20, .16, .022), "worn", .004); b.cyl((ix, -1.38, 1.605), (ix, -1.38, 1.635), .100, "worn", n=32)
+    # the room: cast walls that have sweated for sixty years, a conduit, the next tank along
+    b.box((0, 1.9, 2.0), (12, .3, 4.4), "plaster", 0); b.box((-3.6, 0, 2.0), (.3, 8, 4.4), "plaster", 0); b.box((0, -1.4, -.08), (12, 8, .12), "plaster", 0); b.cyl((3.1, .3, .10), (3.1, .3, 3.6), r, "tankpaint", n=72, cap=False); [ringof(b, (3.1, .3, z), (0, 0, 1), r+.004, .010, "tankpaint", 72) for z in (.16, 1.02, 1.95, 2.88)]
+    for x, rr in ((-2.45, .07), (-2.22, .035), (-2.10, .022)): b.cyl((x, 1.62, -.02), (x, 1.62, 4), rr, "worn", n=20); [b.box((x, 1.70, z), (rr*2.8, .14, .03), "worn", .004) for z in (.8, 2.3)]
+    # what somebody chalked up each time it was dipped and found dry
+    for i in range(5): z = 1.12-.0*i; a = -math.pi/2+.30+i*.026; q = V((math.cos(a), math.sin(a), 0))*(r+.002); b.cyl(q+V((0, 0, 1.05)), q+V((.004*(i % 3-1), 0, 1.13)), .0018, "chalk", n=5)
+@model
+def HoldWater(b):  # one metre of water, standing in the glass
+    b.cyl((0, 0, 0), (0, 0, .996), .0215, "gaugewater", n=40); b.cyl((0, 0, .990), (0, 0, 1), .0222, "enamel", n=40)
+@model
+def HoldGlass(b): b.cyl((0, 0, LOW-.02), (0, 0, HIGH+.02), .0265, "gaugeglass", n=48, cap=False)
+VA = V((0, 0, 1.25))
+@model
+def HoldValve(b):  # the stop valve on the plant's outfall: a gate with a rising stem, its motor, a gauge, and pipe going off to where the boats lie. Origin on the slab
+    y = V((0, 1, 0)); c = VA; b.pipe([c-y*7, c-y*.42], .17, "worn", False); b.pipe([c+y*.42, c+y*9], .17, "worn", False); [flange(b, c+y*s*.42, y*s, .30, "worn", .035, 12) for s in (-1, 1)]; [flange(b, c+y*s, y, .28, "worn", .03, 12) for s in (-3.2, 3.6, 6.4)]
+    b.cyl(c-y*.40, c+y*.40, .205, "tankpaint", n=48); b.ball(c, .265, "tankpaint", (1, .86, 1.05)); b.cyl(c, c+V((0, 0, .36)), .205, "tankpaint", n=40); q = c+V((0, 0, .38)); b.cyl(q-V((0, 0, .035)), q-V((0, 0, .002)), .285, "tankpaint", n=48); b.cyl(q+V((0, 0, .002)), q+V((0, 0, .038)), .285, "tankpaint", n=48); bolts(b, q+V((0, 0, .038)), (0, 0, 1), .240, 12, .019, "bare", .026)
+    b.cyl(q, q+V((0, 0, .15)), .105, "tankpaint", r2=.075, n=32); b.cyl(q+V((0, 0, .15)), q+V((0, 0, .185)), .092, "bare", n=6)
+    for s in (-1, 1): b.box(q+V((0, s*.135, .36)), (.075, .036, .66), "tankpaint", .010); b.box(q+V((0, s*.115, .045)), (.09, .10, .05), "tankpaint", .010)
+    b.box(q+V((0, 0, .70)), (.13, .34, .075), "tankpaint", .014); b.cyl(q+V((0, 0, .66)), q+V((0, 0, .79)), .070, "worn", n=32)
+    b.box(q+V((.0, .27, .70)), (.17, .22, .17), "worn", .018); b.cyl(q+V((0, .38, .70)), q+V((0, .70, .70)), .078, "worn", n=32); [b.cyl(q+V((0, .42+i*.035, .70)), q+V((0, .432+i*.035, .70)), .088, "worn", n=32) for i in range(8)]; b.cyl(q+V((0, .28, .60)), q+V((0, .30, .10)), .012, "strap", n=8)
+    b.box(q+V((.052, -.135, .37)), (.012, .055, .36), "enamel", .003); [b.box(q+V((.0595, -.135+.012, .22+.30*i/8)), (.002, .026, .004), "strap", 0) for i in range(9)]  # how far open: a scale up one arm of the yoke
+    g = c+V((.02, -.86, .44)); b.cyl(c+V((0, -.86, .15)), g, .016, "brass", n=16); b.cyl(c+V((0, -.86, .16)), c+V((0, -.86, .20)), .034, "brass", n=6); x = V((1, 0, 0)); b.cyl(g-x*.03, g+x*.026, .118, "worn", n=48); ringof(b, g+x*.027, x, .114, .0085, "bare", 48); b.cyl(g+x*.026, g+x*.028, .106, "enamel", n=48)
+    for i in range(31): a = math.radians(225-270*i/30); d = V((0, -math.cos(a)*-1, math.sin(a))); w = .022 if i % 5 == 0 else .012; p = g+x*.0295+d*(.098-w/2); b.box(p, (.002, w, .0035 if i % 5 else .005), "strap", 0, (d.to_track_quat("Y", "X")))
+    for px_ in (-5.4, -2.1, 2.1, 5.2): b.box((0, px_, .54), (.20, .16, 1.08), "worn", .012); b.box((0, px_, .02), (.46, .40, .04), "worn", .006); b.cyl((0, px_-.03, 1.25), (0, px_+.03, 1.25), .192, "worn", n=40)
+    b.box((0, 1, -.15), (30, 40, .30), "slab", 0); [b.box((x_, 1, .002), (.03, 40, .006), "strap", 0) for x_ in (-6, 6)]; [b.box((0, y_, .002), (30, .03, .006), "strap", 0) for y_ in (-6, 6, 14)]
+    b.cyl((-1.1, -6, .16), (-1.1, 14, .16), .055, "worn", n=20); b.cyl((-1.3, -6, .13), (-1.3, 14, .13), .03, "strap", n=14); [b.box((-1.2, y_, .05), (.5, .08, .10), "worn", .006) for y_ in range(-5, 14, 3)]
+@model
+def HoldStem(b):  # what moves when it opens. Origin at the middle of the pipe
+    q = V((0, 0, .38)); b.cyl(q+V((0, 0, -.16)), q+V((0, 0, 1.02)), .024, "bare", n=24); [b.cyl(q+V((0, 0, -.10+i*.012)), q+V((0, 0, -.094+i*.012)), .0275, "bare", r2=.024, n=20) for i in range(92)]; b.box(q+V((.028, -.055, .30)), (.022, .13, .014), "hazard", .003)
+@model
+def HoldWheel(b):  # origin at its own hub, spins about Z
+    ringof(b, (0, 0, 0), (0, 0, 1), .235, .0165, "hazard", 56); b.cyl((0, 0, -.045), (0, 0, .03), .046, "hazard", n=32); [b.cyl((math.cos(a)*.04, math.sin(a)*.04, -.008), (math.cos(a)*.225, math.sin(a)*.225, 0), .0125, "hazard", n=12) for a in (0, math.tau/5, 2*math.tau/5, 3*math.tau/5, 4*math.tau/5)]; b.cyl((0, 0, .03), (0, 0, .048), .034, "bare", n=6)
+@model
+def HoldNeedle(b): b.box((0, 0, .030), (.002, .005, .082), "red_", 0); b.cyl((-.002, 0, 0), (.004, 0, 0), .011, "strap", n=16); b.box((0, 0, -.016), (.002, .008, .020), "red_", 0)
+@model
+def Lane(b):  # the street where the light comes down. Built with the Sun along +X, thirty degrees up, and turned at the end. The washing is at y 0, the stair at y 14
+    R_ = random.Random(21); q90 = Matrix.Rotation(-math.pi/2, 4, "Z"); up = V((0, 0, 1)); dress = lambda **k: {**dict(coat="wool1", trouser="wool2", skin="palm", shoe="strap", hair="hair", scarf="wool3", shirt="linen", nail="nail", thread="wool2"), **k}
+    def face(p, d, L, H, bays, mat="plaster", lit=.3, w=.95, h=1.25, sill=1.0):  # a wall with deep openings. p: its left foot seen from the street; d: along it
+        p, d = V(p), V(d).normalized(); n = d.cross(up); q = d.to_track_quat("X", "Z"); step = L/bays; B_ = lambda u, z, du, dz, t=.42, o=0, m=mat, bev=.018: b.box(p+d*u+up*z-n*(t/2-o), (du, t, dz), m, bev, q)
+        for f in range(max(1, int(H//2.9))):
+            z0 = f*2.9; B_(L/2, z0+sill/2, L, sill); B_(L/2, z0+(sill+h+2.9)/2, L, 2.9-sill-h)
+            for i in range(bays+1): u0, u1 = max(0, i*step-(step-w)/2), min(L, i*step+(step-w)/2); B_((u0+u1)/2, z0+sill+h/2, u1-u0, h, bev=.012)
+            for i in range(bays):
+                u = (i+.5)*step; on = R_.random() < lit; B_(u, z0+sill+h/2, w, h, .03, -.34, "pane" if on else "strap", 0); [B_(u+e*(w/2-.02), z0+sill+h/2, .045, h, .06, -.26, "worn", .004) for e in (-1, 1)]; [B_(u, z0+sill+zz, w, .045, .06, -.26, "worn", .004) for zz in (.02, h-.02, h*.62)]; B_(u, z0+sill-.03, w+.20, .07, .20, .07, "plaster", .010)
+                if R_.random() < .5: [B_(u+e*(w*.5+.24), z0+sill+h/2, .46, h+.04, .03, .035, R_.choice(("wood", "wool2", "worn")), .006) for e in (-1, 1)]
+        B_(L/2, H+.10, L, .24, .50, .06, "plaster", .03)
+    b.box((2, 7, -.06), (26, 46, .12), "slab", 0); g = random.Random(5)
+    for i in range(-14, 24):  # setts, worn down the middle
+        for j in range(-16, 30): x, y = i*.42+(j % 2)*.21-2, j*.66+7-6; -5 < x < 6 and b.box((x+g.uniform(-.008, .008), y, .012+g.uniform(-.008, .008)), (.405, .64, .05), "slab", .012)
+    # the washing: a line from wall to wall, a sheet with somebody behind it, other people's things beside it
+    zl = 1.975; face((7.0, -9, 0), (0, 1, 0), 16, 2.9, 5, lit=.85); face((9.5, -9, 0), (0, 1, 0), 18, 5.3, 6, lit=.35) if False else None; z = np.load(ROOT/"assets/src/folk.npz")
+    for n, y, m in (("sheet", -.15, "linen"), ("towel", 1.36, "wool3"), ("shirt", 2.30, "linen"), ("towel", -1.95, "wool4"), ("shirt", -2.75, "wool5")): lay(b, z[n+"_v"].tolist(), z[n+"_f"].tolist(), [m]*len(z[n+"_f"]), Matrix.Translation((0, y, zl)))
+    dip = lambda y: V((0, y, zl+.004+.010*((y+.2)/4.2)**2)); ys = [-5+i*.4 for i in range(26)]; [b.cyl(dip(p), dip(q), .0045, "strap", n=8, cap=False) for p, q in zip(ys, ys[1:])]
+    for y in (-.98, -.57, -.15, .27, .68, 1.12, 1.36, 1.60, 2.07, 2.53, -2.19, -1.71, -2.98, -2.52): b.box(dip(y)+V((0, 0, -.012)), (.022, .010, .085), "wood", .003, Matrix.Rotation(R_.uniform(-.12, .12), 3, "X").to_quaternion()); 
+    folk(b, "pegs", Matrix.Translation((.50, .02, -.045)) @ Matrix.Rotation(-.25, 4, "Z") @ q90, dress(coat="wool5", skin="skin"))
+    sv, sf = z["sheet_v"], z["sheet_f"]; keep = np.all(sv[sf][:, :, 2] > -.20, 1); lay(b, (sv+[-.010, 0, .001]).tolist(), sf[keep].tolist(), ["linen"]*int(keep.sum()), Matrix.Translation((0, -.15, zl)))  # turned over the line at the top
+    b.box((.95, .75, .24), (.52, .74, .40), "wood", .02); b.box((.95, .75, .43), (.46, .68, .06), "linen", .02)  # the basket
+    # the stair: worn treads up to a landing, a rail polished by hands, a wall that has been leaned on
+    was_ = set(b.bm.verts); o = V((0, 14, 0)); n_ = 9; q = Matrix.Rotation(.0, 4, "Z")
+    for i in range(-5, n_):  # each tread is dished where people walk
+        zt = .17*(i+1); xx = i*.30
+        for j in range(8): yy = -.80+.23*j; w_ = 1-abs(yy+.0)/.95; b.box(o+V((xx+.15, yy, zt-.40-.010*max(0, w_))), (.322, .2305, .80), "stair", .010 if j in (0, 7) else .006)
+    b.box(o+V((n_*.30+1.2, 0, .17*n_-.4)), (2.4, 1.9, .80), "stair", .02); wl = lambda x: .17*(x/.30+1)
+    face(o+V((-2.9, -1.28, 0)), (1, 0, 0), 10, 5.8, 4, lit=.25, sill=1.75, w=.8, h=.95)
+    ra, rb = o+V((-1.7, .98, wl(-1.7)+.90)), o+V((n_*.30, .98, wl(n_*.30)+.90)); b.cyl(ra, rb, .021, "bare", n=20); b.ball(ra, .021, "bare"); b.cyl(ra-V((0, 0, .45)), rb-V((0, 0, .45)), .010, "worn", n=10); [b.cyl(ra.lerp(rb, i/6)-V((0, 0, 1.0)), ra.lerp(rb, i/6), .014, "worn", n=12) for i in range(7)]
+    face(o+V((9.6, 9, 0)), (0, -1, 0), 18, 2.9, 6, lit=.4)
+    folk(b, "stair", Matrix.Translation(o+V((-.02, .28, .0))) @ Matrix.Rotation(.18, 4, "Z") @ Matrix.Rotation(math.pi/2, 4, "Z"), dress())
+    bmesh.ops.rotate(b.bm, verts=[v for v in b.bm.verts if v not in was_], cent=o, matrix=Matrix.Rotation(-math.pi/3, 3, "Z"))  # so that the light comes over her left shoulder and lays her shadow on the wall
+    bmesh.ops.rotate(b.bm, verts=b.bm.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(-math.pi/4, 3, "Z"))
 @plain
 def Globe():
     n, m = 512, 256; me = bpy.data.meshes.new("Globe"); lo = np.linspace(-np.pi, np.pi, n+1); la = np.linspace(np.pi/2, -np.pi/2, m+1); A, L = np.meshgrid(la, lo, indexing="ij"); v = np.stack([np.cos(A)*np.cos(L), np.cos(A)*np.sin(L), np.sin(A)], -1).reshape(-1, 3); uvs = np.stack([(L+np.pi)/(2*np.pi), (A+np.pi/2)/np.pi], -1).reshape(-1, 2); i = np.arange((m+1)*(n+1)).reshape(m+1, n+1); f = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4)

@@ -180,7 +180,7 @@ One instruction at a time, at the prompt position, ending when the action is don
 
 ### Pause and title
 
-Title: ship on the pad, live. Name L96, 160, 88 px; Continue, New, Options, Quit at 64 px spacing. Pause: same list over the view darkened 60%, with a drawing of the device in use. Options also hold the volume on Mac and iPad; a phone uses its own buttons. Options start with text size, hold or toggle, vibration, colours and HUD fade. Call a tow lives here; controllers cannot reach it today. *Phone:* Pause at top right, 44.
+Title: ship on the pad, live. Name L96, 160, 88 px; Continue, New, Options, Quit at 64 px spacing. Pause: same list over the view darkened 60%, with a drawing of the device in use. Options also hold the volume on Mac and iPad; a phone uses its own buttons. Speech has a volume of its own, subtitles can be turned off, and Picture sets how many of the screen's pixels are drawn: Faster is three quarters of the made width and height, Sharper is a quarter more. Options start with text size, hold or toggle, vibration, colours and HUD fade. Call a tow lives here; controllers cannot reach it today. *Phone:* Pause at top right, 44.
 
 ### Build note
 

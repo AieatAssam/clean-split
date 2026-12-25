@@ -6,6 +6,7 @@ for f in sorted(q for q in C.rglob("*") if q.is_file() and not q.name.startswith
     lic = "own work"
     if f.parent.name == "Fonts": src, tool, lic = "github.com/jpt/barlow", "Barlow typeface", "SIL Open Font License 1.1"
     elif "Mannequin" in f.parts: src, tool, lic = "Unreal Engine 5.9 template content", "Epic Games; body under the 1903 pilot's clothes, never packaged", "Unreal Engine EULA"
+    elif f.parent.name == "Keeps" and ("KpFt" in n or "Kp_Ft" in n): src, tool = "art/blender/fit.py", "Blender"
     elif f.parent.name == "Keeps": src, tool = ("tools/build_keeps.py", "Unreal") if n.startswith("M_") else ("art/blender/keeps_mask.py" if n.startswith("T_KpMask") else "art/blender/keeps.py", "Blender")
     elif f.parent.name == "Yard": src, tool = "art/blender/works.py" if f.stem.startswith("SM_Wk") else "art/blender/yard.py", "Blender"
     elif f.parent.name == "Film": src, tool = "art/blender/film.py", "Blender"

@@ -24,6 +24,10 @@ At 10 hours a week, the Roc arrives around week 11. The story ends around week 6
 
 **Early hulls never retire.** The Wren fits where the Roc cannot, so hollow rocks, rescues and most Named Rocks still need small hands.
 
+### The moment of buying
+
+The pad stands empty while the shop shows a ship you do not own. When you pay, the page goes away for about six seconds: she comes in over the yard and sets down, her whole length in the picture, and her name appears with what she carries. A part gets a shorter shot, 3.6 seconds, with the lens beside the place where it is fitted. Any press ends the shot. The rules are done before it begins, so nothing depends on watching it. The code is in `Buy.cpp`, and the parts are in `Fit.cpp`.
+
 ## Four ladders that climb together
 
 1. **Hulls and tools** (credits): what you can do.
@@ -64,13 +68,13 @@ Re-speccing costs a dock visit and a fee, never a restart.
 
 ## Finds, callers and builds
 
-164 choices of two in `Rules/Life.h`. Taking one shuts the other for good, and what comes of it stands in the yard or on the ship. Things with no model are kept inside: those have words and a small lasting effect, and nothing outside.
+164 choices of two in `Rules/Life.h`. Taking one shuts the other for good, and what comes of it stands in the yard or on the ship. Things with no model are kept inside, and only have words.
 
 - **Finds (63)** come out of the rock on a clean split. After 75 minutes without anything new the next clean split has one. The first is certain: if it has not turned up by the first docking after minute 24, it is found while the hold is emptied, and the first caller is at the airlock at the same docking. Keep it, or pass it on for a little money.
 - **Callers (49)** want ore, clean splits or work in one region. Some come only because of an earlier answer.
 - **Builds (52)** cost credits and raw ore, so a yard with no machines can do them all. The crew does one at a time.
 
-The small lasting effects stay small: with every row done, orders pay about a fifth more and the hold is at most six tonnes bigger. `LifeOn` is false until the yard page can show them.
+About one answer in six has a lasting effect. It is large enough to notice, tied to the thing itself, and said in figures with the new total: "Hold takes 1.5 t more, now 13.5 t." or "Ice retort 10% faster, now up to 8.8 t of water a day." All of these sentences come from `Says` in `Rules/Rules.cpp`. Every other answer says that it has no bonus and where to look for it. With every row done, the first answers together come to 6 t of hold, 240 t of store, tools 25% cooler, knocks 32% closer, orders 21% dearer and machines 23% faster.
 
 ### What never runs out
 

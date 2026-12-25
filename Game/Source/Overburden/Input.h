@@ -5,7 +5,7 @@ class APlayerController;
 enum class EAct : uint8 { None, Cut, LetGo, Sound, Catch, Go, Home, Use, Stop, Ping, Chart, Pause, Tow, Rig, View, Take, Up, Down, One, Two, Three, Four, Five, Six, Yes, Back, Next, Prev, Second, Turn, Look, Move, Rest, Count };
 enum class EHand : uint8 { Keys, Pad, Touch };
 struct FTouchKey { EAct Act; FVector2f At; float R; };  // a round button on the glass, in pixels
-struct FInputSet { bool Lift = true, Invert = false, Shake = true, Shapes = false; float Speed = 1, Text = 1; float Loud = 1; };  // Lift: letting go of the cutter lets the rock go. Shapes: PlayStation button marks
+struct FInputSet { bool Lift = true, Invert = false, Shake = true, Shapes = false; float Speed = 1, Text = 1; float Loud = 1; float Speech = 1; bool Subs = true; int Fine = 1;  /* Speech: how loud people talk. Subs: their words on the screen. Fine: picture, 0 faster, 1 as made, 2 sharper */ };  // Lift: letting go of the cutter lets the rock go. Shapes: PlayStation button marks
 namespace Input {
 	void Poll(APlayerController* Pc, float Dt, bool Menu, float Unit);  // once a frame, before anything asks. Unit: pixels to a layout unit
 	EHand Hand(); bool Down(EAct A); bool Hit(EAct A); bool Up(EAct A); FVector Move(); FVector2D Look(float Dt); float Roll();

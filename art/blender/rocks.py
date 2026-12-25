@@ -114,11 +114,11 @@ def monolith():  # one sound piece of something bigger: flat faces, ledges where
     r = r-dep*sq; p = u*r[:, None]; gap = np.clip(noise(p*.45, 95)*2.2-.25, 0, 1); r -= (1-ss(.02, .15, near))*.50*gap+fbm(p*.7, 96, 5)*.085+np.maximum(fbm(p*2.6, 97, 3), 0)*.05; setv(o, u*r[:, None]); return even(o, tone, .055)
 def metal():  # iron: smooth hollows like thumb prints in clay, a torn end, no loose stones to speak of
     o, u = ball(9); q = u*np.array([1, 1, 1]); r = 1/np.sqrt(((u/np.array([12.4, 8.2, 7.2]))**2).sum(1)); p = u*r[:, None]; r += noise(p*.15, 110)*2.4+noise(p*.31, 111)*1.0
-    for c, R in (((13.5, 5.5, 3), 6.2), ((-4, 12, 2.5), 6.6), ((-10, -7, 6), 5.4), ((3.5, -10.5, -4), 5.2), ((2, 1.5, 12), 5.8), ((-3, 1, -12), 5.6)):  # great bites
-        c = np.array(c)+np.array([.3, .2, .1]); b = u@c; k = c@c-R*R; dd = b*b-k; hit = np.where((dd > 0) & (b > 0), b-np.sqrt(np.maximum(dd, 0)), 99); a = 2.2; r = -np.log(np.exp(-a*r)+np.exp(-a*np.minimum(hit, 60)))/a
+    for c, R in (((13.5, 5.5, 3), 6.2), ((-4, 12, 2.5), 6.6), ((-10, -7, 6), 5.4), ((3.5, -10.5, -4), 5.2), ((2, 1.5, 12), 5.8), ((-3, 1, -12), 5.6)):  # great bites. Past the edge of a bite the wall goes on in a straight line: a sudden end left a saw edge, and stripes in the baked normals
+        c = np.array(c)+np.array([.3, .2, .1]); b = u@c; k = c@c-R*R; dd = b*b-k; e = 6.; hit = np.where(b > 0, b-np.where(dd > e, np.sqrt(np.maximum(dd, e)), e**.5+(dd-e)/(2*e**.5)), 99); a = 2.2; r = -np.log(np.exp(-a*r)+np.exp(-a*np.minimum(hit, 60)))/a
     p = u*r[:, None]; w = p+np.stack([noise(p*.5, 113+k)*.5 for k in range(3)], 1); f = 0
     for s, dp in ((2.7, .74), (1.15, .13)): a, b, _ = cells(w/s+s*5, 120+int(s*10)); f = f+(1-np.minimum(a/.72, 1)**2)*dp*np.clip(noise(p*.23+s*9, 130)*.9+.75, 0, 1.2)
-    pits = cells(p/.8, 140); f += np.where(pits[2] > .80, (1-ss(0, .30, pits[0]))*.16, 0); r = r-f+fbm(p*2.6, 141, 3)*.014; tone = .5+noise(p*.6, 142)*.22+noise(p*2.7, 143)*.10; setv(o, u*r[:, None]); return o, tone, None
+    pits = cells(p/.8, 140); f += np.where(pits[2] > .80, (1-ss(0, .30, pits[0]))*.16, 0); r = r-f+fbm(p*2.6, 141, 3)*.014; tone = .5+noise(p*.6, 142)*.22+noise(p*2.7, 143)*.10; setv(o, u*r[:, None]); return even(o, tone, .055)
 def ice():  # an angular lump of clean ice under a thin dark crust: whole slabs of the crust have come off, the edges are chipped, and what is left is cracking
     rng = np.random.default_rng(151); o, u = ball(9); k = np.arange(22)+.5; q = np.arccos(1-2*k/22); f = np.pi*(1+5**.5)*k; n = np.stack([np.cos(f)*np.sin(q), np.sin(f)*np.sin(q), np.cos(q)], 1)+rng.normal(size=(22, 3))*.13; n /= np.linalg.norm(n, axis=1, keepdims=True); r = planes(u, n, rng.uniform(8.0, 9.9, 22)*(1+.18*np.abs(n[:, 0])), 30); p = u*r[:, None]; r += noise(p*.16, 150)*1.5+noise(p*.36, 151)*.55; p = u*r[:, None]
     w = p+np.stack([noise(p*.35, 154+k)*1.1+noise(p*1.1, 158+k)*.34+noise(p*3.3, 172+k)*.09 for k in range(3)], 1)

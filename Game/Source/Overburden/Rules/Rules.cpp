@@ -169,6 +169,7 @@ bool RecipeAllowed(const State& s, int r) {
 	switch (Recipes[r].out) { case Item::Relief: case Item::Coolant: case Item::Round: return Has(s, U::SupplyRelief); case Item::Kick: case Item::Patch: case Item::Foam: return Has(s, U::SupplyField); default: return true; }
 }
 bool SetRecipe(State& s, int i, int r) { auto& m = s.yard[i]; if (r < 0 || r >= int(Recipes.size()) || Recipes[r].at != m.type || !RecipeAllowed(s, r)) return false; if (m.has) for (auto q : Recipes[m.recipe].in) s.store[int(q.item)] += q.n; m.recipe = r; m.done = 0; m.has = false; return true; }
+double Pace(const State& s, M t) { return (s.split ? 1 + CrewSpeed : 1) * (Fitted(s, 5, 2) ? 15. / 14 : 1) * (1 + Has_(s, Perk::Crew) + s.runs[size_t(t)]) * (t == M::Smelter || t == M::GlassFurnace || t == M::SinterPress || t == M::Retort ? 1 + .10 * Stage(s, 0) : 1); }
 double StoreCap(const State& s) { double c = 0; for (const auto& m : s.yard) c += Machines[int(m.type)].store; return c + Has_(s, Perk::Store); }
 double Stored(const State& s) { double t = 0; for (int i = 0; i < int(Item::Frame); i++) t += s.store[i]; return t; }  // parts sit on racks, bulk fills silos
 static bool Near(const State& s, int i, M t, int gap) { for (const auto& o : s.yard) if (o.type == t && o.health > .3 && Touch(s.yard[i], o, gap)) return true; return false; }
@@ -207,7 +208,7 @@ void Tick(State& s, double dt) {
 	for (int i = 0; i < n; i++) if (on[i]) {
 		auto& m = s.yard[i]; const auto& d = Machines[int(m.type)]; double h = d.heat > 0 ? std::clamp(cool[i] / (d.heat * std::pow(m.clock, 1.32)), .2, 1.) : 1; m.rate = h * (d.power < 0 ? p : 1) * m.clock; if (h < .99) m.why = "Running hot: add radiators"; else if (d.power < 0 && p < .99) m.why = "Short of power";
 		if (m.type == M::AutoCutter) { static const double mix[5] = {.3, .16, .2, .14, .2}; for (int k = 0; k < 5; k++) s.store[k] += mix[k] * .16 * dt * m.rate; s.wake += .05 * dt; }
-		if (m.recipe < 0) continue; const auto& r = Recipes[m.recipe]; m.done += dt * m.rate * (s.split ? 1 + CrewSpeed : 1) * (Fitted(s, 5, 2) ? 15. / 14 : 1) * (1 + Has_(s, Perk::Crew)) * (m.type == M::Smelter || m.type == M::GlassFurnace || m.type == M::SinterPress || m.type == M::Retort ? 1 + .10 * Stage(s, 0) : 1) / r.hours; s.wake += .02 * dt * m.rate;
+		if (m.recipe < 0) continue; const auto& r = Recipes[m.recipe]; m.done += dt * m.rate * Pace(s, m.type) / r.hours; s.wake += .02 * dt * m.rate;
 		while (m.done >= 1 && m.has) { m.done -= 1; s.store[int(r.out)] += r.n; s.made[int(r.out)] += r.n; m.has = true; for (auto x : r.in) if (x.n > 0 && s.store[int(x.item)] < x.n) m.has = false; if (m.has) for (auto x : r.in) s.store[int(x.item)] -= x.n; else m.done = 0; }
 	}
 	bool driver = false; for (int i = 0; i < n; i++) driver |= s.yard[i].type == M::MassDriver && s.yard[i].rate > .5;
@@ -228,7 +229,8 @@ double Sell(State& s, Item i, double n) {
 	n = std::min(n, s.store[int(i)]); if (n <= 0) return 0; double d0 = s.demand[int(i)], k = std::log(2.) / (Items[int(i)].depth * (1 + .25 * Stage(s, 1)) * (Fitted(s, 4, 1) && Items[int(i)].tier == Tier::Common ? 1.2 : 1)), d1 = std::max(.2, d0 * std::exp(-k * n)), v = Items[int(i)].price * Parcel(s, i) * (d1 > .2 ? (d0 - d1) / k : .5 * (d0 + d1) * n);
 	s.supplied += n * Items[int(i)].price; s.store[int(i)] -= n; s.demand[int(i)] = d1; Earn(s, v); return v;
 }
-bool Buy(State& s, Item i, double n) { double c = Items[int(i)].price * BuyMarkup * n; if (!Items[int(i)].buyable || s.cash < c) return false; s.cash -= c; s.store[int(i)] += n; return true; }
+const char* CanBuy(const State& s, Item i, double n) { if (!Items[int(i)].buyable) return "Not for sale"; if (i < Item::Frame && Stored(s) + n > StoreCap(s) + 1e-6) return "No room in store"; return s.cash < Items[int(i)].price * BuyMarkup * n ? "Not enough money" : nullptr; }
+bool Buy(State& s, Item i, double n) { double c = Items[int(i)].price * BuyMarkup * n; if (CanBuy(s, i, n)) return false; s.cash -= c; s.store[int(i)] += n; return true; }
 static void Fleet(State& s) { s.hulls[0] = true; for (int i = 1; i < NShips; i++) s.hulls[i] = s.hulls[i] || Has(s, HullUnlock[i]); }  // owned hulls follow the unlocks
 const char* CanUnlock(const State& s, U x) {
 	const auto& d = Unlocks[int(x)]; if (s.has[int(x)]) return "Owned"; if (d.need1 >= 0 && !s.has[d.need1]) return Unlocks[d.need1].name; if (d.need2 >= 0 && !s.has[d.need2]) return Unlocks[d.need2].name;
@@ -368,9 +370,9 @@ std::vector<Goal> Goals(const State& s) {
 int Marked(const State& s, int n) { for (int i = 0; i < int(s.sites.size()); i++) if (s.sites[i].mark == n) return i; return -1; }
 std::string Called(const Site& t) { return t.named >= 0 && t.named < NNamed ? std::string(Named[t.named].name) : t.mark ? "Number " + std::to_string(t.mark) : t.saved ? std::string(Rocks[int(t.rock)].name) : std::string("Unknown rock"); }
 // ---------------------------------------------------------------- what to do next: start from the thing wanted and walk back to the first gap
-static std::string Lower(const char* n) { std::string t = n; if (t.size() > 1 && !(t[1] >= 'A' && t[1] <= 'Z')) t[0] = char(std::tolower(t[0])); return t; }
+std::string Lower(const char* n) { std::string t = n; if (t.size() > 1 && !(t[1] >= 'A' && t[1] <= 'Z')) t[0] = char(std::tolower(t[0])); return t; }
 static std::string Amount(double n) { char b[32]; std::snprintf(b, 32, n < 10 && std::abs(n - std::round(n)) > .05 ? "%.1f" : "%.0f", n < 10 ? n : std::ceil(n - 1e-6)); return b; }
-static std::string Much(Item i, double n) { return Amount(n) + (int(i) < int(Item::Block) ? " t of " : " ") + Lower(Items[int(i)].name) + (int(i) >= int(Item::Block) && n > 1.01 && i != Item::Relief ? "s" : ""); }
+static std::string Much(Item i, double n) { return Amount(n) + (int(i) < int(Item::Frame) ? " t of " : " ") + Lower(Items[int(i)].name) + (int(i) >= int(Item::Frame) && n > 1.01 && i != Item::Relief ? "s" : ""); }
 static std::string Fit(const State& s, int x) {
 	const auto& d = Unlocks[x]; for (int n : {d.need1, d.need2}) if (n >= 0 && !s.has[n]) return Fit(s, n); const std::string a = std::string("Fit ") + Lower(d.name) + " in the workshop";
 	if (d.rank > Rank(s, d.rock)) return a + ". First crack more " + Lower(Rocks[int(d.rock)].name) + " rock to learn how it breaks."; if (s.store[int(d.part)] < d.parts) return a + ". It takes " + Much(d.part, d.parts) + (int(d.part) < NRaw ? ", so bring that home first." : ", which you can make or buy."); if (s.cash < d.credits) return a + ". It costs " + Amount(d.credits) + " cr, so sell what you do not need first."; return a + ".";
@@ -483,7 +485,23 @@ static void Scored(State& s, double t, bool clean) {  // the record is written a
 }
 // ---------------------------------------------------------------- finds, callers and builds
 constexpr double Calm = 75, CalmAsk = 72, FirstFind = 24;  // hours in the yard, which are minutes at the stick
-static void Perks(State& s) { s.perks.fill(0); for (int i = 0; i < NLife; i++) if (s.life[i] >= 4) { const int p = int(Life[i].ways[s.life[i] - 4].perk); s.perks[p] += PerkStep[p]; } for (int i = 0; i < NHouses; i++) if (s.house[size_t(i)] >= 6) s.perks[int(Houses[i].perk)] += PerkStep[int(Houses[i].perk)]; if (s.bonus) s.perks[size_t(s.bonus)] += PerkStep[s.bonus] * YearSteps; }
+static void Perks(State& s) {
+	s.perks.fill(0); s.runs.fill(0); auto add = [&](const Gain& g) { if (g.perk == Perk::None) return; if (g.perk == Perk::Machine) s.runs[size_t(g.what)] += g.by; else s.perks[size_t(g.perk)] += g.by; };
+	for (int i = 0; i < NLife; i++) if (s.life[i] >= 4) add(Life[i].ways[s.life[i] - 4].gain); for (int i = 0; i < NHouses; i++) if (s.house[size_t(i)] >= 6) add(Houses[i].gain); if (s.bonus) for (const auto& b : Bonuses) if (int(b.gain.perk) == s.bonus) add(b.gain);
+}
+std::string Says(const State& s, const Gain& g, bool had, bool total) {
+	char b[160]; const double by = g.by, more = had ? 0 : by, all = Has_(s, g.perk) + more; const auto num = [&](const char* f, double v) { char c[160]; std::snprintf(c, 160, f, v); return std::string(c); }; const auto say = [&](std::string t, const std::string& now) { return t + (total ? now : "") + "."; }; const std::string sum = all > by + 1e-6 ? num(", %.0f%% in all", all * 100) : "";
+	switch (g.perk) {
+	case Perk::Hold: return say(num("Hold takes %.3g t more", by), num(", now %.4g t", HoldCap(s) + more));
+	case Perk::Store: return say(num("Store takes %.0f t more", by), num(", now %.0f t", StoreCap(s) + more));
+	case Perk::Fuel: { State q = s; q.perks[size_t(Perk::Fuel)] += more; return say(num("Dock propellant %.0f cr a tonne cheaper", by), num(", now %.0f cr", FuelPrice(q))); }
+	case Perk::Cool: return say(num("Cutter cools %.0f%% faster", by * 100), sum); case Perk::Ear: return say(num("Knocks read %.0f%% closer", by * 100), sum);
+	case Perk::Orders: return say(num("Orders pay %.0f%% more", by * 100), sum); case Perk::Crew: return say(num("Every machine %.0f%% faster", by * 100), sum);
+	case Perk::Machine: { const std::string n = std::string(Machines[int(g.what)].name) + num(" %.0f%% faster", by * 100); if (!total) return n + "."; double day = 0; int made = -1, have = 0; State q = s; q.runs[size_t(g.what)] += more;
+		for (const auto& m : s.yard) if (m.type == g.what) { have++; if (m.recipe < 0) continue; const auto& r = Recipes[size_t(m.recipe)]; if (made < 0) made = int(r.out); if (int(r.out) == made) day += 24 / r.hours * r.n * m.clock * Pace(q, g.what); }
+		if (!have) return n + ", once you have one."; if (made < 0) return n + ", once it is set to work."; std::snprintf(b, 160, made < int(Item::Frame) ? ", now up to %.3g t of %s a day." : ", now up to %.3g %ss a day.", day, Lower(Items[size_t(made)].name).c_str()); return n + b; }
+	default: return ""; }
+}
 static bool Fair(const State& s, const LifeWay& w) { return w.task == LifeTask::There ? w.what <= s.phase : w.task != LifeTask::Bring || w.what < int(Item::RareEarth) || s.found[size_t(w.what)]; }  // nobody asks for what cannot be had yet
 static bool Opened(const State& s, int i) {  // the nearest region first. When a near one has nothing left, somebody from further out has heard of the yard
 	const auto& d = Life[i]; const auto free = [&](int k) { const auto& e = Life[k]; return !s.life[size_t(k)] && (e.after < 0 || s.life[size_t(e.after)] == 3 + e.way) && Fair(s, e.ways[0]) && Fair(s, e.ways[1]); };
@@ -497,6 +515,7 @@ static void Turn(State& s, int i) { const int w = s.life[i] - 2; s.life[i] = uin
 double Deliver(State&);
 // ---------------------------------------------------------------- what never runs out (Strays.h)
 // One number per save counts up. Each table is walked at its own pace, so the same two parts do not meet again for a long time.
+static std::string Till(const State& s, const Gain& g) { std::string w = Says(s, g, false, false); w.pop_back(); return w + ", until the next count."; }
 static std::string Of_(Item i, double n) { char b[24]; const bool parts = i >= Item::Frame; std::snprintf(b, 24, n < 10 && std::abs(n - std::round(n)) > .05 ? "%.1f" : "%.0f", parts ? std::ceil(n - 1e-6) : n); return std::string(b) + (parts ? " " : " t of ") + Lower(Items[int(i)].name) + (parts && n > 1.01 ? "s" : ""); }
 static std::string Cap(std::string t) { t[0] = char(std::toupper(t[0])); return t; }
 static std::string Cr(double v) { char b[32]; std::snprintf(b, 32, "%.0f", v); std::string t = b; for (int i = int(t.size()) - 3; i > 0; i -= 3) t.insert(size_t(i), ","); return t + " cr"; }
@@ -533,7 +552,7 @@ Telling Spell(const State& s, const Extra& a) {
 		x = {"Cut " + row + " in a row", "You cut " + row + " in a row, and the mark is yours.", Cr(Stake(s)) + " from a wager between the yards.", LifeTask::Row, 0, a.n}; y = {std::to_string(int(a.more)) + " clean splits in " + Kinds(a.rock), "The bet is settled. You know " + Kinds(a.rock) + " better for it.", "No row needed, and you learn as much as from ten more.", LifeTask::Clean, a.rock, a.more}; break; }
 	case Sort_::Count_: { const auto tons = [](double v) { std::string q = Cr(v); return q.substr(0, q.size() - 3) + " t"; }; const auto &p = Bonuses[a.seed % NBonuses], &q = Bonuses[(a.seed + 1 + a.seed / NBonuses % (NBonuses - 1)) % NBonuses]; t.name = "The count, year " + std::to_string(a.years);
 		t.text = (a.more > 0 ? "The yard landed " + tons(a.n) + " this year, against " + tons(a.more) + " the year before. " : "The yard has landed " + tons(a.n) + " since you came. ") + "In all your time here, " + std::to_string(s.clean) + " of " + std::to_string(s.cracks) + " cuts were clean. There is money for one thing until the next count.";
-		x = {p.name, p.seen, p.gain}; y = {q.name, q.seen, q.gain}; break; }
+		x = {p.name, p.seen, Till(s, p.gain)}; y = {q.name, q.seen, Till(s, q.gain)}; break; }
 	default: break; } return t;
 }
 static bool CanFly(const State& s, int rock) { return Rocks[rock].spin <= 0 || Has(s, U::SpinMatch); }
@@ -559,7 +578,7 @@ const char* CanAnswer(const State& s, bool door, int w) { const auto& a = door ?
 bool Answer(State& s, bool door, int w) {
 	if (CanAnswer(s, door, w)) return false; auto& a = door ? s.caller : s.found_; const Telling t = Spell(s, a);
 	if (a.sort == Sort_::Order || a.sort == Sort_::Mark) { a.state = 1 + w; a.have = 0; a.due = s.hours + JobHours; Deliver(s); return true; }
-	const Extra was = a; a = Extra(); if (was.sort == Sort_::Count_) s.bonus = int(Bonuses[w == 1 ? was.seed % NBonuses : (was.seed + 1 + was.seed / NBonuses % (NBonuses - 1)) % NBonuses].perk);
+	const Extra was = a; a = Extra(); if (was.sort == Sort_::Count_) s.bonus = int(Bonuses[w == 1 ? was.seed % NBonuses : (was.seed + 1 + was.seed / NBonuses % (NBonuses - 1)) % NBonuses].gain.perk);
 	else if (w == 2) { Earn(s, Fee(s, was) * (was.sort == Sort_::People ? .5 : 1)); if (was.sort != Sort_::Log && was.sort != Sort_::Seam) s.favour[size_t(was.house)] = true; }
 	else if (was.sort == Sort_::People) s.know[was.rock] += 12; else if (was.sort == Sort_::Log || was.sort == Sort_::Seam) s.tip = was; else Stow(s, Item(was.item), was.n);
 	s.news.push_back({t.ways[w - 1].seen, s.hours}); if (was.sort != Sort_::Count_ && w == 2) Grow(s, was.house, was.sort == Sort_::People ? 2 : 1); Perks(s); return true;

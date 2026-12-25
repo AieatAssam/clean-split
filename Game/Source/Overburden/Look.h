@@ -8,4 +8,6 @@ inline FString Tonnes(double v) { return v <= 0 ? FString(TEXT("0")) : v < .995 
 inline FString Much(ob::Item i, double v) { return i >= ob::Item::Frame ? FString::Printf(TEXT("%.0f"), v) : Tonnes(v) + TEXT(" t"); }
 inline FString Low(const char* s) { FString t = Str(s); if (t.Len() > 1 && !FChar::IsUpper(t[1])) t[0] = FChar::ToLower(t[0]); return t; }
 FString ToBeat(int Named, bool Words = true);  // "90% of the rock split clean"
+inline FString Named_(ob::Item i, double n) { return Much(i, n) + (i >= ob::Item::Frame ? TEXT(" ") : TEXT(" of ")) + Low(ob::Items[int(i)].name) + (i >= ob::Item::Frame && n > 1.5 ? TEXT("s") : TEXT("")); }  // "3 frames", "12 t of glass"
+inline FString Takes(const ob::State& was, const ob::State& now) { TArray<FString> l; for (int i = 0; i < ob::NItems; i++) if (was.store[i] - now.store[i] > .004) l.Add(Named_(ob::Item(i), was.store[i] - now.store[i])); FString o; for (int i = 0; i < l.Num(); i++) o += (i ? i == l.Num() - 1 ? TEXT(" and ") : TEXT(", ") : TEXT("")) + l[i]; return o; }  // what a delivery takes out of the store, in words. Empty: nothing
 inline FString Pct(double v) { return FString::Printf(TEXT("%.0f%%"), v * 100); }
