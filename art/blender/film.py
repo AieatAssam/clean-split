@@ -1,7 +1,7 @@
 """Craft, sails and ground for the opening film, built with the yard's tools. One unit is a metre, noses point along +X.
 blender -b --factory-startup -P art/blender/film.py -- [sheet.png|-] [only,names]"""
 import pathlib, sys, numpy as np
-src = (pathlib.Path(__file__).parent/"yard.py").read_text(); head, tail = src.split("D = {}\n", 1); exec(head.replace("lamp=(1, .93, .82)", "worked=(.10,.095,.088), cityrock=(.13,.125,.12), bottle=(.20,.085,.045), worn=(.20,.195,.19), strap=(.05,.05,.052), glove=(.34,.31,.26), rime=(.8,.84,.88), pane=(1,.72,.40), leaf=(.055,.13,.03), soil=(.06,.045,.03), sandpath=(.34,.29,.22), red_=(.35,.05,.03), hazard=(.40,.23,.035), paving=(.30,.285,.26), chalk=(.42,.40,.37), cloth=(.66, .62, .54), wood=(.28, .15, .06), mirror=(.86, .87, .88), amber=(.62, .30, .08), print=(.15, .146, .14), blackfoil=(.05, .045, .04), suit=(.035, .033, .032), skin=(.42, .24, .16), hair=(.05, .03, .02), shirt=(.75, .73, .68), film=(.62, .60, .56), sand=(.42, .31, .20), moon=(.17, .165, .16), earth=(.1, .2, .4), lamp=(1, .93, .82)")); D = {}; PLAIN = {}
+src = (pathlib.Path(__file__).parent/"yard.py").read_text(); head, tail = src.split("D = {}\n", 1); exec(head.replace("lamp=(1, .93, .82)", "worked=(.10,.095,.088), cityrock=(.13,.125,.12), bottle=(.20,.085,.045), worn=(.20,.195,.19), strap=(.05,.05,.052), glove=(.34,.31,.26), rime=(.8,.84,.88), pane=(1,.72,.40), leaf=(.055,.13,.03), soil=(.06,.045,.03), sandpath=(.34,.29,.22), red_=(.35,.05,.03), hazard=(.40,.23,.035), cast0=(.25,.235,.215), cast1=(.19,.175,.158), cast2=(.29,.262,.225), cast3=(.16,.155,.15), rib=(.33,.325,.31), roofglass=(.02,.02,.02), leaf2=(.07,.08,.035), leaf3=(.035,.055,.03), grass=(.042,.050,.024), cloth_a=(.27,.075,.05), cloth_b=(.10,.15,.19), cloth_c=(.36,.25,.11), cloth_d=(.13,.14,.115), paving=(.30,.285,.26), chalk=(.42,.40,.37), cloth=(.66, .62, .54), wood=(.28, .15, .06), mirror=(.86, .87, .88), amber=(.62, .30, .08), print=(.15, .146, .14), blackfoil=(.05, .045, .04), suit=(.035, .033, .032), skin=(.42, .24, .16), hair=(.05, .03, .02), shirt=(.75, .73, .68), film=(.62, .60, .56), sand=(.42, .31, .20), moon=(.17, .165, .16), earth=(.1, .2, .4), lamp=(1, .93, .82)")); D = {}; PLAIN = {}
 def model(f): D[f.__name__] = f; return f
 def plain(f): PLAIN[f.__name__] = f; return f
 class B(B):  # film keeps the map it had when the sail was whole, however it is torn or curled
@@ -476,54 +476,29 @@ def SixRoom():  # the chamber they cut, seen only from inside: a straight way in
     m = o.modifiers.new("d", "DECIMATE"); m.ratio = .30; bpy.ops.object.modifier_apply(modifier="d"); me = o.data; me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool)); me.materials.clear(); me.materials.append(MAT["worked"])
     N = len(me.vertices); p = np.empty(N*3, np.float32); me.vertices.foreach_get("co", p); p = p.reshape(-1, 3).astype(np.float64); d1 = np.linalg.norm((p-np.array((-.95, 1.0, .25)))*np.array((1, 1, .8)), axis=1); d2 = np.linalg.norm((p-np.array((-.95, 3.3, .9)))*np.array((.8, 1, .55)), axis=1); ice = np.clip(1.05-np.minimum(d1/1.05, d2/1.0)+f3(p*2.4, 90, 4)*1.5+f3(p*9, 95, 3)*.9, 0, 1); ice = ice*ice*(3-2*ice); deepness = np.clip(1-(np.hypot(p[:, 0], p[:, 1])-4.2)/6, .0, 1)
     c = me.color_attributes.new("AO", "BYTE_COLOR", "CORNER"); li = np.empty(len(me.loops), int); me.loops.foreach_get("vertex_index", li); col = np.stack([deepness, 1-ice, deepness, np.ones(N)], -1)[li]; c.data.foreach_set("color", col.astype(np.float32).ravel()); me.uv_layers.new(name="UVMap"); me.validate(); return o
-# ---- the crater city, near enough to walk in: a floor, seven terraces cut into the crater's wall, and a garden under glass
-TERR = 7; FLOOR = 230.; STEP = 25.; RISE = 9.
-def cityz(r): return 0. if r < FLOOR else RISE*min(TERR, 1+math.floor((r-FLOOR)/STEP))
+# ---- the crater city, near enough to walk in: a floor, seven terraces cut into the crater's wall, a park, and one great roof of ribs and glass over all of it, so that there is air
+TERR = 7; FLOOR = 230.; STEP = 25.; RISE = 9.; EYES = (V((-150, -250, 150)), V((-70, -150, 140)))
+def roofz(x, y): return 86.+46.*(1-(x*x+y*y)/410.**2)
+def at(r, a, z=0): return V((math.cos(a)*r, math.sin(a)*r, z))
 @plain
 def CityGround():
     e = []
     for i in range(TERR+1): r = FLOOR+STEP*i; e += [r-.02, r+.35] if i < TERR else [r]
-    rs = np.unique(np.concatenate([np.linspace(0, FLOOR-2, 46), np.array(e), np.concatenate([np.linspace(FLOOR+STEP*i+1, FLOOR+STEP*(i+1)-1, 5) for i in range(TERR)]), FLOOR+TERR*STEP+np.linspace(0, 1, 110)**1.35*520])); th = np.linspace(math.radians(-25), math.radians(205), 1100); R_, A_ = np.meshgrid(rs, th, indexing="ij"); X, Y = R_*np.cos(A_), R_*np.sin(A_)
+    rs = np.unique(np.concatenate([np.linspace(0, FLOOR-2, 30), np.array(e), np.concatenate([np.linspace(FLOOR+STEP*i+1, FLOOR+STEP*(i+1)-1, 4) for i in range(TERR)]), FLOOR+TERR*STEP+np.linspace(0, 1, 34)**1.35*520])); th = np.linspace(math.radians(-5), math.radians(185), 640); R_, A_ = np.meshgrid(rs, th, indexing="ij"); X, Y = R_*np.cos(A_), R_*np.sin(A_)
     k = np.clip(np.floor((R_-FLOOR-.1)/STEP)+1, 0, TERR); Z = k*RISE; out_ = np.clip((R_-FLOOR-TERR*STEP)/300, 0, 2); low = .55+.45*np.clip(np.cos(A_-math.radians(62)), 0, 1); crag = np.abs(fbm(X/70, Y/70, 5, 7)); Z = Z+out_**.8*92*low*(1+fbm(X/120, Y/120, 9)*.9)-crag*46*np.clip(out_*3, 0, 1)+fbm(X/9, Y/9, 15, 5)*3.0*np.clip(out_*8, 0, 1)+fbm(X/14, Y/14, 25, 5)*.12*(R_ > 40)*(k == 0)
     v = np.stack([X, Y, Z], -1).reshape(-1, 3); n, m = R_.shape; i = np.arange(n*m).reshape(n, m); f = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); me = bpy.data.meshes.new("CityGround"); me.vertices.add(len(v)); me.vertices.foreach_set("co", v.astype(np.float32).ravel()); me.loops.add(f.size); me.loops.foreach_set("vertex_index", f.ravel()); me.polygons.add(len(f)); me.polygons.foreach_set("loop_start", np.arange(0, f.size, 4)); me.update(calc_edges=True); rc = np.repeat((rs[:-1]+rs[1:])/2 > FLOOR+TERR*STEP, m-1); me.polygons.foreach_set("use_smooth", rc)
-    uv = me.uv_layers.new(name="UVMap"); q = np.stack([X+Z*.0, Y+Z*.9], -1).reshape(-1, 2); uv.data.foreach_set("uv", q[f.ravel()].astype(np.float32).ravel()); me.materials.append(MAT["cityrock"]); me.validate(); o = bpy.data.objects.new("CityGround", me); sc.collection.objects.link(o); return o
-def at(r, a, z=0): return V((math.cos(a)*r, math.sin(a)*r, z))
-def person(b, p, mat, R_, inside=False):  # small in the picture, but standing like somebody: weight on one leg, arms, a head turned
-    h = 1.62+.22*R_.random(); p = V(p); a = R_.random()*math.tau; x = V((math.cos(a), math.sin(a), 0)); y = V((-x.y, x.x, 0)); st = .08+.16*R_.random(); hip = p+V((0, 0, h*.48)); neck = p+V((0, 0, h*.82))+x*.03
-    for k in (-1, 1): b.cyl(p+y*.10*k+x*st*k*.7, hip+y*.09*k, .070, "dark", r2=.095, n=6); sh = neck+y*.20*k-V((0, 0, .06)); el = p+V((0, 0, h*.62))+y*.29*k+x*(.05-.10*R_.random()); b.cyl(sh, el, .06, mat, r2=.05, n=6); b.cyl(el, el+V((0, 0, -.18))+x*(.05+.20*R_.random()), .05, mat, r2=.04, n=6)
-    b.cyl(hip-V((0, 0, .04)), neck, .15, mat, r2=.20, n=9); b.round(neck, .19, mat, (1, 1, .5), n=8, low=-2); b.round(p+V((0, 0, h*.93))+x*.03, .115, ("wood" if R_.random() < .5 else "sandpath") if inside else "white", (1, .9, 1.15), n=8, low=-2)
-def house(b, c, w, d, h, yaw, R_, mat, lit=.4):  # a block with a set-back top, a parapet, rows of deep windows, and what stands on a roof
-    q = Matrix.Rotation(yaw, 4, "Z"); Q = q.to_quaternion(); c = V(c); P = lambda x, y, z: c+(Q @ V((x, y, z)))
-    b.box(P(0, 0, h/2), (w, d, h), mat, .12, Q); b.box(P(0, 0, h+.12), (w+.5, d+.5, .30), "grey", .05, Q); top = h+.27
-    if R_.random() < .65: w2, d2, h2 = w*R_.uniform(.35, .65), d*.6, R_.uniform(2.6, 3.4); o = (w-w2)*(R_.random()-.5)*.7; b.box(P(o, 0, top+h2/2), (w2, d2, h2), mat, .10, Q); b.box(P(o, 0, top+h2+.08), (w2+.3, d2+.3, .16), "grey", .03, Q); [b.box(P(o+(i-1)*w2*.28, -d2/2, top+h2*.55), (w2*.18, .10, 1.0), "pane" if R_.random() < lit else "glass", 0, Q) for i in range(3)]
-    for i in range(R_.randrange(2, 5)):
-        x, y = (R_.random()-.5)*w*.8, (R_.random()-.5)*d*.7; k = R_.random()
-        if k < .4: b.box(P(x, y, top+.45), (1.3, .9, .9), "grey", .04, Q)
-        elif k < .7: b.cyl(P(x, y, top), P(x, y, top+1.3), .38, "white", n=14)
-        else: b.cyl(P(x, y, top), P(x, y, top+R_.uniform(2.5, 5)), .04, "steel", n=6)
-    nf = max(1, int(h/3.0)); fh = h/nf
-    for sx, L, D_, rot in ((0, w, d, 0), (1, d, w, math.pi/2), (2, w, d, math.pi), (3, d, w, -math.pi/2)):
-        s = Matrix.Rotation(rot, 4, "Z").to_quaternion(); m = max(1, int(L/2.3))
-        for f in range(nf):
-            for i in range(m):
-                if R_.random() < .14: continue
-                t = (i+.5)/m*L-L/2; z = f*fh+fh*.56; door = f == 0 and i == m//2 and sx % 2 == 0; b.box(c+(Q @ (s @ V((t, -D_/2-.01, 1.15 if door else z)))), (1.0, .10, 2.1 if door else .95), "pane" if R_.random() < lit else "glass", 0, Q @ s); b.box(c+(Q @ (s @ V((t, -D_/2-.12, (2.35 if door else z+.68))))), (1.6, .30, .10), "grey", 0, Q @ s)
-def dome(b, c, r, R_, lit=.5):  # printed shell over a pressure bladder: a drum, ribs, a ring of windows, a lantern on top
-    c = V(c); b.cyl(c, c+V((0, 0, r*.22)), r*1.02, "print", n=56); b.cyl(c+V((0, 0, r*.22)), c+V((0, 0, r*.27)), r*1.05, "grey", n=56); b.round(c+V((0, 0, r*.27)), r, "white", (1, 1, .62), 56, 0.)
-    for i in range(16):
-        a = i*math.tau/16; P = [c+V((math.cos(a)*r*1.012*math.cos(t), math.sin(a)*r*1.012*math.cos(t), r*.27+r*.628*math.sin(t))) for t in [k*math.pi/2/9 for k in range(9)]]; [b.cyl(p, q, .16, "grey", n=6) for p, q in zip(P, P[1:])]
-        for k in (-.28, 0, .28): a2 = (i+.5+k)*math.tau/16; p = c+V((math.cos(a2)*r*1.025, math.sin(a2)*r*1.025, r*.12)); b.box(p, (.12, r*.075, r*.085), "pane" if R_.random() < lit else "glass", 0, Matrix.Rotation(a2, 3, "Z").to_quaternion())
-    b.cyl(c+V((0, 0, r*.86)), c+V((0, 0, r*1.0)), r*.13, "grey", n=20); b.cyl(c+V((0, 0, r*.90)), c+V((0, 0, r*.96)), r*.134, "pane", n=20)
+    me.uv_layers.new(name="UVMap"); me.materials.append(MAT["cityrock"]); me.validate(); o = bpy.data.objects.new("CityGround", me); sc.collection.objects.link(o); return o
 class Many_:  # thousands of plain boxes, rods and lumps, written straight into lists: Blender's own operators walk the whole mesh for every one
     def __init__(s): s.v = []; s.f = []; s.k = []; s.sm = []; s.m = []
     def slot(s, n):
         if n not in s.m: s.m.append(n)
         return s.m.index(n)
-    def put(s, v, f, mat, smooth): o = len(s.v); k = s.slot(mat); s.v += v; s.f += [[i+o for i in q] for q in f]; s.k += [k]*len(f); s.sm += smooth if isinstance(smooth, list) else [smooth]*len(f)
+    def put(s, v, f, mat, smooth=False): o = len(s.v); k = s.slot(mat); s.v += v; s.f += [[i+o for i in q] for q in f]; s.k += [k]*len(f); s.sm += smooth if isinstance(smooth, list) else [smooth]*len(f)
+    def quad(s, a, b, c, d, mat): s.put([a, b, c, d], [[0, 1, 2, 3]], mat)
     def box(s, c, d, mat="white", bev=0, rot=None):
-        c = V(c); v = [c+((rot @ p) if rot else p) for x in (-.5, .5) for y in (-.5, .5) for z in (-.5, .5) for p in [V((x*d[0], y*d[1], z*d[2]))]]; s.put(v, [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]], mat, False)
+        c = V(c); v = [c+((rot @ p) if rot else p) for x in (-.5, .5) for y in (-.5, .5) for z in (-.5, .5) for p in [V((x*d[0], y*d[1], z*d[2]))]]; s.put(v, [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]], mat)
     def cyl(s, a, b, r, mat="white", r2=None, n=12, cap=True):
-        a, b = V(a), V(b); q = (b-a).to_track_quat("Z", "Y"); r2 = r if r2 is None else r2; v = [p+(q @ V((math.cos(j*math.tau/n)*w, math.sin(j*math.tau/n)*w, 0))) for p, w in ((a, r), (b, r2)) for j in range(n)]; s.put(v, [[j, (j+1) % n, n+(j+1) % n, n+j] for j in range(n)]+[list(range(n))[::-1], list(range(n, 2*n))], mat, [True]*n+[False]*2)
+        a, b = V(a), V(b); q = (b-a).to_track_quat("Z", "Y"); r2 = r if r2 is None else r2; v = [p+(q @ V((math.cos(j*math.tau/n)*w, math.sin(j*math.tau/n)*w, 0))) for p, w in ((a, r), (b, r2)) for j in range(n)]; s.put(v, [[j, (j+1) % n, n+(j+1) % n, n+j] for j in range(n)]+([list(range(n))[::-1], list(range(n, 2*n))] if cap else []), mat, [True]*n+([False]*2 if cap else []))
     def round(s, c, r, mat, sq=(1, 1, 1), n=12, low=0., wob=None):  # a ball, or the top of one
         c = V(c); m = max(3, n//2); v = []; t0 = low
         for i in range(m+1):
@@ -536,65 +511,199 @@ class Many_:  # thousands of plain boxes, rods and lumps, written straight into 
             n = f.normal; k = max(range(3), key=lambda i: abs(n[i])); a, b = [(1, 2), (0, 2), (0, 1)][k]
             for l, i in zip(f.loop_indices, f.vertices): p = me.vertices[i].co; uv[l].uv = (p[a], p[b])
         o = bpy.data.objects.new(name, me); sc.collection.objects.link(o); c = me.color_attributes.new("AO", "BYTE_COLOR", "CORNER"); me.color_attributes.active_color = c; return o
-@plain
-def City():
-    b = Many_(); city(b); o = b.done("City"); [setattr(q, "hide_render", q != o) for q in bpy.data.objects]; bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o; sc.render.engine = "CYCLES"; sc.cycles.samples = 16; sc.world = sc.world or bpy.data.worlds.new("w"); sc.render.bake.target = "VERTEX_COLORS"
+def baked(b, name):
+    o = b.done(name); [setattr(q, "hide_render", q != o) for q in bpy.data.objects]; bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o; sc.render.engine = "CYCLES"; sc.cycles.samples = 16; sc.world = sc.world or bpy.data.worlds.new("w"); sc.world.light_settings.distance = 6; sc.render.bake.target = "VERTEX_COLORS"
     try: p = bpy.context.preferences.addons["cycles"].preferences; p.compute_device_type = "METAL"; p.get_devices(); [setattr(d, "use", True) for d in p.devices]; sc.cycles.device = "GPU"
     except Exception as e: print("LOG cpu", e)
     bpy.ops.object.bake(type="AO", target="VERTEX_COLORS"); return o
-def city(b):
-    R_ = random.Random(12); lamp = lambda p, h=5.0: (b.cyl(p, V(p)+V((0, 0, h)), .06, "grey", n=6), b.box(V(p)+V((0, 0, h)), (.7, .28, .10), "pane", 0))
-    lo, hi = math.radians(22), math.radians(158)
-    for k in range(TERR):  # each terrace: homes cut into its face, a street along its edge, houses standing on it
-        r0 = FLOOR+STEP*k; z0 = RISE*k; z1 = z0+RISE; a = lo
+@plain
+def City(): b = Many_(); city(b); return baked(b, "City")
+@plain
+def CityFar(): b = Many_(); city(b, True); return baked(b, "CityFar")
+@plain
+def CityRoof(): b = Many_(); roof(b); return baked(b, "CityRoof")
+def roof(b):  # ribs laid slantwise both ways over a shallow vault. Each is a deep box with flanges; lighter ones between; glass above
+    R_ = random.Random(5); P = lambda x, y, d=0.: V((x, y, roofz(x, y)+d)); turn_ = math.radians(37)
+    for w in (turn_, turn_+math.radians(98)):
+        e, n = V((math.cos(w), math.sin(w), 0)), V((-math.sin(w), math.cos(w), 0))
+        for i in range(-24, 25):
+            c = i*17.; heavy = i % 2 == 0
+            if abs(c) >= 406: continue
+            L = math.sqrt(408**2-c*c); m = max(2, int(2*L/12)); pts = [n*c+e*(-L+2*L*j/m) for j in range(m+1)]
+            for p, q in zip(pts, pts[1:]):
+                if min(p.y, q.y) < -300 or max(p.x, q.x) > 390 and False: continue
+                a, z = P(p.x, p.y), P(q.x, q.y); rot = (z-a).to_track_quat("X", "Z"); mid = (a+z)/2; l = (z-a).length+.05
+                if heavy: b.box(mid-V((0, 0, 1.45)), (l, .42, 2.5), "rib", 0, rot); b.box(mid-V((0, 0, .22)), (l, 1.15, .24), "rib", 0, rot); b.box(mid-V((0, 0, 2.72)), (l, 1.15, .22), "rib", 0, rot)
+                else: b.box(mid-V((0, 0, .75)), (l, .38, 1.1), "rib", 0, rot)
+                if (mid-V((-90, -110, 120))).length < 190:  # glazing bars, only where the lens is near enough to tell
+                    for k in (4.25, 8.5, 12.75):
+                        a2, z2 = P(*(p+n*k).xy), P(*(q+n*k).xy); 
+                        if V((a2.x, a2.y, 0)).length < 404: b.box((a2+z2)/2-V((0, 0, .10)), (l, .09, .20), "rib", 0, rot)
+                    if heavy:
+                        X, Y, Z = rot @ V((1, 0, 0)), rot @ V((0, 1, 0)), rot @ V((0, 0, 1)); b.box(mid-V((0, 0, .02)), (.62, 1.5, .12), "worn", 0, rot)
+                        if (mid-V((-62, -25, 122))).length > 85: continue
+                        for j_ in range(-3, 4): b.box(mid+X*j_*l/7-V((0, 0, 1.45)), (.07, 1.0, 2.44), "rib", 0, rot)  # stiffeners, welded in
+                        for sx in (-.2, .2):
+                            for y_ in (-.62, -.42, .42, .62): c_ = mid+X*sx+Y*y_+Z*.04; b.cyl(c_, c_+Z*.07, .045, "worn", n=6)
+                        for sy in (-1, 1):
+                            for j_ in range(-7, 8): c_ = mid+X*j_*l/15+Y*sy*.5-V((0, 0, .10)); b.cyl(c_, c_+Z*.045, .03, "worn", n=5)
+                        b.cyl(mid-X*l/2+Y*.34-V((0, 0, .03)), mid+X*l/2+Y*.34-V((0, 0, .03)), .055, "strap", n=6, cap=False); b.cyl(mid-X*l/2-Y*.33-V((0, 0, .055)), mid+X*l/2-Y*.33-V((0, 0, .055)), .035, "worn", n=6, cap=False)
+    g = 8.5
+    for i in range(-48, 49):
+        for j in range(-36, 49):
+            e, n = V((math.cos(turn_), math.sin(turn_), 0)), V((-math.sin(turn_+math.radians(8)), math.cos(turn_+math.radians(8)), 0)); o = e*(i*g)+n*(j*g); Q = [o, o+e*g, o+e*g+n*g, o+n*g]
+            if max(math.hypot(q.x, q.y) for q in Q) > 407 or o.y < -300: continue
+            t = [R_.gauss(0, .012) for _ in range(4)]; b.quad(*[P(q.x, q.y, .06+t[k]) for k, q in enumerate(Q)], "roofglass")
+    for i in range(150):  # the ring it stands on
+        a, c = i*math.tau/150, (i+1)*math.tau/150; m = (a+c)/2
+        if math.sin(m) < -.4: continue
+        q = Matrix.Rotation(m-math.pi/2, 3, "Z").to_quaternion(); b.box(at(410, m, 74), (17.4, 5, 24), "cast3", 0, q); b.box(at(409, m, 86.4), (17.4, 8, 1.6), "rib", 0, q)
+        if i % 3 == 0: b.box(at(405.5, m, 72), (2.2, 5, 27), "cast3", 0, q)
+CLOTH = ("cloth_a", "cloth_b", "cloth_c", "cloth_d")
+def person(b, p, R_):  # small in the picture, but standing like somebody: weight on one leg, arms, a head turned
+    mat = R_.choice(CLOTH+("strap", "chalk")); leg = R_.choice(("strap", "dark", "cloth_d")); h = 1.62+.22*R_.random() if R_.random() < .85 else 1.1; p = V(p); a = R_.random()*math.tau; x = V((math.cos(a), math.sin(a), 0)); y = V((-x.y, x.x, 0)); st = .08+.16*R_.random(); hip = p+V((0, 0, h*.48)); neck = p+V((0, 0, h*.82))+x*.03; g = h/1.72
+    for k in (-1, 1): b.cyl(p+y*.10*k+x*st*k*.7, hip+y*.09*k, .070*g, leg, r2=.095*g, n=6); sh = neck+y*.20*g*k-V((0, 0, .06)); el = p+V((0, 0, h*.62))+y*.29*g*k+x*(.05-.10*R_.random()); b.cyl(sh, el, .06*g, mat, r2=.05*g, n=6); b.cyl(el, el+V((0, 0, -.18))+x*(.05+.20*R_.random()), .05*g, mat, r2=.04*g, n=6)
+    b.cyl(hip-V((0, 0, .04)), neck, .15*g, mat, r2=.20*g, n=8); b.round(neck, .19*g, mat, (1, 1, .5), n=8, low=-2); b.round(p+V((0, 0, h*.93))+x*.03, .115, R_.choice(("wood", "sandpath", "strap", "soil")), (1, .9, 1.15), n=7, low=-2)
+def near_(c, n):  # can the lens tell? True for a wall that faces one of the places it looks from
+    return any((e-c).dot(n) > 0 for e in EYES)
+def wall(b, o, U, w, h, nz, R_, mat, lit=.2, plain=False, door=True, batter=.02, bay=2.7):  # one cast wall: thick, leaning in a little, every opening set deep in it. o: foot of the wall at its left end; U: along it
+    U = U.normalized(); N = V((U.y, -U.x, 0)); Z = V((0, 0, 1)); nx = max(1, round(w/bay)); jit = lambda: (R_.random()-.5)*.10
+    P = lambda u, z, d=0.: o+U*(u+batter*z*(1-2*u/w))+Z*z-N*(d+batter*z)
+    if plain or not near_(o+U*w/2, N): b.quad(P(0, 0), P(w, 0), P(w, h), P(0, h), mat); return N, P
+    xs = [i*w/nx+(jit() if 0 < i < nx else 0) for i in range(nx+1)]; zs = [i*h/nz+(jit()*.6 if 0 < i < nz else 0) for i in range(nz+1)]; dn = R_.randrange(nx) if door else -1
+    for i in range(nx):
+        for j in range(nz):
+            x0, x1, z0, z1 = xs[i], xs[i+1], zs[j], zs[j+1]; a, c, d, e = P(x0, z0), P(x1, z0), P(x1, z1), P(x0, z1); isd = j == 0 and i == dn; k = R_.random()
+            if not isd and k < .24: b.quad(a, c, d, e, mat); continue
+            W = x1-x0; H = z1-z0; ow = 1.15 if isd else R_.choice((.75, .75, .95, 1.5)); oh = 2.15 if isd else R_.choice((1.1, 1.25, 1.25)); u0 = x0+(W-ow)/2+jit()*2; v0 = z0+(.0 if isd else H*.36); u1, v1 = u0+ow, min(v0+oh, z1-.25); D = .55
+            f = [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)]; g = [P(u0+.06, v0+.03, D), P(u1-.06, v0+.03, D), P(u1-.06, v1-.05, D), P(u0+.06, v1-.05, D)]
+            b.put([a, c, d, e]+f+g, [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [4, 5, 9, 8], [5, 6, 10, 9], [6, 7, 11, 10], [7, 4, 8, 11]], mat)
+            q = R_.random(); b.quad(*g, "soil" if isd and q > .3 else "pane" if q < lit else "glass" if q < .72 else R_.choice(CLOTH)); 
+            if not isd and R_.random() < .5: b.box((f[0]+f[1])/2+N*.08-Z*.05, (ow+.35, .34, .11), mat, 0, U.to_track_quat("X", "Z"))
+    return N, P
+def awning(b, P, u0, u1, z, out, R_, mat=None):
+    mat = mat or R_.choice(CLOTH); n = max(3, int((u1-u0)/.8)); top = [P(u0+(u1-u0)*i/n, z, -.03) for i in range(n+1)]; low = [P(u0+(u1-u0)*i/n, z-.75-.10*math.sin(math.pi*((i*3) % n)/n), -out) for i in range(n+1)]
+    for i in range(n): b.quad(top[i], top[i+1], low[i+1], low[i], mat); b.quad(low[i], low[i+1], low[i+1]-V((0, 0, .22)), low[i]-V((0, 0, .22)), mat)
+    for i in (0, n): b.cyl(low[i], P(u0+(u1-u0)*i/n, z-1.1, 0), .03, "worn", n=5, cap=False)
+def washing(b, a, c, R_):
+    a, c = V(a), V(c); L = (c-a).length; dip = lambda t: a.lerp(c, t)-V((0, 0, .035*L*4*t*(1-t))); [b.cyl(dip(i/8), dip((i+1)/8), .012, "strap", n=4, cap=False) for i in range(8)]; t = .08
+    while t < .9:
+        w = R_.uniform(.35, .9)/L; h = R_.uniform(.5, 1.2)
+        if R_.random() < .8: p, q = dip(t), dip(min(.95, t+w)); k = V((R_.random()-.5, R_.random()-.5, 0))*.12; b.quad(p, q, q-V((0, 0, h))+k, p-V((0, 0, h*R_.uniform(.9, 1.05)))+k, R_.choice(("chalk", "chalk")+CLOTH))
+        t += w+R_.uniform(.02, .08)
+def stair(b, p, d, up, w, n_, mat):  # solid steps with a side wall
+    d = d.normalized(); q = d.to_track_quat("X", "Z"); s = V((-d.y, d.x, 0))
+    for i in range(n_): h = up*(i+1)/n_; b.box(V(p)+d*(i+.5)*.30+V((0, 0, h/2)), (.31, w, h), mat, 0, q)
+    b.cyl(V(p)+s*(-w/2+.05)+V((0, 0, .95)), V(p)+s*(-w/2+.05)+d*n_*.30+V((0, 0, up+.95)), .03, "worn", n=5)
+def house(b, c, w, d, h, yaw, R_, mat, lit=.2, plain=False):  # cast in Ceres rock: battered walls half a metre thick, a rough parapet, and on it, against it and hung from it whatever people put there
+    c = V(c); q = Matrix.Rotation(yaw, 3, "Z"); X, Y = q @ V((1, 0, 0)), q @ V((0, 1, 0)); nz = max(1, round(h/3.0)); C_ = [c-X*w/2-Y*d/2, c+X*w/2-Y*d/2, c+X*w/2+Y*d/2, c-X*w/2+Y*d/2]; F_ = []
+    for i, (U, L) in enumerate(((X, w), (Y, d), (-X, w), (-Y, d))): F_.append((U, L)+wall(b, C_[i], U, L, h, nz, R_, mat, lit, plain, door=i % 2 == 0))
+    t = .02*h; T = [p+(c-p).normalized()*t*1.41+V((0, 0, h)) for p in C_]; b.quad(*[p+V((0, 0, -.35)) for p in T], mat); m = 6
+    for i in range(4):  # the parapet, cast in short lengths and chipped since
+        a, e = T[i], T[(i+1) % 4]; u = (e-a).normalized(); n = V((u.y, -u.x, 0)); hs = [.55+.16*(R_.random()-.5)-(.22 if R_.random() < .08 else 0) for _ in range(m+1)]
+        if plain: hs = [.5]*(m+1)
+        for j in range(m if not plain else 1):
+            k = m if not plain else 1; p0, p1 = a.lerp(e, j/k), a.lerp(e, (j+1)/k); z0, z1 = V((0, 0, hs[j])), V((0, 0, hs[j+1] if not plain else hs[0])); i0, i1 = p0-n*.40, p1-n*.40; b.quad(p0, p1, p1+z1, p0+z0, mat); b.quad(p0+z0, p1+z1, i1+z1, i0+z0, mat); b.quad(i1-V((0, 0, .35)), i0-V((0, 0, .35)), i0+z0, i1+z1, mat)
+    if plain: return
+    top = c+V((0, 0, h-.35)); rp = lambda: top+X*(R_.random()-.5)*w*.72+Y*(R_.random()-.5)*d*.66; k = R_.random()
+    if k < .5 and h < 8: w2, d2 = w*R_.uniform(.35, .55), d*.55; o = X*(w-w2)*.5*R_.choice((-.8, .8))+Y*d*.12; house(b, top+o, w2, d2, 2.9, yaw, R_, mat, lit, True) if R_.random() < .3 else [wall(b, top+o+(X*sx*w2/2+Y*sy*d2/2), U, L, 2.9, 1, R_, mat, lit, door=False) for sx, sy, U, L in ((-1, -1, X, w2), (1, -1, Y, d2), (1, 1, -X, w2), (-1, 1, -Y, d2))] and b.box(top+o+V((0, 0, 2.95)), (w2+.3, d2+.3, .22), mat, 0, q.to_quaternion())
+    for i in range(R_.randrange(2, 6)):
+        p = rp(); k = R_.random()
+        if k < .3: b.cyl(p+V((0, 0, .35)), p+V((0, 0, 1.75)), .55, "worn", n=12); [b.box(p+V((s_*.35, 0, .17)), (.08, .9, .35), "worn") for s_ in (-1, 1)]
+        elif k < .5: b.box(p+V((0, 0, .45)), (1.1, .8, .9), "worn", 0, q.to_quaternion())
+        elif k < .75: b.cyl(p, p+V((0, 0, R_.uniform(.8, 1.6))), .11, "worn", n=7)
+        else: b.box(p+V((0, 0, .25)), (1.8, .7, .5), mat, 0, q.to_quaternion()); leaves(b, p+V((0, 0, .6)), (.9, .35, .35), 60, R_, .13)
+    U, L, N, P = F_[0]
+    if near_(c, N):
+        for i in range(R_.randrange(1, 3)): u = R_.uniform(.06, .94)*L; b.cyl(P(u, 0, -.12), P(u, h+.3, -.12), .07, "worn", n=6); [b.box(P(u, z, -.07), (.22, .22, .08), "worn") for z in (1.2, h*.6)]
+        if R_.random() < .55: u = R_.uniform(.05, .6)*L; awning(b, P, u, min(L-.2, u+R_.uniform(2.2, 4.2)), 2.75, 1.5, R_)
+        if R_.random() < .45 and h > 5: washing(b, P(L*.1, h*.62, -.9), P(L*.8, h*.66, -.9), R_); [b.cyl(P(L*s_, h*.62, 0), P(L*s_, h*.62, -1.0), .025, "worn", n=5) for s_ in (.1, .8)]
+        if R_.random() < .30: stair(b, c-X*w*.45-Y*(d/2+.65), X, min(h, 3.1), 1.1, 14, mat)
+def leaves(b, c, r, n, R_, s=.16, mats=("leaf", "leaf", "leaf2", "leaf3")):  # single leaves and sprays, turned every way: a crown is mostly gaps
+    c = V(c); by = {m: ([], []) for m in set(mats)}
+    for i in range(n):
+        d = V((R_.gauss(0, 1), R_.gauss(0, 1), R_.gauss(0, 1))).normalized()*(R_.random()**.42); p = c+V((d.x*r[0], d.y*r[1], d.z*r[2])); a = V((R_.gauss(0, 1), R_.gauss(0, 1), R_.gauss(0, .5))).normalized(); q = a.cross(V((R_.gauss(0, .5), R_.gauss(0, .5), 1))).normalized(); g = s*R_.uniform(.6, 1.5); v, f = by[R_.choice(mats)]; k = len(v); v += [p-a*g, p+q*g*.55-V((0, 0, g*.2)), p+a*g-V((0, 0, g*.45)), p-q*g*.55-V((0, 0, g*.2))]; f.append([k, k+1, k+2, k+3])
+    for m, (v, f) in by.items():
+        if f: b.put(v, f, m)
+def tree(b, c, R_):
+    c = V(c); H = R_.uniform(4.5, 8.5); kind = R_.random(); lean = V((R_.gauss(0, .06), R_.gauss(0, .06), 0)); m = c+lean*H*.4+V((0, 0, H*.42)); b.cyl(c, m, .17, "wood", r2=.11, n=7); mats = R_.choice((("leaf", "leaf2", "leaf3"), ("leaf", "leaf", "leaf3"), ("leaf2", "leaf2", "leaf"), ("leaf3", "leaf", "leaf3")))
+    if kind < .25: leaves(b, m+V((0, 0, H*.32)), (H*.14, H*.14, H*.42), 420, R_, .28, mats); b.cyl(m, m+V((0, 0, H*.4)), .1, "wood", r2=.03, n=5); return
+    for i in range(R_.randrange(5, 9)):
+        a = R_.random()*math.tau; e = m+V((math.cos(a)*H*R_.uniform(.12, .30), math.sin(a)*H*R_.uniform(.12, .30), H*R_.uniform(.08, .44))); b.cyl(m-V((0, 0, R_.random()*.5)), e, .07, "wood", r2=.03, n=5, cap=False); s = H*R_.uniform(.15, .22); leaves(b, e, (s, s, s*.72), 125, R_, .30, mats)
+def dome(b, c, r, R_, lit=.35):  # a printed hall: a drum with deep openings, a shell cast in lifts, ribs, a lantern
+    c = V(c); n = 26
+    for i in range(n): a = i*math.tau/n; p, q = c+V((math.cos(a)*r, math.sin(a)*r, 0)), c+V((math.cos(a+math.tau/n)*r, math.sin(a+math.tau/n)*r, 0)); wall(b, p, q-p, (q-p).length, r*.27, 1, R_, "cast2", lit, door=i % 5 == 0, batter=0)
+    m = 11; v = []
+    for j in range(m+1):
+        for s_ in ((0,) if j in (0, m) else (0, 1)): t = j*math.pi/2/m*.94; g = r*(1.03-.012*s_); v += [c+V((math.cos(i*math.tau/64)*g*math.cos(t), math.sin(i*math.tau/64)*g*math.cos(t), r*.27+r*.60*math.sin(t))) for i in range(64)]
+    k = len(v)//64; b.put(v, [[j*64+i, j*64+(i+1) % 64, (j+1)*64+(i+1) % 64, (j+1)*64+i] for j in range(k-1) for i in range(64)], "cast2")
+    for i in range(13): a = i*math.tau/13; P = [c+V((math.cos(a)*r*1.035*math.cos(t), math.sin(a)*r*1.035*math.cos(t), r*.27+r*.615*math.sin(t))) for t in [k_*math.pi/2/9 for k_ in range(9)]]; [b.box((p+q)/2, ((q-p).length+.1, .45, .35), "cast3", 0, (q-p).to_track_quat("X", "Z")) for p, q in zip(P, P[1:])]
+    b.cyl(c+V((0, 0, r*.84)), c+V((0, 0, r*1.0)), r*.13, "worn", n=16); b.cyl(c+V((0, 0, r*.89)), c+V((0, 0, r*.95)), r*.134, "pane", n=16)
+def city(real, far_=False):  # built twice from the same throw of the dice: what the light can reach, and the terraces above it, which need no shadows
+    none = Many_(); b = real
+    R_ = random.Random(12); lamp = lambda p, h=5.0: (b.cyl(p, V(p)+V((0, 0, h)), .06, "worn", n=6), b.box(V(p)+V((0, 0, h)), (.7, .28, .10), "pane", 0))
+    lo, hi = math.radians(28), math.radians(140); TONE = ("cast1", "cast0", "cast2", "cast0", "cast3", "cast1", "cast2"); OTHER = ("cast0", "cast2", "cast3", "cast1", "cast0", "cast3", "cast1")
+    for k in range(TERR):  # each terrace: homes cut into its face, a street along its edge, houses standing on it. The stone came from the same cut, so each terrace keeps to its own
+        b = real if (k > 3) == far_ else none; r0 = FLOOR+STEP*k; z0 = RISE*k; z1 = z0+RISE; a = lo; far = k > 3; tone = lambda: TONE[k] if R_.random() < .8 else OTHER[k]
         while a < hi:
-            w = R_.uniform(8, 13); da = w/r0; m = a+da/2; q = Matrix.Rotation(m-math.pi/2, 3, "Z").to_quaternion(); c = at(r0-.25, m, z0+RISE/2)
-            if R_.random() < .86:
-                b.box(c, (w-.9, 1.2, RISE-.7), R_.choice(("block", "block", "print", "white")), .12, q)
-                for f in range(3):
-                    for i in range(int((w-2)/2.1)):
-                        if R_.random() < .12: continue
-                        x = (i+.5)*2.1-(w-2)/2; b.box(c+(q @ V((x, -.62, -RISE/2+1.75+f*2.65))), (.95, .08, 1.0), "pane" if R_.random() < .24 else "glass", 0, q); 
-                    b.box(c+(q @ V((0, -1.0, -RISE/2+3.02+f*2.65))), (w-1.2, .9, .14), "grey", 0, q)
-            else:  # steps between streets
-                for i in range(24): b.box(c+(q @ V((-w*.36+i*w*.03, -1.3, -RISE/2+(i+1)*RISE/24-.1))), (w*.032, 2.0, .22), "grey", 0, q)
-            for s in (z1,): b.box(at(r0+.35, m, s+1.05), (w, .05, .06), "steel", 0, q); b.box(at(r0+.35, m, s+.55), (w, .04, .05), "steel", 0, q); b.box(at(r0+.35, a, s+.5), (.07, .07, 1.0), "steel", 0, q)
-            b.box(at(r0+3.4, m, z1+.05), (w+.1, 4.6, .10), "deck", 0, q); b.box(at(r0+6.0, m, z1+.10), (w+.1, .5, .20), "block", 0, q); a += da
+            w = R_.uniform(8, 13); da = w/r0; m = a+da/2; q = Matrix.Rotation(m-math.pi/2, 3, "Z"); X, Y = q @ V((1, 0, 0)), q @ V((0, 1, 0)); Q = q.to_quaternion(); c = at(r0-.6, m, z0); mt = tone()
+            if R_.random() < .85:
+                N, P = wall(b, c-X*w/2, X, w, RISE, 3, R_, mt, .22, False, True, .012, 2.6 if not far else 3.4)
+                for f in (1, 2):
+                    if R_.random() < .75: s = R_.uniform(.0, .3)*w; l = R_.uniform(.45, .7)*w; b.box(P(s+l/2, f*3.0-.05, -.55), (l, 1.2, .20), mt, 0, Q); b.box(P(s+l/2, f*3.0+.95, -1.1), (l, .04, .05), "worn", 0, Q); [b.cyl(P(s+l*i/6, f*3.0, -1.1), P(s+l*i/6, f*3.0+.95, -1.1), .02, "worn", n=4, cap=False) for i in range(7)] if not far else 0; R_.random() < .35 and not far and washing(b, P(s+.2, f*3.0+1.95, -1.0), P(s+l-.2, f*3.0+1.9, -1.0), R_)
+                if not far and R_.random() < .5: u = R_.uniform(0, .5)*w; awning(b, P, u, u+R_.uniform(2.4, 4), 2.8, 1.7, R_)
+                if not far and R_.random() < .6: u = R_.random()*w; b.cyl(P(u, 0, -.12), P(u, RISE, -.12), .08, "worn", n=6)
+            else: stair(b, c-X*w*.36-Y*1.1, X, RISE, 2.2, 24, mt); b.box(c+V((0, 0, RISE/2)), (w, .8, RISE), mt, 0, Q)
+            for j in range(3): b.box(at(r0+.2, m, z1+.45)+X*(j-1)*w/3, (w/3+.02, .5, .9+.14*(R_.random()-.5)), mt, 0, Q)
+            b.box(at(r0+3.4, m, z1+.05), (w+.1, 5.4, .10), "paving", 0, Q); b.box(at(r0+6.3, m, z1+.10), (w+.1, .5, .20), mt, 0, Q); a += da
         a = lo+.02
         while a < hi-.03:
-            w, d, h = R_.uniform(8, 16), R_.uniform(7, 10), R_.choice((3.2, 6.2, 6.2, 8.4)); r = r0+13.0; m = a+w/2/r
-            if R_.random() < .80: house(b, at(r, m, z1), w, d, h, m-math.pi/2, R_, R_.choice(("block", "white", "print", "block")), .20)
-            else: b.cyl(at(r, m, z1), at(r, m, z1+R_.uniform(4, 7)), 2.6, "white", n=24); b.cyl(at(r+6, m, z1), at(r+6, m, z1+4), 1.8, "grey", n=20)
-            a += (w+R_.uniform(3, 9))/r
-        for i in range(46): m = lo+(hi-lo)*(i+.5)/46; lamp(at(r0+1.4, m, z1))
-        for i in range(26): person(b, at(r0+R_.uniform(1.6, 5.4), R_.uniform(lo, hi), z1+.1), R_.choice(("white", "orange", "white", "yellow")), R_)
-    for a in (48, 76, 104, 132):  # streets from the garden to the terraces
-        a = math.radians(a); q = Matrix.Rotation(a, 3, "Z").to_quaternion(); b.box(at(196, a, .10), (68, 7, .16), "deck", 0, q); [b.box(at(196, a, .14)+(q @ V((0, s*3.8, 0))), (68, .5, .24), "block", 0, q) for s in (-1, 1)]; [lamp(at(166+i*12, a, .1)+(q @ V((0, 4.4, 0)))) for i in range(6)]
-    for i in range(120): a, c = lo+(hi-lo)*i/120, lo+(hi-lo)*(i+1)/120; m = (a+c)/2; q = Matrix.Rotation(m-math.pi/2, 3, "Z").to_quaternion(); b.box(at(222, m, .12), (222*(c-a)+.3, 8, .20), "deck", 0, q); [b.box(at(222+s*.72, m, .27), (222*(c-a)+.1, .09, .10), "steel", 0, q) for s in (-1, 1)]
-    for i in range(3): m = math.radians(82)-i*.057; q = Matrix.Rotation(m-math.pi/2, 3, "Z").to_quaternion(); c = at(222, m, 1.9); b.box(c, (12, 2.7, 2.7), "white", .35, q); b.box(c+V((0, 0, .35)), (11, 2.76, .95), "pane", .05, q); b.box(c+V((0, 0, -1.05)), (12.05, 2.75, .35), "orange", .05, q)
-    dome(b, (-92, 166, 0), 21, R_); dome(b, (-122, 118, 0), 14, R_); dome(b, (104, 160, 0), 17, R_); dome(b, (62, 196, 0), 10, R_); dome(b, (-44, 200, 0), 9, R_)
-    for x, y, w, d, h, t in ((-66, 104, 20, 11, 6.4, .2), (-96, 82, 15, 12, 9.2, .1), (-148, 158, 18, 10, 6.4, -.4), (64, 112, 18, 11, 9.2, -.1), (92, 100, 13, 12, 6.4, -.25), (126, 122, 20, 10, 6.4, -.5), (138, 172, 15, 11, 9, .4), (18, 204, 17, 9, 6.4, 0), (-14, 206, 13, 8, 9, 0), (72, 74, 16, 10, 6.4, -.2), (-60, 60, 14, 10, 6.4, .3), (112, 60, 18, 11, 9.2, -.1), (-112, 48, 20, 12, 6.4, .2)): house(b, (x, y, 0), w, d, h, t, R_, R_.choice(("block", "white", "print")), .22)
-    # the garden: eighty metres of ribs and clear glass, trees, beds, a pool, a path with benches, and people who came to see it get light
-    gx, gy, hw, hd, hh = 0, 140, 42, 14, 12.5; b.box((gx, gy, .35), (2*hw+3, 2*hd+3, .7), "block", .1); b.box((gx, gy, .72), (2*hw-.5, 2*hd-.5, .10), "soil", 0)
-    arch = lambda x: [V((gx+x, gy+math.cos(t)*hd, .7+math.sin(t)*hh)) for t in [math.pi*k/16 for k in range(17)]]
-    for i in range(15): x = -hw+i*6.; P = arch(x); [b.cyl(p, q, .15 if i % 7 else .26, "white", n=8) for p, q in zip(P, P[1:])]
-    for k in range(17): t = math.pi*k/16; b.cyl((gx-hw, gy+math.cos(t)*hd, .7+math.sin(t)*hh), (gx+hw, gy+math.cos(t)*hd, .7+math.sin(t)*hh), .07, "white", n=6)
-    for s in (-1, 1): [b.cyl((gx+s*hw, gy+y, .7), (gx+s*hw, gy+y, .7+hh*math.sqrt(1-(y/hd)**2)), .09, "white", n=6) for y in range(-12, 13, 3)]; [b.cyl((gx+s*hw, gy-hd*math.sqrt(1-(z/hh)**2), .7+z), (gx+s*hw, gy+hd*math.sqrt(1-(z/hh)**2), .7+z), .07, "white", n=6) for z in (4, 8)]; b.box((gx+s*(hw+3), gy, 2.2), (6, 5, 3.2), "white", .3); b.box((gx+s*(hw+6.05), gy, 1.9), (.1, 2.2, 2.4), "pane", 0)
-    b.box((gx, gy, .80), (2*hw-2, 3.4, .08), "sandpath", 0)
-    for s in (-1, 1):
-        for i in range(6):
-            x = -35+i*14; b.box((gx+x, gy+s*6.6, .95), (11.6, 7.2, .5), "block", .08); 
-            for j in range(260): c = V((gx+x+(R_.random()-.5)*10.8, gy+s*6.6+(R_.random()-.5)*6.4, 1.2)); b.round(c+V((0, 0, R_.random()*.35)), R_.uniform(.10, .42), "leaf" if R_.random() < .93 else "hazard", n=5, low=-2, wob=lambda: R_.uniform(.6, 1.35))
-            for t in range(2 if i % 2 else 1):
-                c = V((gx+x+(-3 if t else 2.4)+R_.random(), gy+s*(5.2+2.2*t), 1.1)); H = R_.uniform(4.2, 6.4); b.cyl(c, c+V((0, 0, H*.55)), .16, "wood", r2=.10, n=8)
-                for j in range(150): d = V((R_.gauss(0, 1), R_.gauss(0, 1), R_.gauss(0, .8))); d = d.normalized()*(R_.random()**.4)*V((1.9, 1.9, 1.6)).x; b.round(c+V((0, 0, H*.72))+V((d.x, d.y, d.z*.8)), R_.uniform(.12, .34), "leaf", n=5, low=-2, wob=lambda: R_.uniform(.7, 1.3))
-    for i in range(12): x = -36+i*6.6; b.box((gx+x, gy+(1.25 if i % 2 else -1.25), 1.12), (1.7, .45, .07), "wood", 0); [b.box((gx+x+s*.7, gy+(1.25 if i % 2 else -1.25), .95), (.08, .4, .32), "grey", 0) for s in (-1, 1)]
-    for i in range(34): person(b, (gx+R_.uniform(-39, 39), gy+R_.uniform(-1.5, 1.5), .84), R_.choice(("orange", "white", "yellow", "suit", "red_")), R_, True)
-    b.box((gx, gy-30, .10), (110, 26, .14), "paving", 0); [b.box((gx+x, gy-30, .19), (.14, 26, .012), "deck", 0) for x in range(-54, 55, 6)]; [b.box((gx, gy-30+y, .19), (110, .14, .012), "deck", 0) for y in (-12, -6, 0, 6, 12)]  # the square in front
-    for i in range(46): person(b, (gx+R_.gauss(0, 24), gy-20+R_.gauss(0, 5), .18), R_.choice(("white", "white", "orange", "yellow")), R_)
-    for x in range(-48, 49, 16): lamp((gx+x, gy-42, .2)); lamp((gx+x, gy-18, .2))
-    for i in range(5): x = -44+i*22; b.box((gx+x, gy-36, .55), (5, 1.6, .8), "block", .1)
-    b.cyl((86, 134, 0), (86, 134, 26), .35, "steel", r2=.18, n=10); b.box((86, 134, 26), (2.6, 2.6, .5), "grey", .05)
+            w, d, h = R_.uniform(7, 14), R_.uniform(7, 10), R_.choice((3.2, 5.9, 5.9, 8.6)); r = r0+13.0+R_.uniform(-1.5, 1.5); m = a+w/2/r
+            if R_.random() < .90: house(b, at(r, m, z1), w, d, h, m-math.pi/2+R_.gauss(0, .05), R_, tone(), .20) if not far else (house(b, at(r, m, z1), w, d, h, m-math.pi/2, R_, tone(), .20, True), [b.box(at(r-d/2-.02+.02*2, m, z1+zz)+(Matrix.Rotation(m-math.pi/2, 3, "Z") @ V((x, -.05, 0))), (1.0, .10, 1.2), "pane" if R_.random() < .22 else "glass", 0, Matrix.Rotation(m-math.pi/2, 3, "Z").to_quaternion()) for zz in ([1.7, 4.6, 7.4][:max(1, round(h/3))]) for x in np.arange(-w/2+1.6, w/2-1, 2.6) if R_.random() < .8])
+            elif not far: tree(b, at(r-3, m, z1), R_)
+            a += (w+R_.uniform(1.5, 6))/r
+        for i in range(40 if not far else 26): m = lo+(hi-lo)*(i+.5)/(40 if not far else 26); lamp(at(r0+1.4, m, z1))
+        if not far:
+            for i in range(24): person(b, at(r0+R_.uniform(1.6, 5.4), R_.uniform(lo, hi), z1+.1), R_)
+    b = none if far_ else real
+    for a in (48, 76, 104, 132):  # streets from the park to the terraces
+        a = math.radians(a); q = Matrix.Rotation(a, 3, "Z").to_quaternion(); b.box(at(196, a, .10), (68, 7, .16), "paving", 0, q); [b.box(at(196, a, .14)+(q @ V((0, s*3.8, 0))), (68, .5, .24), "cast0", 0, q) for s in (-1, 1)]; [lamp(at(166+i*12, a, .1)+(q @ V((0, 4.4, 0)))) for i in range(6)]
+    for i in range(120): a, c = lo+(hi-lo)*i/120, lo+(hi-lo)*(i+1)/120; m = (a+c)/2; q = Matrix.Rotation(m-math.pi/2, 3, "Z").to_quaternion(); b.box(at(222, m, .12), (222*(c-a)+.3, 8, .20), "paving", 0, q); [b.box(at(222+s*.72, m, .27), (222*(c-a)+.1, .09, .10), "worn", 0, q) for s in (-1, 1)]
+    for i in range(3): m = math.radians(84)-i*.057; q = Matrix.Rotation(m-math.pi/2, 3, "Z").to_quaternion(); c = at(222, m, 1.9); b.box(c, (12, 2.7, 2.6), "chalk", .35, q); b.box(c+V((0, 0, 1.4)), (11.4, 2.2, .3), "worn", 0, q); [b.box(c+(q @ V((x, -1.36, .35))), (1.5, .06, 1.0), "pane", 0, q) for x in (-4.6, -2.8, -1, .8, 2.6, 4.4)]; b.box(c+V((0, 0, -1.05)), (12.05, 2.75, .35), "cloth_a", .05, q)
+    dome(b, (-92, 166, 0), 19, R_); dome(b, (104, 164, 0), 16, R_); dome(b, (56, 200, 0), 9, R_)
+    keep = lambda x, y: (abs(x) < 58 and 90 < y < 166) or any(math.hypot(x-u, y-v) < g for u, v, g in ((-92, 166, 23), (104, 164, 20), (56, 200, 12))) or any(abs(x*math.sin(t)-y*math.cos(t)) < 5 and math.hypot(x, y) > 164 for t in map(math.radians, (48, 76, 104, 132)))
+    for r in (204, 183, 160, 138, 116, 95, 74):  # the old town on the floor: rows with lanes between, broken by yards with a tree in them
+        a = math.radians(8)
+        while a < math.radians(172):
+            w, d, h = R_.uniform(9, 16), R_.uniform(8, 11), R_.choice((3.2, 5.9, 5.9, 8.6)); m = a+w/2/r; p = at(r+R_.uniform(-1.8, 1.8), m)
+            if not any(keep(*(p+at(w*.45, m+math.pi/2*q_)).xy) for q_ in (-1, 0, 1)): house(b, p, w, d, h, m-math.pi/2+R_.gauss(0, .07), R_, R_.choice(("cast0", "cast1", "cast2", "cast0")), .22) if R_.random() < .84 else [tree(b, p+V((R_.uniform(-4, 4), R_.uniform(-3, 3), 0)), R_) for _ in range(2)]
+            if R_.random() < .5: q_ = at(r-9.5, m); keep(*q_.xy) or person(b, q_, R_)
+            a += (w+R_.uniform(1.2, 5))/r
+        for i in range(110):  # its lane, and what people grow and wall in behind
+            m = math.radians(8+164*(i+.5)/110); q_ = at(r-9.6, m); k = Matrix.Rotation(m-math.pi/2, 3, "Z").to_quaternion(); L = r*math.radians(164)/110
+            if keep(*q_.xy) or (abs(q_.x) < 74 and q_.y < 172): continue
+            b.box(q_+V((0, 0, .06)), (L+.1, 3.4, .12), "paving", 0, k)
+            if R_.random() < .30: o = at(r+6.6, m); b.box(o+V((0, 0, .5)), (L, .35, 1.0), "cast1", 0, k)
+            if R_.random() < .22: o = at(r+4.4+R_.random(), m, .15); b.box(o, (min(L*.8, 5), 2.2, .5), "soil", 0, k); [leaves(b, o+(k @ V((0, y_, .4))), (min(L*.35, 2.2), .22, .22), 36, R_, .21, ("leaf3", "leaf2", "leaf")) for y_ in (-.7, 0, .7)]
+        if r > 160: [keep(*at(r-10, math.radians(20+i*6.5)).xy) or lamp(at(r-10, math.radians(20+i*6.5))) for i in range(22)]
+    for x, y in ((-50, 172), (-24, 176), (10, 176), (34, 173)): tree(b, (x, y, 0), R_)
+    # the park: lawns and beds behind low walls, a round pool, paths, benches, big trees; and in front of it the square, with a market
+    gx, gy = 0, 142; b.box((gx, gy, .06), (96, 38, .20), "sandpath", 0); pool = V((gx+4, gy, 0)); b.cyl(pool, pool+V((0, 0, .62)), 6.4, "cast2", n=48); b.cyl(pool+V((0, 0, .5)), pool+V((0, 0, .635)), 5.7, "glass", n=48); b.cyl(pool, pool+V((0, 0, 1.6)), .5, "cast2", r2=.3, n=12); b.cyl(pool+V((0, 0, 1.5)), pool+V((0, 0, 1.75)), 1.5, "cast2", n=20)
+    for x0, x1, s in [(-46, -26, -1), (-23, -5, -1), (13, 29, -1), (32, 46, -1), (-46, -30, 1), (-27, -5, 1), (13, 34, 1), (37, 46, 1)]:
+        cx, wx, cy = (x0+x1)/2, x1-x0, gy+s*10.6; b.box((gx+cx, cy, .35), (wx, 13.6, .6), "cast2", 0); b.box((gx+cx, cy, .62), (wx-.8, 12.8, .16), "grass", 0)
+        for i in range(int(wx*11)): px, py = (R_.random()-.5)*(wx-1.2), (R_.random()-.5)*12.2; leaves(b, (gx+cx+px, cy+py, .72), (.8, .8, .06), 6, R_, .13, ("leaf3", "leaf2", "leaf"))
+        for i in range(int(wx/2.2)): px = (R_.random()-.5)*(wx-2); leaves(b, (gx+cx+px, cy-s*(4.9+R_.random()), 1.0), (1.0, .6, .40), 70, R_, .20, R_.choice((("leaf", "leaf3"), ("leaf2", "leaf"), ("leaf", "leaf", "leaf2", "cloth_a"), ("leaf3", "leaf2", "chalk"))))
+        for i in range(max(2, int(wx/5.2))): tree(b, (gx+x0+(i+.5)*wx/max(2, int(wx/5.2))+R_.gauss(0, .8), cy+R_.uniform(-4, 4), .6), R_)
+    for i in range(12): x = -44+i*8; s = 1 if i % 2 else -1; b.box((gx+x, gy+s*2.4, .62), (1.8, .5, .07), "wood", 0); [b.box((gx+x+e*.7, gy+s*2.4, .36), (.10, .42, .46), "cast1", 0) for e in (-1, 1)]
+    for i in range(70): u = gx+R_.uniform(-44, 44); abs(u-pool.x) < 8 or person(b, (u, gy+R_.uniform(-2.6, 2.6), .16), R_)
+    b.box((gx, gy-33, .08), (112, 27, .16), "paving", 0); [b.box((gx+x, gy-33, .165), (.10, 27, .02), "cast1", 0) for x in range(-54, 55, 6)]; [b.box((gx, gy-33+y, .165), (112, .10, .02), "cast1", 0) for y in (-12, -6, 0, 6, 12)]
+    for i in range(9):  # stalls
+        x = gx-46+i*9.5+R_.uniform(-1, 1); y = gy-25+R_.uniform(-.8, .8)-(5 if i % 3 == 1 else 0); m = R_.choice(CLOTH); [b.cyl((x+sx*1.7, y+sy*1.2, .1), (x+sx*1.7, y+sy*1.2, 2.5+.3*sy), .04, "wood", n=5) for sx in (-1, 1) for sy in (-1, 1)]; n = 6
+        for j in range(n): u0, u1 = -2+4*j/n, -2+4*(j+1)/n; g = lambda u, yy: V((x+u, y+yy, 2.55+.25*yy/1.2-.10*math.cos(u*math.pi*.9)*(abs(yy) < .1))); b.quad(g(u0, -1.5), g(u1, -1.5), g(u1, 1.5), g(u0, 1.5), m if j % 2 else "chalk"); b.quad(g(u0, -1.5), g(u1, -1.5), g(u1, -1.5)-V((0, 0, .28)), g(u0, -1.5)-V((0, 0, .28)), m if j % 2 else "chalk")
+        b.box((x, y, .55), (3.2, 1.0, .85), "wood", 0); leaves(b, (x, y, 1.05), (1.3, .35, .10), 60, R_, .12, ("leaf", "cloth_a", "hazard", "leaf2", "cloth_b")); [person(b, (x+R_.uniform(-2.4, 2.4), y-1.4-R_.random()*1.4, .16), R_) for _ in range(R_.randrange(2, 5))]
+    for i in range(70): person(b, (gx+R_.gauss(0, 27), gy-31+R_.gauss(0, 5), .17), R_)
+    for x in range(-48, 49, 16): lamp((gx+x, gy-45, .1)); lamp((gx+x, gy-20.6, .1))
+    for i in range(5): x = -40+i*20; b.box((gx+x, gy-40, .45), (4.4, 1.5, .8), "cast2", 0); tree(b, (gx+x, gy-40, .7), R_)
 @plain
 def Globe():
     n, m = 512, 256; me = bpy.data.meshes.new("Globe"); lo = np.linspace(-np.pi, np.pi, n+1); la = np.linspace(np.pi/2, -np.pi/2, m+1); A, L = np.meshgrid(la, lo, indexing="ij"); v = np.stack([np.cos(A)*np.cos(L), np.cos(A)*np.sin(L), np.sin(A)], -1).reshape(-1, 3); uvs = np.stack([(L+np.pi)/(2*np.pi), (A+np.pi/2)/np.pi], -1).reshape(-1, 2); i = np.arange((m+1)*(n+1)).reshape(m+1, n+1); f = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4)

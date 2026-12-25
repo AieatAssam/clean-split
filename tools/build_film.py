@@ -47,7 +47,7 @@ YARD["earth"] = load("/Game/Play/M_earth")
 opt = u.FbxImportUI(); opt.import_materials = opt.import_textures = opt.import_animations = False; opt.import_mesh = True; opt.import_as_skeletal = False; sd = opt.static_mesh_import_data; sd.combine_meshes = True; sd.generate_lightmap_u_vs = False; sd.auto_generate_collision = False; sd.normal_import_method = u.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS; sd.vertex_color_import_option = u.VertexColorImportOption.REPLACE
 k = 0
 for f in sorted(os.listdir(FILM)):
-    if not f.endswith(".fbx") or f[3:-4] in ("SixRig", "SixRoom", "City", "CityGround") or (os.environ.get("FILM_ONLY") == "materials" and EAL.does_asset_exist("/Game/Film/"+f[:-4])): continue
+    if not f.endswith(".fbx") or f[3:-4] in ("SixRig", "SixRoom", "City", "CityFar", "CityGround", "CityRoof") or (os.environ.get("FILM_ONLY") == "materials" and EAL.does_asset_exist("/Game/Film/"+f[:-4])): continue
     imp(f"{FILM}/{f}", "/Game/Film", opt); a = load("/Game/Film/"+f[:-4]); k += 1
     for i, s in enumerate(a.static_materials):
         q = str(s.material_slot_name).split(".")[0].replace("Y_", ""); a.set_material(i, YARD[q]) if q in YARD else u.log_error(f"FILM no material {f} {q}")
