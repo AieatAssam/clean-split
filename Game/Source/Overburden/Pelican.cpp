@@ -4,7 +4,7 @@
 using namespace ob;
 struct FHoop { const TCHAR* Name; double Fold; };  // Fold: degrees the front swings up from open to folded
 static const FHoop Hoops[] = {{TEXT("hoop_u1"), 42}, {TEXT("hoop_u2"), 27.75}, {TEXT("hoop_u3"), 13.5}, {TEXT("hoop_l1"), -40.5}, {TEXT("hoop_l2"), -27}, {TEXT("hoop_l3"), -13.5}, {TEXT("bag_open"), 0}, {TEXT("bag_folded"), 0}};
-void AOrePawn::MakeSack() { for (const auto& h : Hoops) { auto* m = CreateDefaultSubobject<UStaticMeshComponent>(FName(*FString::Printf(TEXT("pelican_%s"), h.Name))); m->SetupAttachment(Part[TEXT("body")].Get()); m->SetRelativeLocation(FVector(-1050, 0, -210)); m->SetCollisionEnabled(ECollisionEnabled::NoCollision); m->bCastInsetShadow = true; m->SetVisibility(false); Sack.Add(m); } }
+void AOrePawn::MakeSack() { for (const auto& h : Hoops) { auto* m = CreateDefaultSubobject<UStaticMeshComponent>(FName(*FString::Printf(TEXT("pelican_%s"), h.Name))); m->SetupAttachment(Part[TEXT("body")].Get()); m->SetRelativeLocation(FVector(-1050, 0, -210)); m->SetCollisionEnabled(ECollisionEnabled::NoCollision); m->bCastInsetShadow = false; m->SetVisibility(false); Sack.Add(m); } }
 void AOrePawn::TurnSack(float Dt) {
 	const bool on = Worn == 4; if (!on) { if (Sack.Num() && Sack[0]->IsVisible()) for (auto& m : Sack) m->SetVisibility(false); return; } auto* g = G(); const auto& S = g->S;
 	SackTear = FMath::Max(0., SackTear - Dt); const bool work = Mode == EMode::Flying && bCrack && SackTear <= 0; const double was = Shut; Shut = FMath::Clamp(Shut + Dt * (SackTear > 0 ? 3.2 : work ? -.8 : .5), 0., 1.); if (was > 0 && Shut <= 0) g->Sound(TEXT("Clank"), .4f, .7f);
