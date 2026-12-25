@@ -9,16 +9,16 @@ static const FThing Things[] = {
 	{52, 1, TEXT("/Game/Yard/Keeps/SM_KpRack"), nullptr, -81, 15, 0, 0, 0, 0, 1, 1, 1},
 	{53, 1, TEXT("/Game/Yard/Keeps/SM_KpRack"), nullptr, -81, 15, 0, 0, 0, 0, 1, 1, 1},
 	{58, 1, TEXT("/Game/Yard/Keeps/SM_KpRack"), nullptr, -81, 15, 0, 0, 0, 0, 1, 1, 1},
-	{2, 1, TEXT("/Game/Yard/SM_OreLumpA"), TEXT("/Game/Yard/Keeps/M_KpStone_green"), -83.2, 15.13, 0.735, 0, 40, 0, 0.403, 0.403, 0.403},
-	{8, 1, TEXT("/Game/Yard/SM_OreLumpB"), TEXT("/Game/Yard/Keeps/M_KpStone_pair"), -82.25, 15.13, 0.705, 0, 20, 0, 0.339, 0.339, 0.339},
-	{8, 1, TEXT("/Game/Yard/SM_OreLumpB"), TEXT("/Game/Yard/Keeps/M_KpStone_pair"), -81.72, 15.13, 0.705, 0, 160, 0, -0.339, 0.339, 0.339},
-	{17, 1, TEXT("/Game/Yard/SM_OreLumpA"), TEXT("/Game/Yard/Keeps/M_KpStone_striped"), -80.45, 15.13, 0.735, 0, 100, 0, 0.403, 0.403, 0.403},
-	{24, 1, TEXT("/Game/Yard/SM_OreLumpB"), TEXT("/Game/Yard/Keeps/M_KpStone_bubble"), -79.1, 15.13, 0.72, 0, 200, 0, 0.371, 0.371, 0.371},
-	{32, 1, TEXT("/Game/Yard/SM_OreLumpB"), TEXT("/Game/Yard/Keeps/M_KpStone_frost"), -83.25, 14.73, 1.228, 0, 80, 0, 0.387, 0.387, 0.387},
-	{38, 1, TEXT("/Game/Yard/SM_OreLumpB"), TEXT("/Game/Yard/Keeps/M_KpStone_red"), -82.1, 14.73, 1.213, 0, 300, 0, 0.355, 0.355, 0.355},
-	{52, 1, TEXT("/Game/Yard/SM_OreLumpA"), TEXT("/Game/Yard/Keeps/M_KpStone_warm"), -80.95, 14.73, 1.228, 0, 250, 0, 0.387, 0.387, 0.387},
-	{53, 1, TEXT("/Game/Yard/SM_OreLumpB"), TEXT("/Game/Yard/Keeps/M_KpStone_black"), -79.85, 14.73, 1.213, 0, 130, 0, 0.355, 0.355, 0.355},
-	{58, 1, TEXT("/Game/Yard/SM_OreLumpB"), TEXT("/Game/Yard/Keeps/M_KpStone_glow"), -78.7, 14.73, 1.205, 0, 10, 0, 0.339, 0.339, 0.339},
+	{2, 1, TEXT("/Game/Yard/SM_OreLumpA"), TEXT("/Game/Yard/Keeps/M_KpStone_green"), -83.2, 15.13, 0.718, 0, 40, 0, 0.403, 0.403, 0.403},
+	{8, 1, TEXT("/Game/Yard/SM_OreLumpB"), TEXT("/Game/Yard/Keeps/M_KpStone_pair"), -82.25, 15.13, 0.691, 0, 20, 0, 0.339, 0.339, 0.339},
+	{8, 1, TEXT("/Game/Yard/SM_OreLumpB"), TEXT("/Game/Yard/Keeps/M_KpStone_pair"), -81.72, 15.13, 0.691, 0, 160, 0, -0.339, 0.339, 0.339},
+	{17, 1, TEXT("/Game/Yard/SM_OreLumpA"), TEXT("/Game/Yard/Keeps/M_KpStone_striped"), -80.45, 15.13, 0.718, 0, 100, 0, 0.403, 0.403, 0.403},
+	{24, 1, TEXT("/Game/Yard/SM_OreLumpB"), TEXT("/Game/Yard/Keeps/M_KpStone_bubble"), -79.1, 15.13, 0.704, 0, 200, 0, 0.371, 0.371, 0.371},
+	{32, 1, TEXT("/Game/Yard/SM_OreLumpB"), TEXT("/Game/Yard/Keeps/M_KpStone_frost"), -83.25, 14.73, 1.211, 0, 80, 0, 0.387, 0.387, 0.387},
+	{38, 1, TEXT("/Game/Yard/SM_OreLumpB"), TEXT("/Game/Yard/Keeps/M_KpStone_red"), -82.1, 14.73, 1.197, 0, 300, 0, 0.355, 0.355, 0.355},
+	{52, 1, TEXT("/Game/Yard/SM_OreLumpA"), TEXT("/Game/Yard/Keeps/M_KpStone_warm"), -80.95, 14.73, 1.211, 0, 250, 0, 0.387, 0.387, 0.387},
+	{53, 1, TEXT("/Game/Yard/SM_OreLumpB"), TEXT("/Game/Yard/Keeps/M_KpStone_black"), -79.85, 14.73, 1.197, 0, 130, 0, 0.355, 0.355, 0.355},
+	{58, 1, TEXT("/Game/Yard/SM_OreLumpB"), TEXT("/Game/Yard/Keeps/M_KpStone_glow"), -78.7, 14.73, 1.191, 0, 10, 0, 0.339, 0.339, 0.339},
 	{21, 1, TEXT("/Game/Yard/Keeps/SM_KpBoardNames"), nullptr, -82.55, 12.75, 0, 0, 0, 0, 1, 1, 1},
 	{51, 1, TEXT("/Game/Yard/Keeps/SM_KpBoardChart"), nullptr, -79.4, 12.75, 0, 0, 0, 0, 1, 1, 1},
 	{7, 0, TEXT("/Game/Yard/SM_DkRail"), nullptr, -83.75, 18.4, 0, 0, 90, 0, 1, 1, 1},
@@ -109,6 +109,10 @@ static const FThing Things[] = {
 	{99, 1, TEXT("/Game/Yard/SM_WorkLamp"), nullptr, 2.8, 51, 0, 0, 270, 0, 1, 1, 1},
 	{99, 1, TEXT("/Game/Yard/SM_WorkLamp"), nullptr, 9, 51, 0, 0, 270, 0, 1, 1, 1},
 	{157, 1, TEXT("/Game/Meshes/boulder_a"), TEXT("/Game/Play/M_rock_big_play"), 0, 50.6, 0.55, 0, 40, 0, -1.15, -1.15, -1.15},
+	{157, 1, TEXT("line"), TEXT("/Game/Play/Y_orange"), -1.45, 49.35, 0.01, -0.25, 50.4, 0.95, 0.014, 0, 0},
+	{157, 1, TEXT("line"), TEXT("/Game/Play/Y_orange"), -1.45, 51.85, 0.01, -0.25, 50.8, 0.95, 0.014, 0, 0},
+	{157, 1, TEXT("line"), TEXT("/Game/Play/Y_orange"), 1.45, 49.35, 0.01, 0.25, 50.4, 0.95, 0.014, 0, 0},
+	{157, 1, TEXT("line"), TEXT("/Game/Play/Y_orange"), 1.45, 51.85, 0.01, 0.25, 50.8, 0.95, 0.014, 0, 0},
 	{157, 2, TEXT("/Game/Yard/Keeps/SM_KpBoardList"), nullptr, 0, 50.6, 0, 0, 180, 0, 1, 1, 1},
 	{147, 0, TEXT("/Game/Yard/SM_DkHatch"), nullptr, 11, 51.4, 0, 0, 0, 0, 1, 1, 1},
 	{132, 1, TEXT("/Game/Yard/Keeps/SM_KpWindow"), nullptr, -6.5, 53.18, 2.55, 0, 180, 0, 1, 1, 1},
@@ -393,6 +397,11 @@ static const FCell Cells[] = {
 	{81, 69, 137, 1},
 	{81, 75, 137, 1},
 	{81, 81, 137, 1},
+};
+// Deck that is there before any answer, except the middle
+struct FBase { short X, Y; };
+static const FBase Base[] = {
+	{-81, -39}, {-81, -33}, {-81, -27}, {-75, -39}, {-75, -9}, {-75, -3}, {-75, 3}, {-75, 9}, {-75, 15}, {-75, 21}, {-75, 27}, {-69, -45}, {-69, -39}, {-69, -33}, {-69, -27}, {-69, -21}, {-69, -15}, {-69, -9}, {-69, -3}, {-69, 3}, {-69, 9}, {-69, 15}, {-69, 21}, {-69, 27}, {-69, 33}, {-69, 39}, {-69, 45}, {-63, -45}, {-63, 45}, {-57, -45}, {-57, 45}, {-51, -45}, {-51, 45}, {-51, 51}, {-51, 57}, {-45, -45}, {-45, 45}, {-45, 51}, {-45, 57}, {-39, -45}, {-39, 45}, {-39, 51}, {-39, 57}, {-33, -45}, {-33, 45}, {-27, -45}, {-27, 45}, {-21, -45}, {-21, 45}, {-15, -45}, {-15, 45}, {-15, 51}, {-15, 57}, {-15, 63}, {-9, -45}, {-9, 45}, {-9, 51}, {-9, 57}, {-9, 63}, {-3, -45}, {-3, 45}, {-3, 51}, {-3, 57}, {-3, 63}, {3, -45}, {3, 45}, {3, 51}, {3, 57}, {3, 63}, {9, -45}, {9, 45}, {9, 51}, {9, 57}, {9, 63}, {15, -45}, {15, 45}, {15, 51}, {15, 57}, {15, 63}, {21, -45}, {21, 45}, {27, -45}, {27, 45}, {33, -45}, {33, 45}, {39, -45}, {39, 45}, {39, 51}, {39, 57}, {45, -45}, {45, 45}, {45, 51}, {45, 57}, {51, -45}, {51, 45}, {51, 51}, {51, 57}, {57, -45}, {57, 45}, {63, -45}, {63, 45}, {69, -45}, {69, -39}, {69, -33}, {69, -27}, {69, -21}, {69, -15}, {69, -9}, {69, -3}, {69, 3}, {69, 9}, {69, 15}, {69, 21}, {69, 27}, {69, 33}, {69, 39}, {69, 45},
 };
 // Parts on the ships: boat, row, answer, part, place in metres, turn, size. From art/blender/keeps_fit.py
 static const FFit Fits[] = {

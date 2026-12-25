@@ -11,5 +11,5 @@ public:
 private:
 	UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Yard; UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Ship; UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Flaps; UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Coats; UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Coated;
 	uint32 YardKey = 0, ShipKey = 0; int Nudge = 0, Figures[2] = {-1, -1}, Bursts = -1; double BurstAt = 0; bool Seen = true; TWeakObjectPtr<AActor> On; TArray<FVector> Clocks; TArray<int> ClockRow;
-	UInstancedStaticMeshComponent* Many(AActor* Owner, USceneComponent* To, const TCHAR* Mesh, const TCHAR* Mat, const TArray<FTransform>& T, bool Shadow); void SetYard(class AOreGameMode* G); void SetShip(class AOreGameMode* G, class AOrePawn* P); void Turn(class AOreGameMode* G);
+	UInstancedStaticMeshComponent* Many(AActor* Owner, USceneComponent* To, const TCHAR* Mesh, const TCHAR* Mat, const TArray<FTransform>& T, bool Shadow); void SetYard(class AOreGameMode* G); void SetShip(class AOreGameMode* G, class AOrePawn* P); void Turn(class AOreGameMode* G); void Meter(const FVector& Eye); TSet<TWeakObjectPtr<UInstancedStaticMeshComponent>> Lit;
 };
