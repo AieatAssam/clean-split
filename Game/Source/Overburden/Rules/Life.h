@@ -12,7 +12,7 @@ struct LifeWay { const char* name; const char* seen; LifeTask task; int what; do
 struct LifeDef { LifeSort sort; const char* name; const char* text; int zone, after, way; double price, hours; LifeWay ways[2]; };  // zone: the region that must be open. after, way: only once that row was answered that way (1 or 2). price: what a build costs, or what a find pays when it is handed on
 constexpr double AskPay = 1.25;
 constexpr double CrewPace[4] = {1.5, 2.4, 2.2, 2.2};  // the crew builds between its shifts, and the big ones take days
-inline bool LifeOn = false;  // true once the yard page can show and answer these. The tests and the pacing bots switch it on
+inline bool LifeOn = true;  // true once the yard page can show and answer these. The tests and the pacing bots switch it on
 constexpr LifeDef Life[] = {
  {LifeSort::Find, "A left boot", "Yard issue, an old pattern, frozen into the rubble. The laces are tied.", 0, -1, 0, 1500, 0, {{"Keep it", "New hands are shown it in the airlock, and told to check their laces.", LifeTask::None, 0, 0, Perk::Crew, "", LifeSpot::Inside},
   {"Post it to the registry", "They matched it to a name, and the family in Oslo has it now.", LifeTask::None, 0, 0, Perk::None, "", LifeSpot::None}}},
