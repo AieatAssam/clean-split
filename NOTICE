@@ -5,6 +5,7 @@ Licensed under the Apache License, Version 2.0 (see LICENSE), except for the par
 
 - Barlow typeface (Game/Content/Fonts): Copyright 2017 The Barlow Project Authors, SIL Open Font License 1.1. The licence text is beside the fonts.
 - Earth maps: made from NASA Blue Marble images, courtesy of NASA Earth Observatory. NASA does not endorse this project.
+- Ceres: shape, colour and salts made from Dawn mission data. Height model by DLR, distributed by USGS; images PIA20354 and PIA21906. Credit: NASA/JPL-Caltech/UCLA/MPS/DLR/IDA. They do not endorse this project.
 - Unreal Engine is not included. Building and running the project needs Unreal Engine 5.9 and is subject to Epic's Unreal Engine End User License Agreement.
 
 The voices were made with ElevenLabs on a paid plan that allows commercial use.

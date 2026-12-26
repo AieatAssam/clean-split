@@ -6,6 +6,8 @@ for f in sorted(q for q in C.rglob("*") if q.is_file() and not q.name.startswith
     lic = "own work"
     if f.parent.name == "Fonts": src, tool, lic = "github.com/jpt/barlow", "Barlow typeface", "SIL Open Font License 1.1"
     elif "Mannequin" in f.parts: src, tool, lic = "Unreal Engine 5.9 template content", "Epic Games; body under the 1903 pilot's clothes, never packaged", "Unreal Engine EULA"
+    elif n.startswith("ceres_") and n != "ceres_lights" or n == "SM_Ceres": src, tool, lic = "art/blender/ceres.py", "Dawn height model by DLR, via USGS (Ceres_Dawn_FC_HAMO_DTM_DLR_Global_60ppd_Oct2016.tif); tint from PIA20354, salts from PIA21906", "Public data, credit NASA/JPL-Caltech/UCLA/MPS/DLR/IDA"
+    elif n == "ceres_lights": src, tool = "art/blender/ceres.py", "Generated, numpy"
     elif f.parent.name == "Keeps" and ("KpFt" in n or "Kp_Ft" in n): src, tool = "art/blender/fit.py", "Blender"
     elif f.parent.name == "Keeps": src, tool = ("tools/build_keeps.py", "Unreal") if n.startswith("M_") else ("art/blender/keeps_mask.py" if n.startswith("T_KpMask") else "art/blender/keeps.py", "Blender")
     elif f.parent.name == "Yard": src, tool = "art/blender/works.py" if f.stem.startswith("SM_Wk") else "art/blender/yard.py", "Blender"
@@ -18,7 +20,7 @@ for f in sorted(q for q in C.rglob("*") if q.is_file() and not q.name.startswith
     elif f.parent.name == "Textures" and n in ("earth_land", "earth_sky"): src, tool, lic = "tools/make_earth_maps.py", "NASA Blue Marble; fine cloud from our own map", "Free to use, credit NASA Earth Observatory"
     elif f.parent.name == "Textures" and n.startswith("earth"): src, tool = "owner's own project aetherdrift, Art/make_cinematic_textures.py", "Generated, numpy"
     elif f.parent.name == "Textures" and n.startswith(("sail", "sand", "dust", "city", "grain")): src, tool = "tools/make_film_maps.py", "Generated, numpy"
-    elif f.parent.name == "Textures" and n.startswith(("stars", "planet", "galaxy")): src, tool = "art/blender/sky.py", "Generated, numpy"
+    elif f.parent.name == "Textures" and n.startswith(("stars", "galaxy")): src, tool = "art/blender/sky.py", "Generated, numpy"
     elif f.parent.name == "Textures": src = "art/blender/bake.py" if n.startswith("rock") else "art/blender/wren_game.py" if n.startswith(("wren", "heron", "auk", "tern", "pelican")) else "art/blender/maps.py"; tool = "Codex image + Blender"
     elif f.parent.name == "Meshes": src = "art/blender/boulders.py" if n.startswith("boulder") else "art/blender/bake.py" if n.startswith("rock") else "art/blender/stones.py" if n.startswith(("SM_Stone", "SM_Pebble")) else "art/blender/wren_game.py"; tool = "Blender"
     else: src, tool = "tools/build_look.py", "Unreal"

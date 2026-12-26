@@ -43,9 +43,39 @@ Film/SM_Tear2.uasset,art/blender/film.py,Blender,own work,draft
 Film/SM_Tear3.uasset,art/blender/film.py,Blender,own work,draft
 Film/SM_Tear4.uasset,art/blender/film.py,Blender,own work,draft
 Film/SM_Tear5.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_VoyageCargo.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_VoyageHull.uasset,art/blender/film.py,Blender,own work,draft
 Fonts/Barlow-Medium.ttf,github.com/jpt/barlow,Barlow typeface,SIL Open Font License 1.1,draft
 Fonts/Barlow-OFL.txt,github.com/jpt/barlow,Barlow typeface,SIL Open Font License 1.1,draft
 Fonts/Barlow-Regular.ttf,github.com/jpt/barlow,Barlow typeface,SIL Open Font License 1.1,draft
+Gunnel/M_Gunnel.uasset,tools/build_look.py,Unreal,own work,draft
+Gunnel/M_GunnelHard.uasset,tools/build_look.py,Unreal,own work,draft
+Gunnel/M_GunnelVisor.uasset,tools/build_look.py,Unreal,own work,draft
+Gunnel/M_Line.uasset,tools/build_look.py,Unreal,own work,draft
+Gunnel/M_LineDark.uasset,tools/build_look.py,Unreal,own work,draft
+Gunnel/M_LineKnot.uasset,tools/build_look.py,Unreal,own work,draft
+Gunnel/M_LineOrange.uasset,tools/build_look.py,Unreal,own work,draft
+Gunnel/M_LineSteel.uasset,tools/build_look.py,Unreal,own work,draft
+Gunnel/SK_Gunnel.uasset,tools/build_look.py,Unreal,own work,draft
+Gunnel/SK_Gunnel_Skeleton.uasset,tools/build_look.py,Unreal,own work,draft
+Gunnel/SM_LineBolt.uasset,tools/build_look.py,Unreal,own work,draft
+Gunnel/SM_LineEnd.uasset,tools/build_look.py,Unreal,own work,draft
+Gunnel/SM_LineFray.uasset,tools/build_look.py,Unreal,own work,draft
+Gunnel/SM_LineKnife.uasset,tools/build_look.py,Unreal,own work,draft
+Gunnel/SM_LineSnap.uasset,tools/build_look.py,Unreal,own work,draft
+Gunnel/SM_LineStrap.uasset,tools/build_look.py,Unreal,own work,draft
+Gunnel/SM_PilotSeated.uasset,tools/build_look.py,Unreal,own work,draft
+Gunnel/SM_PilotSeatedHead.uasset,tools/build_look.py,Unreal,own work,draft
+Gunnel/gunnel_color.uasset,tools/build_look.py,Unreal,own work,draft
+Gunnel/gunnel_hard_color.uasset,tools/build_look.py,Unreal,own work,draft
+Gunnel/gunnel_hard_normal.uasset,tools/build_look.py,Unreal,own work,draft
+Gunnel/gunnel_hard_rough.uasset,tools/build_look.py,Unreal,own work,draft
+Gunnel/gunnel_normal.uasset,tools/build_look.py,Unreal,own work,draft
+Gunnel/gunnel_rough.uasset,tools/build_look.py,Unreal,own work,draft
+Gunnel/line_color.uasset,tools/build_look.py,Unreal,own work,draft
+Gunnel/line_normal.uasset,tools/build_look.py,Unreal,own work,draft
+Gunnel/line_rough.uasset,tools/build_look.py,Unreal,own work,draft
+Gunnel/weave_normal.uasset,tools/build_look.py,Unreal,own work,draft
 Mannequin/Character/Mesh/SK_Mannequin.uasset,Unreal Engine 5.9 template content,"Epic Games; body under the 1903 pilot's clothes, never packaged",Unreal Engine EULA,draft
 Mannequin/Character/Mesh/SK_Mannequin_PhysicsAsset.uasset,Unreal Engine 5.9 template content,"Epic Games; body under the 1903 pilot's clothes, never packaged",Unreal Engine EULA,draft
 Mannequin/Character/Mesh/SK_Mannequin_Skeleton.uasset,Unreal Engine 5.9 template content,"Epic Games; body under the 1903 pilot's clothes, never packaged",Unreal Engine EULA,draft
@@ -271,6 +301,7 @@ Play/M_skin_ice.uasset,tools/build_play.py,Unreal,own work,draft
 Play/M_stars.uasset,tools/build_play.py,Unreal,own work,draft
 Play/M_sun.uasset,tools/build_play.py,Unreal,own work,draft
 Play/SM_Ball.uasset,tools/build_play.py,Unreal,own work,draft
+Play/SM_Ceres.uasset,art/blender/ceres.py,"Dawn height model by DLR, via USGS (Ceres_Dawn_FC_HAMO_DTM_DLR_Global_60ppd_Oct2016.tif); tint from PIA20354, salts from PIA21906","Public data, credit NASA/JPL-Caltech/UCLA/MPS/DLR/IDA",draft
 Play/W_aluminium.uasset,tools/build_play.py,Unreal,own work,draft
 Play/W_auk_body.uasset,tools/build_play.py,Unreal,own work,draft
 Play/W_auk_cabin.uasset,tools/build_play.py,Unreal,own work,draft
@@ -307,6 +338,7 @@ Play/Y_blackfoil.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_block.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_bottle.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_brass.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_cargo.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_cast0.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_cast1.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_cast2.uasset,tools/build_play.py,Unreal,own work,draft
@@ -317,6 +349,7 @@ Play/Y_cast6.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_cast7.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_cast8.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_chalk.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_chute.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_cityrock.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_claimice.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_cloth.uasset,tools/build_play.py,Unreal,own work,draft
@@ -367,6 +400,7 @@ Play/Y_rime.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_rimed.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_roofglass.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_room.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_rubber.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_rubble.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_sand.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_sandpath.uasset,tools/build_play.py,Unreal,own work,draft
@@ -521,6 +555,13 @@ Textures/basalt_normal.uasset,art/blender/maps.py,Codex image + Blender,own work
 Textures/basalt_rough.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
 Textures/breccia_mask.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
 Textures/breccia_normal.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
+Textures/cargo_stencil.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
+Textures/cargo_wear.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
+Textures/ceres_color.uasset,art/blender/ceres.py,"Dawn height model by DLR, via USGS (Ceres_Dawn_FC_HAMO_DTM_DLR_Global_60ppd_Oct2016.tif); tint from PIA20354, salts from PIA21906","Public data, credit NASA/JPL-Caltech/UCLA/MPS/DLR/IDA",draft
+Textures/ceres_lights.uasset,art/blender/ceres.py,"Generated, numpy",own work,draft
+Textures/ceres_normal.uasset,art/blender/ceres.py,"Dawn height model by DLR, via USGS (Ceres_Dawn_FC_HAMO_DTM_DLR_Global_60ppd_Oct2016.tif); tint from PIA20354, salts from PIA21906","Public data, credit NASA/JPL-Caltech/UCLA/MPS/DLR/IDA",draft
+Textures/ceres_rise0.uasset,art/blender/ceres.py,"Dawn height model by DLR, via USGS (Ceres_Dawn_FC_HAMO_DTM_DLR_Global_60ppd_Oct2016.tif); tint from PIA20354, salts from PIA21906","Public data, credit NASA/JPL-Caltech/UCLA/MPS/DLR/IDA",draft
+Textures/ceres_rise1.uasset,art/blender/ceres.py,"Dawn height model by DLR, via USGS (Ceres_Dawn_FC_HAMO_DTM_DLR_Global_60ppd_Oct2016.tif); tint from PIA20354, salts from PIA21906","Public data, credit NASA/JPL-Caltech/UCLA/MPS/DLR/IDA",draft
 Textures/city_lights.uasset,tools/make_film_maps.py,"Generated, numpy",own work,draft
 Textures/crag_mask.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
 Textures/crag_normal.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
@@ -574,9 +615,6 @@ Textures/pelican_tank1_color.uasset,art/blender/wren_game.py,Codex image + Blend
 Textures/pelican_tank1_metal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
 Textures/pelican_tank1_normal.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
 Textures/pelican_tank1_rough.uasset,art/blender/wren_game.py,Codex image + Blender,own work,draft
-Textures/planet_color.uasset,art/blender/sky.py,"Generated, numpy",own work,draft
-Textures/planet_lights.uasset,art/blender/sky.py,"Generated, numpy",own work,draft
-Textures/planet_normal.uasset,art/blender/sky.py,"Generated, numpy",own work,draft
 Textures/regolith_color.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
 Textures/regolith_normal.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
 Textures/regolith_rough.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
@@ -1123,6 +1161,7 @@ Yard/SM_Pad.uasset,art/blender/yard.py,Blender,own work,draft
 Yard/SM_PadBase.uasset,art/blender/yard.py,Blender,own work,draft
 Yard/SM_PadFeed.uasset,art/blender/yard.py,Blender,own work,draft
 Yard/SM_PadLatch.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_PadShoe.uasset,art/blender/yard.py,Blender,own work,draft
 Yard/SM_PolymerReactor.uasset,art/blender/yard.py,Blender,own work,draft
 Yard/SM_Radiator.uasset,art/blender/yard.py,Blender,own work,draft
 Yard/SM_Reactor.uasset,art/blender/yard.py,Blender,own work,draft

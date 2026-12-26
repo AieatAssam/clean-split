@@ -45,7 +45,7 @@ def seen(m, col, rough, ao=None):  # col: what the finish reflects head on
     return hl(m, code, "FLOAT3", N=E(m, u.MaterialExpressionPixelNormalWS, 0, 0), V=E(m, u.MaterialExpressionCameraVectorWS, 0, 0), B=shared(m, "EnvBall"), K=shared(m, "EnvTint"), S=shared(m, "EnvSun"), G=shared(m, "EnvGround"), H=shared(m, "EnvShip"), X=E(m, u.MaterialExpressionWorldPosition, 0, 0), C=col, R=rough, A=ao or k1(m, 1))
 for n in ("paint", "foil", "regolith"):
     for k in ("color", "rough", "normal"): tex(f"{ROOT}/assets/tex/{n}_{k}.png", k)
-for f, k in (("stars", "color"), ("planet_color", "color"), ("planet_normal", "normal"), ("planet_lights", "mask"), ("city_lights", "mask")): tex(f"{PLAY}/{f}.png", k)
+for f, k in (("stars", "color"),): tex(f"{PLAY}/{f}.png", k)
 s = T("stars"); s.set_editor_property("max_texture_size", 8192); s.set_editor_property("compression_settings", u.TextureCompressionSettings.TC_BC7)
 # ---- machine finishes: colour, tone by panel, grime from occlusion and large noise
 YARD = {}; F = dict(white=(.70, .68, .64, .30, 0), orange=(.42, .115, .035, .28, 0), grey=(.19, .195, .20, .34, 0), deck=(.052, .053, .055, .66, .08), steel=(.40, .39, .375, .30, .95), bare=(.74, .735, .72, .16, 1), dark=(.03, .03, .032, .30, 0), radiator=(.05, .051, .055, .6, 0), solar=(.012, .016, .035, .16, 0), block=(.17, .155, .14, .85, 0), glass=(.02, .02, .025, .08, 0), yellow=(.62, .36, .03, .30, 0), foil=(.80, .62, .36, .3, 1))
@@ -83,10 +83,87 @@ SHIP = {f"M_{s}_{n}": wren(n if s == "wren" else f"{s}_{n}", f"{s}_{n}", 0, 0, f
 SHIP.update({"M_"+n: wren(n, c, r, me) for n, c, r, me in (("aluminium", (.62, .615, .60), .26, .85), ("steel", (.42, .41, .39), .28, .9), ("black_anodised", (.025, .025, .027), .30, 0), ("cable_sleeve", (.035, .034, .032), .55, 0), ("nozzle_niobium", (.24, .22, .21), .28, 1), ("radiator", (.045, .046, .05), .5, 0), ("lens", (.01, .012, .02), .05, 0))})
 PLAIN = [((.62, .615, .60), .26, .85), ((.42, .41, .39), .28, .9), ((.025, .025, .027), .30, 0), ((.035, .034, .032), .55, 0), ((.24, .22, .21), .28, 1), ((.045, .046, .05), .5, 0), ((.01, .012, .02), .05, 0), ((.42, .41, .39), .28, .9)]  # every bare finish in one material, picked by the second UV: the order of ROWS in art/blender/wren_game.py
 SHIP["M_plain"] = SHIP["M_plain_small"] = wren("plain", PLAIN, 0, 0)
-m = new("W_window", False); m.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT); m.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT); nw_, vw_ = E(m, u.MaterialExpressionPixelNormalWS, 0, 0), E(m, u.MaterialExpressionCameraVectorWS, 0, 0)
-out(hl(m, "return lerp(.10,.80,pow(1-saturate(abs(dot(normalize(N),normalize(V)))),4));", "FLOAT1", N=nw_, V=vw_), P.MP_OPACITY)
-wipe_ = hl(m, "float3 n=normalize(N), v=normalize(V), s=normalize(S.xyz), r=reflect(-v,n); float g=saturate(dot(r,s)), day=saturate(dot(n,s)); float2 fu=fwidth(U); float3 glint=float3(1,.96,.90)*S.w*step(.001,day)*pow(g,3000)*6; [branch] if(day<.001&&g<.55) return glint; float k=0; for(int i=0;i<7;i++){ float a=i*2.4+.3*sin(i*7.), f=3.1+i*1.7; float2 d=float2(cos(a),sin(a)); float x=dot(U,d)*f+.05*sin(dot(U,float2(-d.y,d.x))*5+i)+i*.37, y=dot(U,float2(-d.y,d.x)); float id=floor(x), h=frac(sin(id*91.7+i*13.1)*43758.5), h2=frac(h*57.3); float w=max(dot(abs(d),fu)*f,.0012); float line_=1-smoothstep(w*.6,w*1.6,abs(frac(x)-.2-.6*h)); k+=line_*step(.45,h)*smoothstep(.28,.0,abs(y-h2))*min(1,.004*f/w+.25)*(.4+.6*h2); } float smear=saturate(M*1.6-.35)*(.6+.4*sin(U.x*19+U.y*7+M*6)); return glint+float3(1,.96,.90)*S.w*(k*(.010*day+.55*pow(g,9))+smear*(.012*day+.10*pow(g,14)));", "FLOAT3", N=nw_, V=vw_, S=shared(m, "EnvSun"), U=E(m, u.MaterialExpressionTextureCoordinate, 0, 0), M=(smp(m, T("basalt_rough"), .8, "mask"), "R"))
-out(hl(m, "return A+B;", "FLOAT3", A=seen(m, k3(m, (.30, .32, .35)), k1(m, .05)), B=wipe_), P.MP_EMISSIVE_COLOR); MEL.recompile_material(m); SHIP["M_window"] = m
+# ---- canopies (glass): two bowed laminated panes a boat, premultiplied, so what they mirror is laid over the cab at full strength and the glass only dims what is behind it. tools/build_cabs.py runs this block alone
+PANE_HLSL = r"""
+struct E_ { float3 X, s, e; float4 B, K, G, H, Rk; float sky, sunw;
+ float h(float3 p){p=frac(p*.3183+.1);p*=17;return frac(p.x*p.y*p.z*(p.x+p.y+p.z));}
+ float n(float3 x){float3 i=floor(x),f=frac(x);f=f*f*(3-2*f);return lerp(lerp(lerp(h(i),h(i+float3(1,0,0)),f.x),lerp(h(i+float3(0,1,0)),h(i+float3(1,1,0)),f.x),f.y),lerp(lerp(h(i+float3(0,0,1)),h(i+float3(1,0,1)),f.x),lerp(h(i+float3(0,1,1)),h(i+float3(1,1,1)),f.x),f.y),f.z);}
+ float3 see(float3 r, float full, float fp) {
+  float3 o=0;
+  if (full>0) { float3 c=r*190; float3 id=floor(c); float q=h(id); if (q>.996) { float sz=max(.07,fp*190); float d=length(frac(c)-.5); o+=float3(.95,.97,1)*(q-.996)*250*.35*exp(-d*d/(sz*sz))*(.005/(sz*sz))*lerp(.25,1,sky); } }
+  if (G.w<=0 && max(G.r,G.g)>0) o=lerp(o, G.rgb*(.5+1.4*(full>0?pow(n(r*7+n(r*16)),2):.3)), smoothstep(fp+.02,-fp-.02,r.z));
+  if (B.w>0) { float ca=sqrt(max(1-B.w*B.w,0)); float w=max(fp*B.w,.0012); float m=smoothstep(ca-w,ca+w,dot(r,e));
+   if (m>0) { float D=1/B.w, b=dot(r,e)*D, hh=b*b-D*D+1; float3 g=normalize(r*(b-sqrt(max(hh,0)))-e*D); float day=smoothstep(-.04,.30,dot(g,s))*(.35+.65*saturate(dot(g,s))); float3 c;
+    if (K.w<.5) { float sw=full>0? n(g*6+n(g*11)*.8)*.55+n(g*23)*.3+n(g*71)*.15 : .5; float cr=full>0? smoothstep(.70,.86,n(g*17+3)) : 0; c=float3(.155,.148,.138)*(.45+1.1*sw)+cr*.12; c*=day*3.4; }
+    else { float sw=full>0? n(g*14+n(g*23)*1.6)*.65+n(g*43)*.35 : .5; c=lerp(float3(.02,.06,.15),float3(.55,.57,.60),smoothstep(.52,.75,sw)); c*=day*2.6; c+=float3(.10,.22,.50)*pow(1-saturate(dot(g,-r)),3)*1.6*saturate(dot(g,s)+.25); }
+    o=lerp(o,c,m); } }
+  if (G.w>0) {  /* the yard: stacked containers and modules round the horizon, the lamp bars, and the lit deck below */
+   float az=atan2(r.y,r.x)*7.0; float id=floor(az), a=frac(az); float q=h(float3(id,3,7)), q2=h(float3(id,11,1));
+   float mast=step(.86,q); float top=mast>0? .35+1.7*(q-.86) : .02+.26*q*q; float el=r.z/max(length(r.xy),.2); float we=fp*7+.01;
+   float cov=smoothstep(top+fp,top-fp,el)*smoothstep(-.06,-.02,el)*(mast>0? smoothstep(.34-we,.34,a)*smoothstep(.66+we,.66,a) : smoothstep(.03,.03+we,a)*smoothstep(.97,.97-we,a)*step(.22,q2));
+   if (cov>0) { float ang=(id+.5)/7.0; float3 fn=-float3(cos(ang),sin(ang),0); float3 kc=mast>0?float3(.44,.43,.40):q2>.72?float3(.46,.44,.40):q2>.50?float3(.34,.115,.035):float3(.12,.125,.13); float lit=saturate(dot(fn,normalize(float3(s.xy,0))))*2.2*saturate(1.2-s.z*.5)+.45;
+    float soft=smoothstep(.02,.004,fp); float rib=1-.3*soft*step(.5,frac(a*11)); float tier=1-.6*smoothstep(.10+fp*22,.10,frac(el*22+q2)); if (mast>0) { float legs=1-smoothstep(.035,.035+we,abs(abs(a-.5)-.13)); float wr=fp*19+.04; float rung=smoothstep(.10+wr,.10-wr,abs(frac(el*19)-.5)); cov*=max(legs,rung*step(abs(a-.5),.13)*.8); rib=1; tier=1; }
+    o=lerp(o,kc*lit*rib*tier,cov); o+=float3(1,.90,.74)*mast*3*exp(-pow((a-.5)/(.05+we),2))*exp(-pow((el-top)/(.012+fp),2)); } float la=pow(saturate(cos((frac(atan2(r.y,r.x)*1.2732+.5)-.5)*3.1416)),60); o+=float3(1,.90,.74)*G.w*la*exp(-pow((r.z-.33)/(.022+fp),2))*3.5;
+   if (r.z<-.004 && X.z<4000 && dot(X.xy,X.xy)<1.4e8) { float t=(X.z-4)/-r.z; float2 hp=X.xy+r.xy*t; float cv=smoothstep(-.004,-.03,r.z)*smoothstep(9000,7800,abs(hp.x))*smoothstep(6600,5400,abs(hp.y)); float3 c=float3(.20,.19,.172)*(.8+.4*h(float3(floor(hp/288),5)))*(full>0?.85+.3*n(float3(hp/240,2)):1); c*=1-.4*smoothstep(.55,.80,n(float3(hp/900,4))); if (full>0) { float2 sm=abs(frac(hp/288)-.5)*288; float sf=6+t*fp; c*=1-.6*smoothstep(3+sf,0,144-max(sm.x,sm.y)); c=lerp(c,float3(.55,.33,.03),smoothstep(9+sf,9-sf,abs(frac(hp.y/1700)-.5)*1700)*.8); }
+    if (H.w>1 && t>0 && length(X-H.xyz)<3500) { float dd=length(hp-H.xy), sf=8+t*fp*2;
+     float2 lp=hp-H.xy; float cs=cos(H.w), sn=sin(H.w); lp=float2(lp.x*cs+lp.y*sn,-lp.x*sn+lp.y*cs); float own=smoothstep(.7,1.15,length(lp/float2(980,360)));
+     c*=1+.5*(1-smoothstep(1480-sf,1480+sf,dd)); c=lerp(c,float3(.75,.45,.04),exp(-pow((dd-1180)/(14+sf),2))*.8); c+=float3(1,.93,.82)*exp(-pow((dd-1480)/(24+sf),2))*1.1; c*=lerp(.15,1,own); }
+    o=lerp(o,c,cv); } }
+  float clear_=1;
+  if (Rk.w>0) {  /* the rock she is working on, a lumpy sunlit mass */
+   float3 oc=X-Rk.xyz; float b=dot(oc,r); float3 q=oc-r*b; float R=Rk.w*(.80+.34*n(q/Rk.w*2.6+r*1.3)+(full>0?.07*n(q/Rk.w*9):.035)); float hh=R*R-dot(q,q); float edge=fp*length(oc)*R+1;
+   if (b<0 && dot(oc,oc)>Rk.w*Rk.w*.7) { float cov=smoothstep(-edge,edge,hh); if (cov>0) { float3 p=oc+r*(-b-sqrt(max(hh,0))); float3 nn=normalize(p), z=p/Rk.w; float al=.12;
+      if (full>0) { float3 bump=float3(n(z*7),n(z*7+19),n(z*7+41))-.5; float3 fine=float3(n(z*23),n(z*23+5),n(z*23+9))-.5; nn=normalize(nn+bump*1.5+fine*.9); al=.05+.15*n(z*13)*n(z*4+2)*2; }
+      float3 c=al*float3(1,.95,.88)*(saturate(dot(nn,s))*3.2+.05); o=lerp(o,c,cov); clear_=1-cov; } } }
+  float ang=sqrt(max(2-2*dot(r,s),0)); float sw=max(.0055,fp*.8); o+=float3(1,.95,.88)*sunw*clear_*(exp(-ang*ang/(sw*sw))*75*pow(.0055/sw,1.3)+exp(-ang/.045)*.07);
+  return o; }
+};
+"""
+def pane(name, path, tint, f_out, f_in, pass_, film=None):  # tint: colour of what the outer coat mirrors. f: what each pane sends back head on. pass_: what the coating lets through
+    m = AT.create_asset(name, path, u.Material, u.MaterialFactoryNew()) if not EAL.does_asset_exist(f"{path}/{name}") else load(f"{path}/{name}")
+    MEL.delete_all_material_expressions(m); m.set_editor_property("blend_mode", u.BlendMode.BLEND_ALPHA_COMPOSITE); m.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT); m.set_editor_property("two_sided", False)
+    try: m.set_editor_property("output_translucent_velocity", False)  # the cab right behind writes the same motion
+    except Exception: pass
+    cpd = E(m, u.MaterialExpressionVectorParameter, -1300, 0); cpd.set_editor_property("parameter_name", "Rock"); cpd.set_editor_property("default_value", u.LinearColor(0, 0, 0, 0)); cpd.set_editor_property("use_custom_primitive_data", True); cpd.set_editor_property("primitive_data_index", 0)
+    def world(v):  # a direction in the cab's own axes, as it points now
+        t = E(m, u.MaterialExpressionTransform, 0, 0); t.set_editor_property("transform_source_type", u.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL); t.set_editor_property("transform_type", u.MaterialVectorCoordTransform.TRANSFORM_WORLD); con(k3(m, v), t); return t
+    up, nose = world((0, 0, 1)), world((-1, 0, 0))
+    body = PANE_HLSL + """
+E_ q; q.X=X; q.s=normalize(S.xyz); q.e=normalize(B.xyz); q.B=B; q.K=K; q.G=G; q.H=H; q.Rk=Rk; q.sky=Y.x; q.sunw=S.w;
+float3 v=normalize(V), n=normalize(N);
+float3 dx=ddx(X), dy=ddy(X); float2 ux=ddx(U), uy=ddy(U); float det=ux.x*uy.y-uy.x*ux.y; det=abs(det)<1e-12?1e-12:det; float3 Pu=(dx*uy.y-dy*ux.y)/det, Pv=(dy*ux.x-dx*uy.x)/det; float Lu=clamp(length(Pu),10,600), Lv=clamp(length(Pv),10,600); float3 Tu=Pu/max(length(Pu),1e-3), Tv=Pv/max(length(Pv),1e-3);
+float Su=Sz.x>2?Sz.x:Lu, Sv=Sz.x>2?Sz.y:Lv;  /* centimetres across and up the pane: tools/build_cabs.py writes them into the second UV */
+float3 n1=normalize(n+Tu*(.003*sin(U.y*7.3+U.x*3.1))+Tv*(.003*sin(U.x*8.9-U.y*2.2))); float3 n2=normalize(n1+Tu*(.009+.016*(U.y-.5))+Tv*(.006+.014*(U.x-.5)));
+float3 r1=reflect(-v,n1), r2=reflect(-v,n2); float fp=max(length(fwidth(reflect(-v,n))),.0006);
+float c=saturate(abs(dot(n1,v))); float sch=pow(1-c,5); float F1=F.x+(1-F.x)*sch, F2=F.y+(1-F.y)*sch;
+float3 o=(q.see(r1,1,fp)*F1 + q.see(r2,0,fp)*F2*(1-F1)*(1-F1))*lerp(Tint,1,sch);
+/* where the pane is: centimetres right of and above its middle */
+float3 upw=UpW-n*dot(UpW,n); if (length(upw)<.25) upw=NoseW-n*dot(NoseW,n); upw=normalize(upw); float3 rt=cross(upw,n);
+/* p comes from the pane's UV and its size alone: anything taken from screen derivatives steps from one triangle to the next */
+float2 a_=(U-.5)*float2(Su,Sv); bool vup=abs(dot(Tv,upw))>=abs(dot(Tu,upw));
+float2 p=vup? float2(a_.x*(dot(Tu,rt)<0?-1:1), a_.y*(dot(Tv,upw)<0?-1:1)) : float2(a_.y*(dot(Tv,rt)<0?-1:1), a_.x*(dot(Tu,upw)<0?-1:1));
+float tall=vup?Sv:Su, wide=vup?Su:Sv;
+float d=min(min(U.x,1-U.x)*Su,min(U.y,1-U.y)*Sv); float fd=max(fwidth(d),.05); float seal=1-smoothstep(3.2-fd,3.2+fd,d);
+float2 pv=p-float2(0,-tall*.56); float rr=length(pv), an=atan2(pv.x,pv.y); float R1=min(tall*.94,wide*.66), R0=R1*.22; float fr=max(fwidth(rr),.05);
+float has=step(.25,dot(n,NoseW))*step(30,tall); float wiped=has*smoothstep(R0-3,R0+3,rr)*smoothstep(R1+9,R1-4,rr)*smoothstep(1.22,.96,abs(an));
+float nz=q.n(float3(p/17,Su*.1))*.6+q.n(float3(p/4.5,2))*.4; float nz2=q.n(float3(p/1.6,7));
+float dust=(smoothstep(.42,.82,nz)*.55+.12)*(1+1.8*exp(-d/7))*(.7+.6*nz2); dust=lerp(dust,dust*.4+.05,wiped); dust+=has*exp(-pow((rr-R1-2.5)/2.2,2))*smoothstep(1.14,1.02,abs(an))*(.5+nz)*.5;
+float day=saturate(dot(n,q.s)); float g=saturate(dot(r1,q.s));
+o+=float3(.62,.56,.47)*dust*S.w*day*(.008+.14*pow(g,16));
+/* pits and wiper scores: dark until the Sun is nearly in the mirror */
+if (day>0 && g>.85) { float2 cl=p/2.6; float2 id=floor(cl); float h1=q.h(float3(id,13)), h2=q.h(float3(id,29)); if (h1>.95) { float2 dp=(frac(cl)-.2-.6*float2(h2,frac(h2*31)))*2.6; float fpix=max(length(fwidth(p)),.02); float rad=max(.09,fpix*.6); o+=float3(1,.96,.90)*S.w*exp(-dot(dp,dp)/(rad*rad))*min(1,.015/(rad*rad))*pow(g,90)*6; }
+ float ring=rr*.23+2.2*q.n(float3(an*2,rr*.03,4)); float w_=max(fwidth(ring),.01); float line_=(1-smoothstep(w_*.5,w_*1.4,abs(frac(ring)-.5)))*step(.7,q.h(float3(floor(ring),2,9)))*smoothstep(.55,.75,q.n(float3(an*5,floor(ring),3)))*saturate(.06/w_); o+=float3(1,.96,.90)*S.w*line_*wiped*pow(g,60)*.25; }
+/* the seal: black rubber with a lit shoulder */
+float3 rub=float3(.022,.021,.020)*(day*2.6+.22)+float3(.05,.05,.052)*F1*day*exp(-pow((d-2.4)/.7,2));
+o=lerp(o,rub,seal);
+float a=1-(1-F1)*(1-F2)*Pass; a=saturate(a+dust*.05*(.3+day)); a=lerp(a,1,seal);
+return float4(o,a);"""
+    sz = E(m, u.MaterialExpressionTextureCoordinate, 0, 0); sz.set_editor_property("coordinate_index", 1)
+    c = hl(m, body, "FLOAT4", Sz=sz, N=E(m, u.MaterialExpressionPixelNormalWS, 0, 0), V=E(m, u.MaterialExpressionCameraVectorWS, 0, 0), X=E(m, u.MaterialExpressionWorldPosition, 0, 0), U=E(m, u.MaterialExpressionTextureCoordinate, 0, 0), B=shared(m, "EnvBall"), K=shared(m, "EnvTint"), S=shared(m, "EnvSun"), G=shared(m, "EnvGround"), H=shared(m, "EnvShip"), Y=shared(m, "EnvSky"), Rk=(cpd, "RGBA"), UpW=up, NoseW=nose, Tint=k3(m, tint), F=k3(m, (f_out, f_in, 0)), Pass=k1(m, pass_))
+    def mask(r, a): q = E(m, u.MaterialExpressionComponentMask, 0, 0); [q.set_editor_property(k, v) for k, v in (("r", r), ("g", r), ("b", r), ("a", a))]; con(c, q); return q
+    out(mask(True, False), P.MP_EMISSIVE_COLOR); out(mask(False, True), P.MP_OPACITY); MEL.recompile_material(m); EAL.save_loaded_asset(m); return m
+SHIP["M_window"] = pane("W_window", "/Game/Play", (.93, .97, 1.05), .058, .034, .93)
+# ---- end canopies
 u.load_module("StaticMeshEditor"); SME = u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
 def boat_lods(a):  # lighter copies by how much of the picture's height a part fills, and no shadow from fittings under 15 cm
     if a.get_num_triangles(0) > 1500:
@@ -156,8 +233,7 @@ def unlit(name, blend=None, two=False):
     if blend: m.set_editor_property("blend_mode", blend)
     return m
 m = unlit("M_sun"); out(k3(m, (400, 380, 350)), P.MP_EMISSIVE_COLOR); MEL.recompile_material(m)
-m = new("M_planet"); out(smp(m, T("planet_color")), P.MP_BASE_COLOR, "RGB"); out(smp(m, T("planet_normal"), None, "normal"), P.MP_NORMAL, "RGB"); out(k1(m, .95), P.MP_ROUGHNESS); vn = E(m, u.MaterialExpressionVertexNormalWS, 0, 0); sd = par(m, "Sun", (.52, .24, .82, 0)); cu_ = hl(m, "float3 c=normalize(float3(-.74,.62,.02)), a=normalize(cross(c,float3(0,0,1))), b=cross(a,c); float3 n=normalize(N); return float2(dot(n,a),dot(n,b))/.52+.5+(dot(n,c)>0?0:9);", "FLOAT2", N=vn); cl_ = smp(m, T("city_lights"), None, "mask"); con(cu_, cl_, "UVs")
-out(hl(m, "float d=dot(N,normalize(S.xyz)); float in_=step(max(abs(I.x-.5),abs(I.y-.5)),.495); float on=smoothstep(Q.g-.05,Q.g+.05,G*1.10); return float3(1,.76,.45)*(pow(saturate(L),1.6)*.22*G+in_*Q.r*lerp(.03,1,on)*.7)*smoothstep(.12,-.05,d)+float3(1,.93,.82)*pow(clamp(dot(AL,float3(.3,.59,.11))/.045,.3,2.4),1.5)*.24*PO.r*saturate(-.35+dot(NN,normalize(float3(.6,.65,.47)))*2.1)*(1-smoothstep(PO.g*.78,PO.g*1.04,length((I.xy-.5)*.52-PO.ba)+(AL.g-.045)*.6));", "FLOAT3", N=vn, S=sd, G=spar(m, "City", .15), L=(smp(m, T("planet_lights"), None, "mask"), "R"), Q=(cl_, "RGB"), I=(cu_, ""), PO=(par(m, "Pool", (0, .1, 0, 0)), "RGBA"), AL=(smp(m, T("planet_color")), "RGB"), NN=(smp(m, T("planet_normal"), None, "normal"), "RGB")), P.MP_EMISSIVE_COLOR); MEL.recompile_material(m)  # Pool: what the Ceres Mirror sends down: how bright, how wide, where
+exec(open(ROOT+"/tools/build_ceres.py").read())  # Ceres
 m = unlit("M_dust", u.BlendMode.BLEND_TRANSLUCENT, True); uv = E(m, u.MaterialExpressionTextureCoordinate, 0, 0); a = E(m, u.MaterialExpressionPerInstanceCustomData, 0, 0); a.set_editor_property("data_index", 0); s2 = E(m, u.MaterialExpressionPerInstanceCustomData, 0, 0); s2.set_editor_property("data_index", 1); fd = E(m, u.MaterialExpressionDepthFade, 0, 0); fd.set_editor_property("fade_distance_default", 120.); nz2 = smp(m, T("regolith_rough"), .6, "mask")
 out(hl(m, "return float3(.40,.37,.33)*lerp(.05,1,L);", "FLOAT3", L=s2), P.MP_EMISSIVE_COLOR); out(hl(m, "float r=length(U-.5)*2; float e=saturate(1-r); return saturate(e*e*(.35+N*1.1)*A)*D;", "FLOAT1", U=uv, A=a, N=(nz2, "R"), D=fd), P.MP_OPACITY); MEL.recompile_material(m)
 m = unlit("M_beam", u.BlendMode.BLEND_ADDITIVE); fr = E(m, u.MaterialExpressionFresnel, 0, 0); pw = spar(m, "Power", 1); out(hl(m, "float c=pow(saturate(1-F),2.2); return float3(5.5,1.5,.42)*c*P;", "FLOAT3", F=fr, P=pw), P.MP_EMISSIVE_COLOR); MEL.recompile_material(m)

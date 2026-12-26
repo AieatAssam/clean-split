@@ -1,7 +1,7 @@
 """Craft, sails and ground for the opening film, built with the yard's tools. One unit is a metre, noses point along +X.
 blender -b --factory-startup -P art/blender/film.py -- [sheet.png|-] [only,names]"""
 import pathlib, sys, numpy as np
-src = (pathlib.Path(__file__).parent/"yard.py").read_text(); head, tail = src.split("D = {}\n", 1); exec(head.replace("c.resolution_u = 4 if size > .3 else 2", "c.resolution_u = 6 if size > .1 else 3").replace("lamp=(1, .93, .82)", "worked=(.10,.095,.088), cityrock=(.13,.125,.12), bottle=(.20,.085,.045), worn=(.20,.195,.19), strap=(.05,.05,.052), glove=(.34,.31,.26), rime=(.8,.84,.88), pane=(1,.72,.40), leaf=(.055,.13,.03), soil=(.06,.045,.03), sandpath=(.34,.29,.22), red_=(.35,.05,.03), hazard=(.40,.23,.035), cast0=(.25,.235,.215), cast1=(.19,.175,.158), cast2=(.29,.262,.225), cast3=(.16,.155,.15), cast4=(.235,.180,.115), cast5=(.215,.140,.112), cast6=(.135,.150,.158), cast7=(.33,.315,.285), cast8=(.142,.150,.124), nail=(.42,.27,.215), palm=(.45,.275,.205), rib=(.33,.325,.31), roofglass=(.02,.02,.02), leaf2=(.07,.08,.035), leaf3=(.035,.055,.03), grass=(.058,.055,.034), claimice=(.12,.2,.24), plaster=(.24,.215,.18), stair=(.24,.215,.18), slab=(.17,.165,.155), tankpaint=(.10,.135,.125), rimed=(.55,.58,.6), brass=(.34,.24,.10), enamel=(.5,.48,.44), gaugewater=(.2,.35,.36), gaugeglass=(.3,.32,.32), linen=(.52,.50,.46), wool1=(.12,.085,.06), wool2=(.06,.068,.078), wool3=(.30,.19,.07), wool4=(.09,.13,.16), wool5=(.20,.07,.05), cloth_a=(.27,.075,.05), cloth_b=(.10,.15,.19), cloth_c=(.36,.25,.11), cloth_d=(.13,.14,.115), paving=(.30,.285,.26), chalk=(.42,.40,.37), cloth=(.66, .62, .54), wood=(.28, .15, .06), mirror=(.86, .87, .88), amber=(.62, .30, .08), print=(.15, .146, .14), blackfoil=(.05, .045, .04), suit=(.035, .033, .032), skin=(.42, .24, .16), hair=(.05, .03, .02), shirt=(.75, .73, .68), film=(.62, .60, .56), sand=(.42, .31, .20), moon=(.17, .165, .16), earth=(.1, .2, .4), lamp=(1, .93, .82)")); D = {}; PLAIN = {}
+src = (pathlib.Path(__file__).parent/"yard.py").read_text(); head, tail = src.split("D = {}\n", 1); exec(head.replace("c.resolution_u = 4 if size > .3 else 2", "c.resolution_u = 6 if size > .1 else 3").replace("lamp=(1, .93, .82)", "cargo=(.3,.3,.3), rubber=(.018,.018,.019), worked=(.10,.095,.088), cityrock=(.13,.125,.12), bottle=(.20,.085,.045), worn=(.20,.195,.19), strap=(.05,.05,.052), glove=(.34,.31,.26), rime=(.8,.84,.88), pane=(1,.72,.40), leaf=(.055,.13,.03), soil=(.06,.045,.03), sandpath=(.34,.29,.22), red_=(.35,.05,.03), hazard=(.40,.23,.035), cast0=(.25,.235,.215), cast1=(.19,.175,.158), cast2=(.29,.262,.225), cast3=(.16,.155,.15), cast4=(.235,.180,.115), cast5=(.215,.140,.112), cast6=(.135,.150,.158), cast7=(.33,.315,.285), cast8=(.142,.150,.124), nail=(.42,.27,.215), palm=(.45,.275,.205), rib=(.33,.325,.31), roofglass=(.02,.02,.02), leaf2=(.07,.08,.035), leaf3=(.035,.055,.03), grass=(.058,.055,.034), claimice=(.12,.2,.24), plaster=(.24,.215,.18), stair=(.24,.215,.18), slab=(.17,.165,.155), tankpaint=(.10,.135,.125), rimed=(.55,.58,.6), brass=(.34,.24,.10), enamel=(.5,.48,.44), gaugewater=(.2,.35,.36), gaugeglass=(.3,.32,.32), linen=(.52,.50,.46), wool1=(.12,.085,.06), wool2=(.06,.068,.078), wool3=(.30,.19,.07), wool4=(.09,.13,.16), wool5=(.20,.07,.05), cloth_a=(.27,.075,.05), cloth_b=(.10,.15,.19), cloth_c=(.36,.25,.11), cloth_d=(.13,.14,.115), paving=(.30,.285,.26), chalk=(.42,.40,.37), cloth=(.66, .62, .54), wood=(.28, .15, .06), mirror=(.86, .87, .88), amber=(.62, .30, .08), print=(.15, .146, .14), blackfoil=(.05, .045, .04), suit=(.035, .033, .032), skin=(.42, .24, .16), hair=(.05, .03, .02), shirt=(.75, .73, .68), film=(.62, .60, .56), sand=(.42, .31, .20), moon=(.17, .165, .16), earth=(.1, .2, .4), lamp=(1, .93, .82)")); D = {}; PLAIN = {}
 def model(f): D[f.__name__] = f; return f
 def plain(f): PLAIN[f.__name__] = f; return f
 class B(B):  # film keeps the map it had when the sail was whole, however it is torn or curled
@@ -243,8 +243,7 @@ def crate(b, c, n, m, r):  # a freight box: corner posts, corrugated sides, door
     u, v = (0, n[2]) if n[2] else (n[1], 0); o = W/2+.02
     b.box((x+2.9, y+u*o, z+v*o), (1.5, .05 if u else .9, .9 if u else .05), "white" if m != "white" else "orange", .01); b.box((x-2.6, y+u*o, z+v*o), (.7, .10 if u else 1.6, 1.6 if u else .10), "dark", .02)
     if r.random() < .5: [b.box((x+k, y, z), (.16, W+.10, W+.10), "yellow" if r.random() < .4 else "dark", .02) for k in (-1.6, 1.6)]
-@model
-def Hauler(b):  # bulk freighter, 92 m: a keel of open truss with freight boxes clamped to all four sides
+def hauler(b, cargo=True):
     r = random.Random(4)
     for y, z in ((-2, -2), (2, -2), (2, 2), (-2, 2)): b.cyl((-34, y, z), (32, y, z), .22, "white", n=10)
     for i in range(17):
@@ -253,7 +252,7 @@ def Hauler(b):  # bulk freighter, 92 m: a keel of open truss with freight boxes 
             b.cyl((x, y, z), (x, Y, Z), .12, "white", n=6)
             if i < 16: b.cyl((x, y, z), (x+4.125, Y, Z), .08, "steel", n=6)
     kinds = ("bare", "white", "grey", "orange", "bare", "white", "radiator", "bare")
-    for i in range(5):
+    for i in range(5 if cargo else 0):
         for j, (y, z) in enumerate(((-5.4, 0), (5.4, 0), (0, 5.4), (0, -5.4))):
             if (i, j) in ((3, 2), (1, 0), (4, 3)): b.box((-22+i*10, y*.55, z*.55), (7.6, 2.2 if y == 0 else .3, .3 if y == 0 else 2.2), "steel", .03); continue  # some berths are empty
             crate(b, (-22+i*10, y, z), (0, (y > 0)-(y < 0), (z > 0)-(z < 0)), kinds[(i*5+j*3) % 8], r)
@@ -270,6 +269,180 @@ def Hauler(b):  # bulk freighter, 92 m: a keel of open truss with freight boxes 
     for s in (-1, 1):
         b.lamp((46, s*2.6, -1.6), (1, 0, 0)); b.cyl((29, s*2, 0), (29, s*23, 0), .16, "steel", n=8)
         for k in range(3): [b.box((25.95+q*1.02, s*(6.6+k*6.2+(j-1)*1.93), .03), (.98, 1.88, .06), "solar", 0) for q in range(7) for j in range(3)]; b.box((29, s*(6.6+k*6.2), -.03), (7.2, 5.9, .05), "bare", 0)
+@model
+def Hauler(b): hauler(b)  # bulk freighter, 92 m: a keel of open truss with freight boxes clamped to all four sides
+# ---- the voyage: the same freighter with two top bays taken out, the Wren in a cradle on her spine, and every bay four freight containers of ISO 30 ft size (9125 x 2438 x 2591 mm).
+# Corrugations 278 mm apart and 36 mm deep, corner castings 178 x 162 x 118 mm, four locking bars to a door end. Paint is in the vertex colour (alpha: how hard the part gets knocked),
+# wear and codes come from the maps art/blender/cargo_maps.py makes. Film.cpp stands the Wren at (15, 0, 7.3) here, turned half way round, with both arms swung aft under her cabin.
+CL, CW, CH, CG = 9.125, 2.438, 2.591, .08  # a container, and the gap between two lashed together
+PAINTS = ((.165, .050, .033), (.042, .072, .118), (.082, .110, .090), (.40, .39, .355), (.072, .078, .086), (.265, .172, .058), (.265, .102, .042))
+WREN = V((15, 0, 7.45))
+class Cargo:
+    def __init__(s): s.v = []; s.f = []; s.m = []; s.fm = []; s.col = []; s.u0 = []; s.u1 = []; s.u2 = []
+    def slot(s, n):
+        if n not in s.m: s.m.append(n)
+        return s.m.index(n)
+    def face(s, pts, col=(1, 1, 1), wear=0., mat="cargo", uv0=None, uv1=None, idx=0):  # pts run anticlockwise seen from outside
+        pts = [V(p) for p in pts]; n = len(s.v); s.v += pts; s.f.append(list(range(n, n+len(pts)))); s.fm.append(s.slot(mat)); N = (pts[1]-pts[0]).cross(pts[2]-pts[0]); k = max(range(3), key=lambda i: abs(N[i])); a, b = [(1, 2), (0, 2), (0, 1)][k]
+        for i, p in enumerate(pts): s.col.append((*col, wear)); s.u0.append(uv0[i] if uv0 else (p[a]/8, p[b]/2.6)); s.u1.append(uv1[i] if uv1 else (-1, -1)); s.u2.append((idx, 0))
+    def box(s, c, d, col=(1, 1, 1), wear=.5, mat="cargo", rot=None):
+        c, h = V(c), V(d)/2; R_ = rot or Matrix.Identity(3); P = [c+R_ @ V((h.x*(1 if i & 1 else -1), h.y*(1 if i & 2 else -1), h.z*(1 if i & 4 else -1))) for i in range(8)]
+        for q in ((0, 4, 6, 2), (1, 3, 7, 5), (0, 1, 5, 4), (2, 6, 7, 3), (0, 2, 3, 1), (4, 5, 7, 6)): s.face([P[i] for i in q], col, wear, mat)
+    def cyl(s, a, b, r, col=(1, 1, 1), wear=.6, mat="cargo", n=8, cap=True):
+        a, b = V(a), V(b); q = (b-a).to_track_quat("Z", "Y"); ring = [q @ V((math.cos(i*math.tau/n)*r, math.sin(i*math.tau/n)*r, 0)) for i in range(n)]
+        for i in range(n): j = (i+1) % n; s.face([a+ring[i], a+ring[j], b+ring[j], b+ring[i]], col, wear, mat)
+        if cap: s.face([a+p for p in reversed(ring)], col, wear, mat); s.face([b+p for p in ring], col, wear, mat)
+    def tube(s, pts, r, col=(1, 1, 1), wear=.3, mat="rubber", n=10):  # a hose: one skin through the points
+        pts = [V(p) for p in pts]; rings = []
+        for i, p in enumerate(pts):
+            d = (pts[min(i+1, len(pts)-1)]-pts[max(i-1, 0)]).normalized(); q = d.to_track_quat("Z", "Y"); rings.append([p+q @ V((math.cos(k*math.tau/n)*r, math.sin(k*math.tau/n)*r, 0)) for k in range(n)])
+        for A_, B_ in zip(rings, rings[1:]):
+            for k in range(n): j = (k+1) % n; s.face([A_[k], A_[j], B_[j], B_[k]], col, wear, mat)
+    def strap(s, a, b, w, col, side=(1, 0, 0), t=.014, mat="rubber"):  # webbing: a flat band from a to b, its width along side
+        a, b = V(a), V(b); d = (b-a).normalized(); x = V(side).normalized(); x = (x-d*x.dot(d)).normalized(); y = d.cross(x); s.box((a+b)/2, (w, t, (b-a).length), col, .25, mat, Matrix((x, y, d)).transposed())
+    def done(s, name):
+        me = bpy.data.meshes.new(name); me.from_pydata([tuple(p) for p in s.v], [], s.f); me.update()
+        for m in s.m: me.materials.append(MAT[m])
+        me.polygons.foreach_set("material_index", s.fm)
+        for n_, d in (("UVMap", s.u0), ("UV1", s.u1), ("UV2", s.u2)): me.uv_layers.new(name=n_).data.foreach_set("uv", [c for q in d for c in q])
+        a = me.color_attributes.new("AO", "FLOAT_COLOR", "CORNER"); a.data.foreach_set("color", [c for q in s.col for c in q]); me.update()
+        o = bpy.data.objects.new(name, me); sc.collection.objects.link(o); return o
+def corrugated(b, o, along, up, out, L, H, col, idx, r, label=None, depth=.036, pitch=.278):  # a pressed steel wall: o its lower corner, the ribs run along up
+    o, along, up, out = V(o), V(along), V(up), V(out); n = int(L/pitch); lead = (L-n*pitch)/2; prof = [(0., 0.)]; shift = r.random()
+    for i in range(n): x = lead+i*pitch; prof += [(x, 0.), (x+.070, 0.), (x+.138, 1.), (x+.210, 1.)]
+    prof += [(L, 0.)]
+    for (x0, d0), (x1, d1) in zip(prof, prof[1:]):
+        if x1-x0 < 1e-4: continue
+        p = [o+along*x0-out*depth*d0, o+along*x1-out*depth*d1]; q = [p[0], p[1], p[1]+up*H, p[0]+up*H]; uv0 = [((x0 if k in (0, 3) else x1)/8+shift, 0 if k < 2 else H/CH) for k in range(4)]
+        uv1 = [(((x0 if k in (0, 3) else x1)-label[0])/label[2], ((0 if k < 2 else H)-label[1])/label[3]) for k in range(4)] if label else None
+        shade = .90 if d0+d1 == 2 else 1.; b.face(q, tuple(c*shade for c in col), .55 if d0+d1 == 0 else .0, "cargo", uv0, uv1, idx)
+def container(b, c, col, idx, door, r):  # c: the middle. door: which end has the doors
+    c = V(c); hx, hy, hz = CL/2, CW/2, CH/2; steel = tuple(v*.8 for v in col); bare = (.22, .21, .20); dark = (.012, .012, .013)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            b.box(c+V((sx*(hx-.075), sy*(hy-.062), 0)), (.15, .124, CH-.236), steel, .9)  # corner post
+            for sz in (-1, 1):
+                k = c+V((sx*(hx-.089), sy*(hy-.081), sz*(hz-.059))); b.box(k, (.178, .162, .118), (.075, .072, .068), 1.)  # casting, with its holes
+                b.box(k+V((sx*.0895, 0, 0)), (.003, .082, .052), dark, 0); b.box(k+V((0, sy*.0815, 0)), (.104, .003, .058), dark, 0); b.box(k+V((0, 0, sz*.0595)), (.110, .064, .003), dark, 0)
+    for sy in (-1, 1):
+        b.box(c+V((0, sy*(hy-.035), hz-.045)), (CL-.356, .07, .07), steel, .85); b.box(c+V((0, sy*(hy-.030), -hz+.085)), (CL-.356, .06, .17), steel, .9)
+        along = (-sy, 0, 0); o = c+V((sy*(hx-.15), sy*(hy-.016), -hz+.17))  # the reading direction as seen from outside is -sy along the box
+        corrugated(b, o, along, (0, 0, 1), (0, sy, 0), CL-.30, CH-.25, col, idx, r)
+        a_, out, x0, z0 = V(along), V((0, sy, 0)), CL-.30-3.55, CH-.25-1.75  # the marking panel: a flat plate over the ribs, so the lettering is whole from any side
+        q = [o+a_*(x0+u*3.2)+V((0, 0, z0+v*1.6))+out*.012 for u, v in ((0, .14), (1, .14), (1, .99), (0, .99))]; b.face(q, col, .1, "cargo", [((x0+u*3.2)/8, v*.6) for u, v in ((0, .14), (1, .14), (1, .99), (0, .99))], [(0, .14), (1, .14), (1, .99), (0, .99)], idx)
+        b.box(o+a_*(x0+1.6)+V((0, 0, z0+.565*1.6))+out*.0, (3.2, .02, .85*1.6), col, .5)
+    for sx in (-1, 1):
+        b.box(c+V((sx*(hx-.05), 0, hz-.07)), (.09, CW-.30, .12), steel, .85); b.box(c+V((sx*(hx-.05), 0, -hz+.085)), (.09, CW-.30, .17), steel, .9)
+        o = c+V((sx*(hx-.03), -sx*(hy-.124), -hz+.17)); along = V((0, sx, 0)); w, h = CW-.248, CH-.30
+        if sx != door: corrugated(b, o, along, (0, 0, 1), (sx, 0, 0), w, h, col, idx, r); continue
+        for leaf in (0, 1):
+            y0 = leaf*w/2+.012; y1 = y0+w/2-.024; q = [o+along*y0, o+along*y1, o+along*y1+V((0, 0, h)), o+along*y0+V((0, 0, h))]; uv0 = [(y0/8+idx*.13, 0), (y1/8+idx*.13, 0), (y1/8+idx*.13, h/CH), (y0/8+idx*.13, h/CH)]
+            uv1 = [((t-(y0+.04))/1.06, (z-(h-.78))/.53) for t, z in ((y0, 0), (y1, 0), (y1, h), (y0, h))] if leaf else None
+            b.face(q, col, .15, "cargo", uv0, uv1, idx)
+            for z in (.24, .90, h-.92):  # pressed stiffeners
+                b.box(o+along*((y0+y1)/2)+V((sx*.012, 0, z)), (.024, y1-y0-.06, .10), col, .5)
+        b.box(o+along*(w/2)+V((sx*.004, 0, h/2)), (.008, .026, h), dark, 0)  # the seal between the leaves
+        for leaf in (0, 1):
+            for k, t in enumerate((.17, .40) if leaf == 0 else (.60, .83)):
+                p = o+along*(w*t)+V((sx*.075, 0, 0)); b.cyl(p+V((0, 0, -.11)), p+V((0, 0, h+.09)), .021, bare, .8, n=6)
+                for z in (-.09, h+.07): b.box(p+V((-sx*.012, 0, z)), (.07, .085, .075), steel, 1.)
+                for z in (.45, h*.55, h-.30): b.box(p+V((-sx*.040, 0, z)), (.075, .07, .045), steel, 1.)
+                d = 1 if k == 0 else -1; b.box(p+V((sx*.030, 0, 1.02+.07*k))+along*(d*.17), (.022, .36, .034), bare, .9); b.box(p+V((sx*.015, 0, 1.02+.07*k))+along*(d*.34), (.045, .05, .085), steel, 1.)
+        for y in (-.028, w+.028):
+            for z in (.14, .62, 1.20, 1.78, h-.12): b.cyl(o+along*y+V((sx*.028, 0, z-.075)), o+along*y+V((sx*.028, 0, z+.075)), .022, steel, 1., n=6)
+        p = o+along*(w*.27)+V((sx*.020, 0, .62)); b.box(p, (.006, .24, .16), (.42, .41, .39), .5); [b.box(p+V((sx*.004, 0, .045-.03*i)), (.002, .18-.03*(i % 2), .008), dark, 0) for i in range(4)]  # the approval plate
+    corrugated(b, c+V((-hx+.10, -hy+.07, hz-.028)), (1, 0, 0), (0, 1, 0), (0, 0, 1), CL-.20, CW-.14, col, idx, r, depth=.016, pitch=.56)  # roof
+    b.box(c+V((0, 0, -hz+.05)), (CL-.30, CW-.12, .04), dark, 0); [b.box(c+V((x, 0, -hz+.035)), (.10, CW-.14, .07), steel, .6) for x in np.arange(-hx+.6, hx-.5, 1.1)]
+def cargo_bays(b):  # as on the other freighter, less the two top bays where she rides
+    r = random.Random(11); idx = 0; last = None
+    for i in range(5):
+        for j, (y, z) in enumerate(((-5.4, 0), (5.4, 0), (0, 5.4), (0, -5.4))):
+            x = -22+i*10
+            if (i, j) in ((3, 2), (1, 0), (4, 3), (4, 2)): continue
+            main = r.choice(PAINTS)
+            for dy in (-1, 1):
+                for dz in (-1, 1):
+                    col = main if r.random() < .55 else r.choice(PAINTS); fade = .85+.3*r.random(); col = tuple(v*fade for v in col)
+                    container(b, (x+r.uniform(-.025, .025), y+dy*(CW+CG)/2, z+dz*(CH+CG)/2), col, idx, -1 if r.random() < .62 else 1, r); idx += 1
+            n = V((0, (y > 0)-(y < 0), (z > 0)-(z < 0))); s = V((0, abs(n.z), abs(n.y))); inner = 5.4-((CW if n.y else CH)+CG/2)  # bearers: from the keel chords out to the block
+            for bx in (x-3.3, x+3.3):
+                for k in (-1.85, 1.85):
+                    lo, hi = n*2.12+s*k*1.05, n*(inner-.06)+s*k; b.cyl(V((bx, 0, 0))+lo, V((bx, 0, 0))+hi, .10, (.16, .16, .165), .5, n=8); b.box(V((bx, 0, 0))+hi+n*.02, (.26, .26 if n.y == 0 else .08, .08 if n.y == 0 else .26), (.20, .19, .18), 1.)
+                b.box(V((bx, 0, 0))+n*(inner-.09), (.22, 4.3 if n.y == 0 else .10, .10 if n.y == 0 else 4.3), (.16, .16, .165), .6)
+            for bx in (x-2.2, x+2.6):  # lashing band over the block of four
+                bw, bh = (CW*2+CG)/2+.012, (CH*2+CG)/2+.012; band = (.045, .043, .04); cz = V((bx, y, z))
+                for s_ in (-1, 1): b.box(cz+V((0, 0, s_*bh)), (.09, 2*bw, .012), band, .2, "rubber"); b.box(cz+V((0, s_*bw, 0)), (.09, .012, 2*bh), band, .2, "rubber")
+                p = cz+V((0, .7, bh+.03)) if n.y == 0 else cz+V((0, n.y*(bw+.03), .7)); b.box(p, (.14, .30, .06) if n.y == 0 else (.14, .06, .30), (.20, .19, .18), 1.)
+    print("LOG containers", idx)
+def cradle(b):  # sea fastening: a grillage twist-locked to the keel, two saddles under the lower longerons, lashings, arm rests, fenders, lamps and the umbilical
+    yel = (.34, .225, .05); steel = (.20, .19, .18); dk = (.022, .022, .024); red = (.30, .05, .025); web = (.30, .13, .02); rub = (.016, .016, .017)
+    frames = [-34+i*4.125 for i in range(10, 15)]; x0, x1 = frames[0]-.45, frames[-1]+.45; bz, bt = 2.62, 3.02
+    def ibeam(a, c, h=.40, w=.24, col=yel):  # a to c at the middle of its depth
+        a, c = V(a), V(c); d = c-a; X = d.normalized(); Y = V((0, 0, 1)).cross(X).normalized(); Z = X.cross(Y); M = Matrix((X, Y, Z)).transposed(); m = (a+c)/2
+        b.box(m, (d.length, .03, h-.06), col, .45, rot=M); [b.box(m+Z*s*(h/2-.018), (d.length, w, .036), col, .75, rot=M) for s in (-1, 1)]
+        for i in range(int(d.length/1.1)+1): p = a+X*(.12+i*1.1); [b.box(p+Y*s*(w*.24), (.02, w*.42, h-.072), col, .5, rot=M) for s in (-1, 1)]
+    for s in (-1, 1):
+        ibeam((x0, s*1.95, (bz+bt)/2), (x1, s*1.95, (bz+bt)/2))
+        for x in frames:  # twist-lock shoes: a clamp on the chord, a stub, two castings and the handle
+            b.box((x, s*2.0, 2.255), (.42, .50, .09), steel, 1.)
+            [b.box((x+k*.19, s*2.0, 2.12), (.05, .52, .26), steel, 1.) for k in (-1, 1)]
+            b.box((x, s*1.975, 2.39), (.30, .30, .18), dk, 1.); b.box((x, s*1.96, 2.55), (.34, .32, .14), steel, 1.); b.cyl((x, s*2.11, 2.46), (x+.02, s*2.34, 2.46), .022, yel, .9); b.box((x+.02, s*2.36, 2.46), (.05, .07, .05), red, .9)
+            for k in (-1, 1):
+                for q in (-1, 1): b.cyl((x+k*.15, s*2.0+q*.19, 2.29), (x+k*.15, s*2.0+q*.19, 2.34), .025, (.35, .34, .32), 1., n=6)
+    for x in frames+[11.1, 18.45]: ibeam((x, -1.83, (bz+bt)/2), (x, 1.83, (bz+bt)/2), .34, .20)
+    for a, c in zip(frames, frames[1:]):
+        p, q = V((a, -1.85, 2.80)), V((c, 1.85, 2.80))
+        if int(a*8) % 2: p.y, q.y = 1.85, -1.85
+        b.cyl(p, q, .045, steel, .5)
+    chord = WREN.z-.860; pad = WREN.z-.922  # her lower longerons: centres and undersides
+    for sx, far in ((18.45, 1), (11.1, -1)):
+        head = pad-.075
+        for s in (-1, 1):
+            b.box((sx, s*1.62, (bt+head)/2), (.20, .18, head-bt+.02), yel, .6); b.box((sx, s*1.62, bt+.03), (.44, .36, .06), steel, 1.)
+            [b.cyl((sx+k*.17, s*1.62+q*.13, bt+.06), (sx+k*.17, s*1.62+q*.13, bt+.11), .026, (.35, .34, .32), 1., n=6) for k in (-1, 1) for q in (-1, 1)]
+            for k in (-1, 1): ibeam((sx+k*1.15, s*1.95, bt+.02), (sx+k*.10, s*1.68, bt+1.75), .14, .10)
+        b.cyl((sx, -1.55, bt+.12), (sx, 1.55, head-.35), .055, yel, .4); b.cyl((sx, 1.55, bt+.12), (sx, -1.55, head-.35), .055, yel, .4)
+        b.box((sx, 0, head-.16), (.30, 3.46, .26), yel, .7); b.box((sx, 0, head-.015), (.34, 3.46, .03), steel, .9)
+        for s in (-1, 1):
+            y = s*.860
+            b.box((sx, y, head+.015), (.34, .34, .03), steel, 1.); b.box((sx, y, pad-.0225), (.30, .24, .045), rub, .1, "rubber")  # the pad she sits on
+            for k in (-1, 1):
+                b.box((sx, y+k*.105, pad+.035), (.26, .045, .15), steel, .9); b.box((sx, y+k*.078, chord-.01), (.24, .012, .085), rub, .1, "rubber")  # cheeks
+            ring = [V((sx, y+math.cos(a)*.090, chord+math.sin(a)*.090)) for a in np.linspace(0, math.pi, 11)]  # the clamp over the tube, hinged one side, pinned the other
+            for p, q in zip(ring, ring[1:]): m = (p+q)/2; d = (q-p).normalized(); b.box(m, (.11, (q-p).length+.008, .026), red, .9, rot=Matrix((V((1, 0, 0)), d, V((1, 0, 0)).cross(d))).transposed())
+            b.cyl((sx-.08, y+s*.11, chord-.015), (sx+.08, y+s*.11, chord-.015), .028, (.35, .34, .32), 1.); b.cyl((sx-.08, y-s*.11, chord-.015), (sx+.08, y-s*.11, chord-.015), .022, yel, .9)
+            top = V((sx, s*.99, WREN.z+.87)); end = V((sx+(1.9*far if far < 0 else 0), s*2.16, bt+.05))  # lashing: webbing from the upper longeron to a deck eye, a ratchet a metre up
+            b.strap(top, end, .11, web); b.strap(V((sx, s*.86, WREN.z+.985)), top, .11, web); b.strap(V((sx, s*.74, WREN.z+.87)), V((sx, s*.86, WREN.z+.985)), .11, web)
+            d = (top-end).normalized(); m = end+d*1.05; X = V((1, 0, 0)); X = (X-d*X.dot(d)).normalized(); M = Matrix((X, d.cross(X), d)).transposed()
+            [b.box(m+X*k*.075, (.016, .065, .30), steel, 1., rot=M) for k in (-1, 1)]; b.cyl(m-X*.09, m+X*.09, .032, (.35, .34, .32), 1.); b.strap(m+d*.02, m+d.cross(X)*(-s)*.02+d*.30, .10, red, X, .03, "cargo"); b.strap(end+d*.02, end+d*.22, .16, web, t=.03)
+            ring = [end+V((0, 0, -.02))+V((math.cos(a)*.09, 0, math.sin(a)*.09)) for a in np.linspace(0, math.pi, 7)]; b.tube(ring, .018, steel, 1., "cargo", 6); b.box((end.x, end.y, bt+.012), (.24, .16, .025), steel, 1.)
+    dz = WREN.z-7.3
+    for y, zz, half, over in ((.645, 4.397+dz, .128, .385), (-.52, 4.084+dz, .11, .47)):  # arm rests: each forearm lies in a padded fork and is strapped down
+        x = 20.60; s = 1 if y > 0 else -1; b.box((x, y, (bt+zz-.145)/2), (.12, .12, zz-.145-bt), yel, .6); b.box((x, y, bt+.02), (.34, .34, .04), steel, 1.); b.cyl((x, y, bt+.55), (x, s*1.85, bt+.05), .035, yel, .4)
+        b.box((x, y, zz-.11), (.20, 2*half+.05, .07), steel, .9); b.box((x, y, zz-.0375), (.18, .19, .075), rub, .1, "rubber")
+        for k in (-1, 1): b.box((x, y+k*(half+.017), zz+.03), (.16, .022, .26), steel, .9); b.box((x, y+k*half, zz+.04), (.14, .012, .16), rub, .1, "rubber"); b.strap((x, y+k*half, zz+.15), (x, y+k*half, zz+over), .08, web)
+        b.strap((x, y-half-.007, zz+over), (x, y+half+.007, zz+over), .08, web)
+    for s, w in ((-1, 1.638), (1, 1.826)):  # fender posts either side of her cabin, each as far out as her side there: hand rails one side, plain plating the other
+        x = 20.0; py = w+.25; b.box((x, s*py, (bt+7.9+dz)/2), (.16, .16, 7.9+dz-bt), yel, .6); b.box((x, s*py, bt+.03), (.40, .30, .06), steel, 1.); b.cyl((x+1.3, s*1.95, bt), (x+.07, s*py, 5.6), .06, yel, .4); b.cyl((x-1.3, s*1.95, bt), (x-.07, s*py, 5.6), .06, yel, .4)
+        b.cyl((x, s*w, 6.25+dz), (x, s*w, 7.85+dz), .11, rub, .2, "rubber", 14); [b.cyl((x, s*w, k+dz), (x, s*w, k+dz+.05), .106, (.35, .34, .32), .8, n=14) for k in (6.27, 7.78)]
+        for k in (6.29+dz, 7.80+dz): b.box((x, s*(w+py)/2, k), (.09, py-w, .05), steel, .9)
+        for i in range(5): b.box((x, s*py, bt+.5+i*.32), (.17, .17, .12), dk, .5)
+    for x, sx in ((frames[0]-.25, 1), (frames[-1]+.25, -1)):  # work lamps at the four corners, looking in
+        for s in (-1, 1):
+            top = V((x, s*2.05, 5.5)); b.cyl((x, s*2.05, bt), top, .06, steel, .5); b.box((x, s*2.05, bt+.04), (.26, .26, .08), steel, 1.)
+            d = (WREN+V((0, 0, -1.2))-top).normalized(); q = d.to_track_quat("Z", "Y"); p = top+d*.10+V((0, 0, .08))
+            b.cyl(p-d*.16, p+d*.07, .15, dk, .7, n=12); b.cyl(p+d*.07, p+d*.085, .12, (1, 1, 1), 0, "lamp", 12)
+            for k in range(12): a = k*math.tau/12; a2 = (k+1)*math.tau/12; b.cyl(p+d*.12+q @ V((math.cos(a)*.16, math.sin(a)*.16, 0)), p+d*.12+q @ V((math.cos(a2)*.16, math.sin(a2)*.16, 0)), .012, yel, .8, n=5, cap=False)
+    pc = V((20.9, 1.35, 5.724+dz)); b.box(pc+V((0, 0, -.06)), (.42, .30, .12), steel, 1.); b.box(pc+V((0, 0, -.135)), (.30, .22, .035), dk, .5)  # the umbilical: a plate under her cabin, power, water and data from a post
+    post = V((22.5, 1.95, 4.35)); b.box((22.5, 1.95, (bt+4.3)/2), (.14, .14, 4.3-bt), yel, .6); b.box(post, (.34, .30, .42), (.30, .29, .27), .6); b.box(post+V((0, .152, .05)), (.24, .006, .16), dk, 0); b.box(post+V((0, .157, -.10)), (.05, .012, .05), red, .5)
+    for dx, rr, low, col in ((-.11, .055, 4.05, rub), (.02, .032, 3.75, (.30, .13, .02)), (.12, .024, 4.3, (.04, .05, .07))):
+        a = post+V((-.17, dx*.6, -.08+dx*.4)); e = pc+V((dx, 0, -.17)); ctrl1 = a+V((-.75, -.1, low-a.z)); ctrl2 = e+V((0, .1, low-e.z-.1))
+        b.tube([a.lerp(ctrl1, t).lerp(ctrl1.lerp(ctrl2, t), t).lerp(ctrl1.lerp(ctrl2, t).lerp(ctrl2.lerp(e, t), t), t) for t in np.linspace(0, 1, 28)], rr, col, .2)
+        for p, d in ((a, V((1, 0, 0))), (e, V((0, 0, 1)))): b.cyl(p-d*.02, p+d*.10, rr*1.55, (.35, .34, .32), 1., n=10)
+@plain
+def VoyageCargo(): b = Cargo(); cargo_bays(b); cradle(b); return b.done("SM_VoyageCargo")
+@model
+def VoyageHull(b): hauler(b, False)
 @model
 def Prospector(b):  # one family, one arm, everything they own strapped on
     b.cyl((3, 0, 0), (9, 0, 0), 2.1, "white", n=40); b.cyl((3.6, 0, 0), (6.2, 0, 0), 2.12, "bare", n=40); b.cyl((9, 0, 0), (11, 0, 0), 2.1, "bare", r2=1.1, n=40); b.box((10.2, 0, .8), (1.0, 2.0, .7), "glass", .04); b.box((-1.5, 0, 0), (9, 2.2, 2.2), "grey", .1); b.panels((-1.5, 0, 0), (9, 2.2, 2.2), "z+", 5, 1)
