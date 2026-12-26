@@ -6,8 +6,8 @@
 |---|---|---|
 | The rock | A crack let go at the right moment, so the piece comes away whole | Every rock. Several in a row add 5% ore each |
 | The pay | Shares divided so nobody goes short | Market, *Your split*: give the yard crew a fifth and they work faster, mend damage and tow you free |
-| The line | Cutting loose before one failure takes the next person with it | Gunnel cut her own tether. In 2171 nobody could cut the first sail free. Your lead sails can |
-| The water | Dividing the Fridge fairly, or not | The last decision of the story (planned) |
+| The line | Cutting loose before one failure takes the next person with it | The boat has to let go of Gunnel's line. In 2171 nobody could cut the first sail free. Your lead sails can |
+| The water | One name to a claim: the one thing that cannot be split | The last decision of the story |
 
 No game called Clean Split turned up in a web search on 23 December 2026. That is not a trademark check, which still has to be done before release.
 
@@ -96,7 +96,7 @@ Every hazard follows one contract: **a warning you can learn to read, at least t
 
 **What your work is for.** Yard 3 builds the 48 **lead sails** of Section 19, the ones that steer. About nine hundred plain sails follow each. See [the Awning](06-yard-and-loops.md#the-awning-seeing-what-your-work-does).
 
-**The first shift, eighteen months before the film ends (playable).** High orbit, with the Earth filling half the view. You fly the Wren while Gunnel Niemi, 61, talks you through your first rock: look, push, stop, knock, heat, let go, catch. The survey says solid rock and the knock says hollow. Gunnel is outside on the line when it lets go. They cut the line so that you do not have to.
+**The first shift, eighteen months before the film ends (playable).** In orbit, with the Earth filling half the view. You fly the Wren while Gunnel Niemi, 61, talks you through your first rock: look, push, stop, knock, heat, let go, catch. The survey says solid rock and the knock says hollow. Gunnel is outside, already on her way back, when the rock blows out and starts to turn. The line pins her to it and winds the boat in. You are holding the other end. You let go, or she cuts it. The whole plot is in [08-story.md](08-story.md).
 
 **The voyage (playable).** Gunnel is declared dead. The Wren is yours, with the 160,000 cr owed on it and a log of fourteen marked rocks, all around Ceres. The last entry: *"No. 14. Drilled already. Not on any claim. Ask Rosa."* The freighter takes sixteen months. The Earth shrinks to a point of light, and from then on it is only ever a point of light. Ceres is the only world in the sky at Yard 3.
 
@@ -106,11 +106,11 @@ Every hazard follows one contract: **a warning you can learn to read, at least t
 
 **Act 3, number fourteen (playable, jobs 17 to 21).** An outpost of your own, the relay, then the Deep Field. Fourteen is ice all the way through: thirty years of water, capped and left off every chart. You bring a piece home, Rosa decides who hears first, and the Ceres Mirror gives the crater city its first daylight.
 
-**Still to write.** The choice of who gets the water, and what each answer changes.
+**The claim (playable).** The form takes one name: the city, the Awning, or Water and Power.
 
 **After (60 h onward).** The system changes shape around your decision, and the Works begin.
 
-Gunnel's voice stays in the ship through her log. The Deep Field holds the answer to what happened to her.
+Gunnel's voice stays in the ship through her log.
 
 ## Decisions that branch
 
@@ -120,7 +120,6 @@ Gunnel's voice stays in the ship through her log. The Deep Field holds the answe
 | | | Ceres Cooperative: mutual rescue, shared drones | Shared claims, cheaper repairs, lower prices | Utility credit and deep docks |
 | | | Independent: no cut, no cover | Open market, first pick of wild claims | Both insurance schemes |
 | ~72 h | What you become | Auk, Tern or Pelican | A different mining style and region order | That hull's crew member joins; the other two do not in this generation |
-| ~45 h | What you do with the proof | Publish, sell it back, or keep the marks | Water price, who still talks to you, which docks open | Two of three Act 3 routes |
 | ~46 h | How you grow | Drone swarms or crew on the Albatross (single drones come earlier, for everyone) | Swarm routing, or people with skills and needs | The other doctrine's top upgrades |
 | after job 21 | Who gets the water of number fourteen | The city, the Awning, or Water and Power | Which places grow and which Works are possible | The other two futures, until the next generation |
 
@@ -130,7 +129,7 @@ Hulls can be bought later. Crew, reputations and futures stay chosen until a new
 
 | Name | Background | Technique only they teach | Comes with |
 |---|---|---|---|
-| Rosa Quispe | Cooperative dockmaster, worked two seasons with Gunnel | Towing without tethers | Ceres Cooperative path |
+| Rosa Quispe | Runs the crew on Yard 3, worked two seasons with Gunnel | Towing without tethers | Ceres Cooperative path |
 | Stephen Mahto | Claims lawyer at Ceres Water and Power, looking for a way out | Split claims and salvage rights | Utility path |
 | Kent Johansson | Courier who owes money at most docks | Cold running, unseen by skimmers | Independent path |
 | Anita Murmu | Blast engineer, 30 years in, hearing aids in both ears | Chained relief cuts | Auk |

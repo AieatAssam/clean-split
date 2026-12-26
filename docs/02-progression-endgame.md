@@ -94,7 +94,7 @@ An order or a bet lapses after four hours of play without a penalty, so nobody i
 | 0 to 7 | Read, crack, catch. The Shoals. First refinery, steel, glass | How greedy am I? |
 | 7 to 20 | Fabrication, defences, first charter, the Drift | Who backs me? |
 | 20 to 45 | Specialist hull, hollow rocks, crew. Psyche and Saturn's rings | What kind of miner am I? |
-| 45 to 60 | Platinum, relief cuts, the Shade, moving the Fridge. Jupiter Trojans | Who gets the water? |
+| 45 to 60 | Platinum, relief cuts, the Shade, number fourteen. Jupiter Trojans | Who gets the water? |
 | 60 to 105 | Depots, supply lines, first Works | What do I build? |
 | 105 and on | Roc, Deep Field, generations | What do I leave? |
 
@@ -109,7 +109,7 @@ An order or a bet lapses after four hours of play without a penalty, so nobody i
 2. **The Deep Field.** Expeditions of 3 to 6 hours past Saturn, saved at any time. No resupply beyond what you make. Each run is generated, with 20 depth ranks that add conditions such as dead comms, brittle hulls or sunlight too faint for solar panels. Go as deep as you dare; everything found counts only when brought home.
 3. **Named Rocks.** Sixty hand-made asteroids, each built around one hard problem, with a record to beat and a history. Miners named them, so expect the Fridge and Kent's Mistake. 48 are in.
 4. **The Weekly Rock.** Everyone in the world gets the same asteroid. Boards for cleanest split, best margin and strangest solution, with replays to watch. Every past week stays playable for ever.
-5. **Generations.** Hand the Wren to an apprentice, as Gunnel did to you. Thirty years pass. What you built stands, the ore you stripped is gone, prices and factions have moved, and you choose one inheritance and up to three conditions. Each new generation runs 25 to 40 hours with a different story spine from a set of four.
+5. **Generations.** Hand the Wren to an apprentice, as Gunnel meant to hand it to you. Thirty years pass. What you built stands, the ore you stripped is gone, prices and factions have moved, and you choose one inheritance and up to three conditions. Each new generation runs 25 to 40 hours with a different story spine from a set of four.
 
 ### Content budget
 
