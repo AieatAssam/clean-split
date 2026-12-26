@@ -1,30 +1,18 @@
-"""The yard crew and what they work with. The suit is cut at its bearings, so each piece is one rigid shell and the game bends it: hips, chest, head, upper arm, forearm, glove, thigh, shin, boot.
-Every piece starts at its own joint and hangs along -Z, the front is +X, left and right share a mesh. One material for all: the second UV says which finish a face has.
-blender -b --factory-startup -P art/blender/people.py -- [sheet.png|-] [only,names]   A sheet is a look at them, posed, and exports nothing."""
+"""What the yard crew work with: the tools, the loader, the lighter, the goods and the loose ore. The people themselves are made in crew.py.
+One material for all: the second UV says which finish a face has.
+blender -b --factory-startup -P art/blender/people.py -- [sheet.png|-] [only,names]   A sheet is a look at them in a row, and exports nothing."""
 import pathlib
 src = (pathlib.Path(__file__).parent/"yard.py").read_text(); exec(src.split("D = {}\n", 1)[0]); D = {}
 PAL = ["white", "grey", "orange", "dark", "foil", "lamp", "steel", "yellow", "deck", "bare", "glass", "red", "block", "radiator", "solar", "hot"]  # the same order as M_kit in tools/build_play.py
 def model(f): D[f.__name__] = f; return f
-from mathutils import noise as mnoise
-import itertools
-_nth = itertools.count(1); W_ = random.Random(77)
+W_ = random.Random(77)
 def wob(p, s): return math.sin(p[0]*31*s+p[2]*23*s+1.3)*.5+math.sin(p[1]*37*s-p[2]*41*s+p[0]*13*s)*.35+math.sin(p[2]*67*s+p[1]*19*s+4)*.25
-PRESS = []  # where something hard lies on the cloth, it lies flat: (from z, to z, half angle about +X, how far to die out in m)
-def loft(b, rings, mat, n=28, fold=0, cap=(True, True), axis=None, sq=2.0):  # rings of (z, half x, half y, x offset, y offset): a soft shell drawn over them. fold: how much the cloth creases
+def loft(b, rings, mat, n=28, cap=(True, True), axis=None, sq=2.0):  # rings of (z, half x, half y, x offset, y offset): a soft shell drawn over them.
     M = axis or Matrix(); vs = []; k = b.slot(mat)
-    if fold:  # cloth: enough rings to carry creases, that run round the limb on a slant, fork, and die out, deepest where it bends
-        rings = [(*r, 0, 0, 0)[:5] for r in rings]; n = max(n, 40); fine = [rings[0]]; seed_ = next(_nth)*3.7; z_, zz = rings[0][0], rings[-1][0]; L_ = abs(zz-z_)
-        for p, q in zip(rings, rings[1:]): m_ = max(1, round(abs(q[0]-p[0])/.0125)); fine += [tuple(a+(c-a)*(j/m_) for a, c in zip(p, q)) for j in range(1, m_+1)]
-        rings = fine
-        def crease(p, a):
-            s_ = abs(p.z-z_); q1 = mnoise.noise(V((p.x*4.2+seed_, p.y*4.2, p.z*5))); q2 = mnoise.noise(V((p.x*9, p.y*9+seed_, p.z*11))); ph = s_/.054+.75*math.sin(a+seed_)+.42*math.sin(2*a-seed_)+1.1*q1; w_ = max(0, min(1, .5+1.4*mnoise.noise(V((p.x*4, p.y*4-seed_, p.z*4))))); w_ = w_*w_*(3-2*w_); end = max(0, min(1, s_/.020, (L_-s_)/.020)); end = end*end*(3-2*end)
-            for z0, z1, h_, d_ in PRESS: u = max(0, min(1, max(z0-p.z, p.z-z1, (abs((a+math.pi) % math.tau-math.pi)-h_)*.09)/d_)); end *= u*u*(3-2*u)
-            return fold*end*(2.0*w_*((.5+.5*math.cos(math.tau*ph))**2.2-.30)+1.0*q2+.5*math.sin(3*a+seed_+s_*9))
     for r in rings:
         z, rx, ry, ox, oy = (*r, 0, 0, 0)[:5]; row = []
         for i in range(n):
             a = i/n*math.tau; c, s = math.cos(a), math.sin(a); e = 2/sq; p = V((ox+math.copysign(abs(c)**e, c)*rx, oy+math.copysign(abs(s)**e, s)*ry, z))
-            if fold: p += V((c, s, 0))*crease(p, a)
             row.append(b.bm.verts.new(M @ p))
         vs.append(row)
     def face(q): f = b.bm.faces.new(q); f.material_index = k; f.smooth = True; return f
@@ -32,24 +20,6 @@ def loft(b, rings, mat, n=28, fold=0, cap=(True, True), axis=None, sq=2.0):  # r
         for i in range(n): face((p[i], p[(i+1) % n], q[(i+1) % n], q[i]))
     if cap[0]: face(vs[0][::-1]).smooth = False
     if cap[1]: face(vs[-1]).smooth = False
-def sleeve(b, z0, z1, r0, r1, mat="white", n=9, puff=.008, fold=.0068):  # cloth between two bearings, full in the middle
-    R_ = []
-    for i in range(n+1): t = i/n; r = r0+(r1-r0)*t+puff*math.sin(t*math.pi); R_.append((z0+(z1-z0)*t, r, r))
-    loft(b, R_, mat, 20, fold, (False, False))
-def pleat(b, z0, z1, r, mat="white", n=4, d=.010):  # the gathers at an elbow or a knee
-    R_ = []
-    for i in range(n*4+1): t = i/(n*4); q = r+d*(math.cos(t*n*math.tau)*.5-.5); R_.append((z0+(z1-z0)*t, q, q))
-    loft(b, R_, mat, 20, .0036, (False, False))
-def knob(b, c, r, mat): loft(b, [(-r*.9, r*.45, r*.45), (-r*.45, r*.9, r*.9), (r*.45, r*.9, r*.9), (r*.9, r*.45, r*.45)], mat, 8, axis=Matrix.Translation(c))
-def pad(b, z0, z1, r0, r1, w):  # a moulded knee pad: follows the leg, thick in the middle, its edge rolled under
-    k = b.slot("grey"); n, m = 16, 12; vs = []
-    for i in range(n+1):
-        row = []
-        for j in range(m+1): u, v = i/n*2-1, j/m*2-1; q = 1-.10*v**6; e = max(0, 1-max(abs(u), abs(v))**6); R = r0+(r1-r0)*(j/m)-.012+.030*e**.5+.004*(1-v*v)*(1-u*u); a = u*w*q; z = z0+(z1-z0)*(.5+.5*v*(1-.05*u**6)); row.append(b.bm.verts.new((R*math.cos(a), R*math.sin(a), z)))
-        vs.append(row)
-    for p, q in zip(vs, vs[1:]):
-        for j in range(m): f = b.bm.faces.new((p[j], p[j+1], q[j+1], q[j])); f.material_index = k; f.smooth = True
-def ring(b, z, h, r, mat="grey", ry=1): loft(b, [(z-h/2, r*.965, r*.965*ry), (z-h*.38, r, r*ry), (z+h*.38, r, r*ry), (z+h/2, r*.965, r*.965*ry)], mat, 24)
 def curve(b, pts, r, mat, n=8, steps=4):  # a hose: smooth through its points
     P = [V(p) for p in pts]; Q = []
     for i in range(len(P)-1):
@@ -58,78 +28,16 @@ def curve(b, pts, r, mat, n=8, steps=4):  # a hose: smooth through its points
     Q.append(P[-1])
     for a, c in zip(Q, Q[1:]): b.cyl(a, c, r, mat, n=n, cap=False)
 @model
-def CrewHips(b):  # origin: the middle of the pelvis
-    loft(b, [(-.155, .070, .085), (-.135, .105, .125), (-.09, .135, .165), (-.03, .150, .188), (.04, .150, .186), (.10, .146, .176), (.125, .140, .168)], "white", 36, .0075, (True, False), sq=2.2)
-    ring(b, .118, .034, .158, "grey", 1.14); ring(b, .088, .02, .160, "orange", 1.16)
-    for k in (-1, 1): b.box((.02, k*.178, .085), (.05, .018, .045), "steel", .006); b.cyl((.02, k*.187, .075), (.02, k*.197, .075), .017, "steel", n=14)  # where the tether clips on
-    b.box((.02, -.205, .0), (.10, .055, .13), "dark", .015); b.cyl((.03, -.215, .03), (.03, -.215, .13), .012, "steel", n=10); b.cyl((-.01, -.215, .03), (-.01, -.215, .11), .010, "orange", n=10)  # tool pouch
-@model
-def CrewChest(b):  # origin: the waist bearing
-    loft(b, [(0, .138, .166), (.03, .146, .178), (.09, .152, .192), (.17, .160, .212, .004), (.25, .164, .226, .004), (.32, .156, .222, .002), (.375, .140, .196), (.415, .122, .156), (.44, .112, .128)], "white", 44, .0070, (True, True), sq=2.35)
-    ring(b, .455, .04, .138, "grey"); ring(b, .432, .02, .146, "steel")
-    for k in (-1, 1): b.cyl((0, k*.185, .335), (0, k*.236, .322), .092, "grey", n=30)  # shoulder bearings
-    b.box((.176, 0, .19), (.085, .205, .145), "grey", .018); b.box((.222, .052, .222), (.008, .062, .036), "lamp", 0); b.cyl((.215, -.045, .225), (.234, -.045, .225), .019, "orange", n=18); b.cyl((.215, -.045, .165), (.231, -.045, .165), .012, "steel", n=12)  # the box on the chest that runs the suit
-    for i in range(3): b.box((.221, .078-i*.028, .165), (.012, .016, .03), "dark", .003)
-    b.box((-.235, 0, .225), (.165, .36, .56), "white", .055); b.box((-.235, 0, .515), (.115, .27, .05), "grey", .02); b.box((-.321, 0, .30), (.010, .25, .24), "grey", .004); b.box((-.321, 0, .075), (.012, .25, .055), "orange", .004)
-    for i in range(6): b.box((-.327, 0, .215+i*.032), (.006, .20, .008), "dark", 0)
-    for k in (-1, 1):
-        loft(b, [(.0, .046, .046), (.02, .052, .052), (.36, .052, .052), (.385, .04, .04), (.40, .018, .018)], "steel", 20, 0, axis=Matrix.Translation((-.245, k*.205, .02))); curve(b, [(-.18, k*.12, .47), (-.06, k*.205, .435), (.07, k*.175, .36), (.165, k*.085, .262)], .0145, "grey"); b.box((-.02, k*.172, .395), (.13, .035, .012), "grey", .004)
-    b.cyl((-.27, .10, .54), (-.27, .10, .70), .004, "dark", n=6); b.ball((-.27, .10, .70), .009, "red")
-@model
-def CrewHead(b):  # origin: the neck ring. A clear bubble with a sun shade over it, and a hard hood round that
-    C_ = V((.012, 0, .150)); b.ball(C_, .150, "foil", (1.0, .97, 1.02)); n = 40; S_ = []; k = b.slot("white"); kr = b.slot("grey")
-    for j in range(15):  # rings round the X axis, from the lip of the hood to the back of the head
-        row = []
-        for i in range(n):
-            a = i/n*math.tau; y, z = math.cos(a), math.sin(a); lip = math.radians(60+7*y*y-6*z); t = max(0, (j-2)/12); ph = lip+(math.pi*.985-lip)*t; r = [.149, .168, .176][min(j, 2)]
-            d = V((math.cos(ph), math.sin(ph)*y*.97, math.sin(ph)*z*1.03)); row.append(b.bm.verts.new(C_+d*r))
-        S_.append(row)
-    for j, (p, q) in enumerate(zip(S_, S_[1:])):
-        for i in range(n): f = b.bm.faces.new((p[i], p[(i+1) % n], q[(i+1) % n], q[i])); f.material_index = kr if j < 2 else k; f.smooth = True
-    f = b.bm.faces.new(S_[-1]); f.material_index = k; f.smooth = True
-    ring(b, .008, .03, .134, "steel"); b.box((-.02, 0, .330), (.13, .055, .022), "grey", .009); b.box((.045, 0, .338), (.03, .035, .03), "dark", .008)
-    for s in (-1, 1): b.cyl((.03, s*.158, .235), (.115, s*.158, .235), .027, "dark", n=18); b.cyl((.115, s*.158, .235), (.119, s*.158, .235), .022, "lamp", n=18); b.box((.03, s*.150, .205), (.05, .02, .05), "grey", .005)
-@model
-def CrewArm(b):  # shoulder to elbow, 30 cm
-    b.ball((0, 0, 0), .094, "white"); sleeve(b, .02, -.19, .093, .074); ring(b, -.095, .034, .0995, "orange"); ring(b, -.200, .028, .084, "grey"); pleat(b, -.212, -.30, .073, n=4); b.ball((0, 0, -.30), .070, "white")
-@model
-def CrewFore(b):  # elbow to wrist, 27 cm
-    pleat(b, .0, -.055, .072, n=3); sleeve(b, -.05, -.20, .072, .057, n=7); b.box((.058, 0, -.13), (.016, .062, .10), "grey", .005); b.box((.067, .0, -.13), (.004, .046, .07), "glass", 0); ring(b, -.212, .026, .068, "steel"); ring(b, -.238, .022, .064, "orange"); sleeve(b, -.245, -.275, .056, .048, "dark", 3, .002)
-@model
-def CrewHand(b):  # a glove closed round a bar that runs along Y, 9 cm below the wrist
-    bm = bmesh.new()
-    def cap(a, c, r0, r1):
-        a, c = V(a), V(c); g = bmesh.ops.create_cone(bm, cap_ends=True, segments=16, radius1=r0, radius2=r1, depth=(c-a).length)["verts"]; bmesh.ops.transform(bm, matrix=Matrix.Translation((a+c)/2)@(c-a).to_track_quat("Z", "Y").to_matrix().to_4x4(), verts=g)
-        for p, r in ((a, r0), (c, r1)): bmesh.ops.translate(bm, vec=p, verts=bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=10, radius=r)["verts"])
-    for y in (-.022, 0, .022): cap((0, y*.75, .004), (.004, y, -.050), .031, .029); cap((.004, y, -.050), (.010, y*1.15, -.088), .028, .021)
-    for i in range(4):
-        y = (i-1.5)*.0245; l = (.94, 1.03, 1.0, .88)[i]; P_ = [(.016, y, -.084), (.017, y*1.03, -.084-.036*l), (-.012, y*1.02, -.084-.054*l), (-.040, y*.98, -.084-.030*l)]; r = (.0146, .0150, .0146, .0134)[i]
-        cap(P_[0], P_[1], r*1.04, r); cap(P_[1], P_[2], r, r*.97); cap(P_[2], P_[3], r*.97, r*.88); cap(V(P_[0]).lerp(V(P_[1]), .46), V(P_[0]).lerp(V(P_[1]), .54), r*1.13, r*1.13)  # a gather of cloth over the finger bone
-    cap((-.006, .034, -.030), (-.026, .052, -.066), .021, .0175); cap((-.026, .052, -.066), (-.045, .036, -.098), .0170, .0145)
-    me = bpy.data.meshes.new("g"); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new("g", me); bpy.context.scene.collection.objects.link(o); z = o.modifiers.new("r", "REMESH"); z.mode = "VOXEL"; z.voxel_size = .0034; z = o.modifiers.new("s", "SMOOTH"); z.iterations = 5; z = o.modifiers.new("d", "DECIMATE"); z.ratio = .30
-    m2 = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); vs = [b.bm.verts.new(v.co+v.normal*.0011*mnoise.noise(v.co*95)) for v in m2.vertices]; kd, kw = b.slot("dark"), b.slot("white")
-    for p in m2.polygons: f = b.bm.faces.new([vs[i] for i in p.vertices]); c = p.center; f.material_index = kd if c.z < -.094 and c.x < .004 or c.x < -.020 and c.z < -.02 or p.normal.x < -.55 and c.z < -.012 else kw; f.smooth = True  # rubber where it grips, cloth over the back
-    ring(b, -.006, .016, .0435, "grey"); b.box((.0325, 0, -.046), (.006, .046, .014), "grey", .002)  # the strap that keeps the palm from ballooning
-@model
-def CrewThigh(b):  # hip to knee, 43 cm
-    b.ball((0, 0, 0), .112, "white", (1.02, .95, 1)); sleeve(b, .02, -.30, .114, .090, n=11, puff=.012, fold=.0058); ring(b, -.12, .036, .1265, "orange"); ring(b, -.31, .03, .099, "grey"); pleat(b, -.325, -.43, .089, n=4, d=.009); b.ball((0, 0, -.43), .085, "white")
-@model
-def CrewShin(b):  # knee to ankle, 42 cm
-    pleat(b, 0, -.06, .087, n=2, d=.009); PRESS[:] = [(-.150, .0, .95, .022), (-.058, -.036, 9, .012), (-.124, -.102, 9, .012)]; sleeve(b, -.055, -.33, .087, .073, n=9, puff=.012, fold=.0068); PRESS.clear(); ring(b, -.047, .022, .0935, "dark"); ring(b, -.113, .022, .1005, "dark"); pad(b, -.012, -.146, .098, .104, .92); ring(b, -.345, .03, .082, "grey"); pleat(b, -.36, -.42, .070, n=2)
-@model
-def CrewBoot(b):  # ankle to sole, 11 cm, with the magnet plate that holds it down
-    loft(b, [(.02, .070, .070, -.01), (-.02, .074, .070, -.008), (-.055, .085, .066, .002)], "white", 24, .003, (False, False)); loft(b, [(-.105, .012, .040, .062), (-.095, .035, .054, .055), (-.05, .044, .058, .050), (.02, .046, .055, .048), (.09, .036, .058, .060), (.15, .028, .054, .068), (.178, .018, .040, .076), (.186, .008, .024, .080)], "white", 24, .002, axis=Matrix.Rotation(math.pi/2, 4, "Y"), sq=2.6)
-    b.box((.038, 0, -.098), (.29, .112, .024), "dark", .010); b.box((.10, 0, -.112), (.11, .08, .008), "steel", .002); b.box((-.06, 0, -.112), (.07, .08, .008), "steel", .002); b.box((.055, 0, -.028), (.035, .125, .02), "grey", .006)
-# ---- tools and fixtures
-@model
 def CrewBar(b):  # a long steel bar for keeping ore moving. Runs along +Y from the lower hand
     b.cyl((0, -.35, 0), (0, 3.4, 0), .017, "steel", n=12); b.cyl((0, -.12, 0), (0, .12, 0), .021, "orange", n=12); b.cyl((0, .55, 0), (0, .8, 0), .021, "orange", n=12); b.box((0, 3.44, -.03), (.26, .03, .14), "steel", .008); b.cyl((0, -.37, 0), (0, -.33, 0), .024, "dark", n=12)
 @model
-def WorkLamp(b):  # a stand on a magnet foot, two heads, for whoever is working in shadow. Shines along +X
-    b.cyl((0, 0, 0), (0, 0, .05), .30, "dark", n=24); b.cyl((0, 0, .05), (0, 0, 2.7), .035, "yellow", n=12); b.box((0, 0, .5), (.16, .26, .34), "grey", .03); b.cyl((0, -.42, 2.62), (0, .42, 2.62), .028, "steel", n=10)
+def WorkLamp(b):  # a work light on a magnet foot for whoever is working in shadow: chest high, two hooded heads tipped down, its battery on the stem and a lead to the deck. Shines along +X. It stood 2.7 m tall on a yellow pole and read as a street lamp
+    q = Matrix.Rotation(math.radians(28), 3, "Y").to_quaternion(); b.cyl((0, 0, 0), (0, 0, .05), .26, "dark", n=24); b.cyl((0, 0, .05), (0, 0, 1.42), .03, "steel", n=12); b.box((-.02, 0, .42), (.18, .30, .34), "grey", .03); b.box((-.02, 0, .62), (.10, .22, .04), "dark", .01); b.cyl((0, -.40, 1.42), (0, .40, 1.42), .024, "steel", n=10)
+    for k in (-1, 0, 1): a = k*2.1; b.cyl((0, 0, .30), (.34*math.cos(a), .34*math.sin(a), .03), .014, "steel", n=6)
     for k in (-1, 1):
-        b.box((.03, k*.30, 2.66), (.12, .34, .24), "dark", .025); b.box((.093, k*.30, 2.66), (.012, .28, .18), "lamp", 0)
-        for j in range(-2, 3): b.box((-.045, k*.30+j*.05, 2.66), (.05, .012, .22), "dark", 0)
+        b.box((.05, k*.27, 1.44), (.13, .32, .22), "dark", .02, q); b.box((.108, k*.27, 1.41), (.012, .27, .16), "lamp", 0, q); b.box((.10, k*.27, 1.565), (.26, .36, .012), "dark", 0, q)
+        for j in range(-2, 3): b.box((-.03, k*.27+j*.05, 1.47), (.05, .012, .20), "dark", 0, q)
+    pts = [V(p_) for p_ in ((-.11, .08, .40), (-.20, .10, .22), (-.24, .16, .03), (-.5, .3, .02), (-.9, .26, .02))]; [b.cyl(p0, p1, .014, "orange", n=6, cap=False) for p0, p1 in zip(pts, pts[1:])]
 @model
 def Catwalk(b):  # where the hopper hand stands: a shelf hung on the rim, in the hopper's own frame, on its -Y side
     b.box((0, -5.75, 6.15), (6.4, 1.15, .07), "deck", .01)
@@ -166,7 +74,7 @@ def ArmBoom(b): boom(b, 12.0, .42, .34, "yellow"); b.cyl((1.0, 0, -.5), (3.6, 0,
 def ArmFore(b): boom(b, 11.0, .34, .24, "yellow"); b.box((.9, .52, .0), (1.0, .28, .5), "grey", .05); b.lamp((9.9, 0, -.42), (.25, 0, -.97))
 @model
 def ArmGrab(b):  # a closed bucket, hangs below the wrist along -Z
-    b.cyl((0, 0, .1), (0, 0, -.55), .24, "steel", n=24); b.box((0, 0, -.62), (.9, .5, .28), "orange", .05); loft(b, [(-.80, .60, .72), (-1.3, .66, .78), (-1.75, .50, .74), (-2.02, .16, .68), (-2.06, .06, .66)], "grey", 36, 0, (True, True), sq=3.6)
+    b.cyl((0, 0, .1), (0, 0, -.55), .24, "steel", n=24); b.box((0, 0, -.62), (.9, .5, .28), "orange", .05); loft(b, [(-.80, .60, .72), (-1.3, .66, .78), (-1.75, .50, .74), (-2.02, .16, .68), (-2.06, .06, .66)], "grey", 36, (True, True), sq=3.6)
     for k in (-1, 1): b.cyl((k*.35, 0, -.65), (k*.72, 0, -1.45), .055, "bare", n=12); b.box((0, k*.78, -1.05), (1.3, .05, .12), "orange", .01); b.box((k*.05, 0, -1.72), (.03, 1.58, .62), "dark", 0)
 @model
 def Barge(b):  # the lighter that takes sold ore away: an open box 7 by 3.4 m, lashed to the apron. Long side along Y
@@ -182,6 +90,15 @@ def Barge(b):  # the lighter that takes sold ore away: an open box 7 by 3.4 m, l
         pts = [V((k*1.68, -3.42, 1.56)).lerp(V((k*2.3, -6.72, .24)), i/6)+V((0, 0, .10*math.sin(i/6*math.pi)*(1 if k > 0 else -.6))) for i in range(7)]
         for p0, p1 in zip(pts, pts[1:]): b.cyl(p0, p1, .022, "dark", n=6, cap=False)
     b.box((0, -5.45, -.115), (1.36, 2.7, .05), "deck", 0); [b.box((0, -6.6+i*.52, -.16), (1.9, .08, .06), "steel", 0) for i in range(6)]
+    # seen close and from the far side she was a plain box in space. The berth's arms run on under her as a fork, with a clamp on each rim; the far end has ribs, a tow plate with its ring and two buffers; posts at the corners with eyes to lift her by; her number
+    for k in (-1, 1):
+        b.box((k*2.02, -1.6, -.30), (.20, 10.4, .26), "grey", .03); b.box((k*1.5, -6.74, -.30), (1.2, .22, .26), "grey", .03); [b.box((k*1.5, y, -.34), (1.1, .14, .14), "steel", .02) for y in (-2.6, .6, 3.3)]
+        for y in (-1.9, 2.4): b.box((k*2.02, y, .70), (.12, .22, 1.9), "steel", .02); b.box((k*1.86, y, 1.72), (.44, .26, .12), "yellow", .02); b.cyl((k*1.86, y, 1.78), (k*1.86, y, 1.90), .05, "bare", n=8)
+        for j in (-1, 1): b.box((k*1.7, j*3.5, .78), (.16, .16, 1.86), "steel", .02); b.cyl((k*1.7, j*3.5-.07, 1.80), (k*1.7, j*3.5+.07, 1.80), .09, "steel", n=12); b.cyl((k*1.7, j*3.5-.08, 1.80), (k*1.7, j*3.5+.08, 1.80), .045, "dark", n=10)
+        b.box((k*.95, 3.58, .75), (.08, .10, 1.7), "grey", .01); b.cyl((k*.62, 3.77, .36), (k*.62, 3.95, .36), .13, "dark", n=14); b.cyl((k*.62, 3.62, .36), (k*.62, 3.77, .36), .07, "steel", n=10)
+        b.text("L 07", (k*1.752, 1.5, 1.05), .30, (0, k, 0), (0, 0, 1), "white"); b.text("40 t", (k*1.752, 1.5, .55), .16, (0, k, 0), (0, 0, 1), "white")
+    b.box((0, 3.80, .84), (.62, .06, .40), "steel", .01); b.cyl((0, 3.83, .84), (0, 3.90, .84), .13, "bare", n=16); b.cyl((0, 3.83, .84), (0, 3.905, .84), .08, "dark", n=14); [b.cyl((x, 3.83, z), (x, 3.86, z), .03, "dark", n=6) for x in (-.24, .24) for z in (.70, .98)]
+    b.text("L 07", (0, 3.56, 1.25), .3, (-1, 0, 0), (0, 0, 1), "white")
 @model
 def Console(b):  # where the loader is driven from: two sticks and a screen. The driver stands on its -X side
     b.box((0, 0, .06), (.7, .9, .12), "grey", .03); b.cyl((.1, 0, .1), (.1, 0, .95), .09, "white", n=18); b.box((.06, 0, 1.02), (.30, .78, .16), "white", .03); b.box((.16, 0, 1.24), (.05, .52, .34), "dark", .012); b.box((.133, 0, 1.25), (.006, .46, .28), "glass", 0)
@@ -197,7 +114,14 @@ def Valve(b):  # the hand wheel on the propellant riser, and its gauge. The whee
 @model
 def CrewFit(b):  # a coupling in the deck for whoever kneels at it: a flange, a clamp ring with two ears to hold, a short pipe. The front is +X, away from the hands
     b.cyl((0, 0, 0), (0, 0, .025), .15, "steel", n=28); [b.cyl((math.cos(i/6*math.tau)*.125, math.sin(i/6*math.tau)*.125, .02), (math.cos(i/6*math.tau)*.125, math.sin(i/6*math.tau)*.125, .04), .013, "bare", n=6) for i in range(6)]
-    b.cyl((0, 0, .02), (0, 0, .15), .062, "grey", n=24); b.cyl((0, 0, .15), (0, 0, .19), .078, "steel", n=24); b.cyl((0, -.20, .165), (0, .20, .165), .017, "orange", n=12); b.cyl((0, 0, .11), (.42, 0, .11), .034, "bare", n=16); b.cyl((.42, 0, .11), (.42, 0, 0), .034, "bare", n=16); b.cyl((.20, 0, .11), (.24, 0, .11), .048, "steel", n=6)
+    b.cyl((0, 0, .02), (0, 0, .30), .062, "grey", n=24); b.cyl((0, 0, .175), (0, 0, .20), .074, "steel", n=24); b.cyl((0, 0, .30), (0, 0, .345), .078, "steel", n=24); b.cyl((0, -.21, .322), (0, .21, .322), .017, "orange", n=12); b.cyl((0, 0, .11), (.42, 0, .11), .034, "bare", n=16); b.cyl((.42, 0, .11), (.42, 0, 0), .034, "bare", n=16); b.cyl((.20, 0, .11), (.24, 0, .11), .048, "steel", n=6)
+@model
+def CrewSwitch(b):  # what is on the front of a floodlight's switch box, in the mast's own frame: a door with an isolator lever, and a bar to hold on by
+    b.box((.473, 0, 1.30), (.012, .42, .70), "grey", .004); b.box((.482, .08, 1.52), (.010, .16, .10), "dark", .002)
+    for z in (1.36, 1.56): b.cyl((.47, -.15, z), (.535, -.15, z), .011, "steel", n=10); b.cyl((.47, -.15, z), (.484, -.15, z), .024, "steel", n=12)
+    b.cyl((.535, -.15, 1.335), (.535, -.15, 1.585), .015, "steel", n=12); b.cyl((.47, .03, 1.28), (.515, .03, 1.28), .036, "steel", n=16); b.cyl((.50, .03, 1.28), (.545, .05, 1.28), .014, "bare", n=8); b.cyl((.545, .04, 1.28), (.545, .23, 1.28), .017, "orange", n=12)
+    for y in (-.19, .19):
+        for z in (.98, 1.62): b.cyl((.478, y, z), (.486, y, z), .012, "bare", n=6)
 @model
 def CrewPost(b):  # a control post, 1.1 m: a box of switches on a stand with a grab bar at -X, for whoever runs a winch or a hoist
     b.box((0, 0, .015), (.34, .34, .03), "steel", .006); b.cyl((0, 0, .03), (0, 0, .86), .032, "grey", n=16); b.box((.02, 0, .98), (.16, .34, .26), "grey", .02); b.box((-.063, 0, 1.0), (.008, .28, .16), "dark", .002)
@@ -237,7 +161,7 @@ def GoodsIngot(b):  # bars on a skid, strapped, 1.5 m square: metal, glass, bloc
 @model
 def GoodsDrum(b):  # four pressure bottles in a cage: water, propellant, nitrate
     for x in (-.36, .36):
-        for y in (-.36, .36): loft(b, [(.14, .10, .10), (.20, .26, .26), (.30, .33, .33), (1.10, .33, .33), (1.20, .26, .26), (1.26, .10, .10)], "orange", 26, 0, axis=Matrix.Translation((x, y, 0))); b.cyl((x, y, 1.26), (x, y, 1.36), .05, "steel", n=12)
+        for y in (-.36, .36): loft(b, [(.14, .10, .10), (.20, .26, .26), (.30, .33, .33), (1.10, .33, .33), (1.20, .26, .26), (1.26, .10, .10)], "orange", 26, axis=Matrix.Translation((x, y, 0))); b.cyl((x, y, 1.26), (x, y, 1.36), .05, "steel", n=12)
     for z in (.08, .75, 1.34):
         for k in (-1, 1): b.box((k*.73, 0, z), (.06, 1.52, .07), "grey", .01); b.box((0, k*.73, z), (1.52, .06, .07), "grey", .01)
     for i in (-1, 1):
@@ -256,7 +180,6 @@ def GoodsRack(b):  # where goods wait to be fetched: a tray 7.8 by 3.6 m
 OUT = ROOT/"assets/game/yard"; sc.render.engine = "CYCLES"; sc.cycles.samples = 24; sc.world = bpy.data.worlds.new("w"); sc.render.bake.target = "VERTEX_COLORS"
 try: p = bpy.context.preferences.addons["cycles"].preferences; p.compute_device_type = "METAL"; p.get_devices(); [setattr(d, "use", True) for d in p.devices]; sc.cycles.device = "GPU"
 except Exception as e: print("LOG cpu", e)
-CLOTH = {"Crew"+x for x in ("Hips", "Chest", "Arm", "Fore", "Hand", "Thigh", "Shin", "Boot")}  # their white is cloth; on the hood and on everything else it is paint
 LOOK = bool(A) and A[0] != "-"; O_ = {}; kit = bpy.data.materials.new("Y_kit")
 for n, f in D.items():
     if ONLY and n not in ONLY: continue
@@ -264,7 +187,7 @@ for n, f in D.items():
     if LOOK: continue
     q = me.uv_layers.new(name="Kit"); me.uv_layers[0].active = True
     for p in me.polygons:
-        for l in p.loop_indices: q.data[l].uv = ((PAL.index(names[p.material_index])+.5)/16, .9 if n in CLOTH and names[p.material_index] == "white" else .5)
+        for l in p.loop_indices: q.data[l].uv = ((PAL.index(names[p.material_index])+.5)/16, .5)
     o.hide_render = False; [x.select_set(False) for x in bpy.data.objects]; o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.bake(type="AO", target="VERTEX_COLORS"); o.hide_render = True
     for p in me.polygons: p.material_index = 0
     me.materials.clear(); me.materials.append(kit); bpy.ops.export_scene.fbx(filepath=str(OUT/f"SM_{n}.fbx"), use_selection=True, mesh_smooth_type="FACE", colors_type="LINEAR", axis_forward="-Z", axis_up="Y", bake_anim=False, path_mode="STRIP")
@@ -272,14 +195,8 @@ if LOOK:
     def put(n, M): o = O_[n].copy(); o.matrix_world = M; o.hide_render = False; sc.collection.objects.link(o); return o
     def Ry(a): return Matrix.Rotation(a, 4, "Y")
     def Tr(*p): return Matrix.Translation(p)
-    def person(M, lean, arms, legs, look=0):
-        H = M @ Tr(0, 0, .98); put("CrewHips", H); C2 = H @ Tr(0, 0, .13) @ Ry(lean); put("CrewChest", C2); put("CrewHead", C2 @ Tr(0, 0, .47) @ Matrix.Rotation(look, 4, "Z"))
-        for k, (a, e, out) in zip((-1, 1), arms): U = C2 @ Tr(0, k*.262, .325) @ Matrix.Rotation(k*out, 4, "X") @ Ry(-a); put("CrewArm", U); L_ = U @ Tr(0, 0, -.30) @ Ry(-e); put("CrewFore", L_); put("CrewHand", L_ @ Tr(0, 0, -.275))
-        for k, (a, e) in zip((-1, 1), legs): U = H @ Tr(0, k*.105, -.05) @ Ry(-a); put("CrewThigh", U); L_ = U @ Tr(0, 0, -.43) @ Ry(e); put("CrewShin", L_); put("CrewBoot", L_ @ Tr(0, 0, -.42) @ Ry(a-e))
-    if "CrewHips" in O_:
-        person(Matrix.Rotation(-.9, 4, "Z"), .25, ((.9, .7, .15), (.6, 1.0, .1)), ((.35, .5), (-.1, .15)), .3); person(Tr(1.3, .3, 0) @ Matrix.Rotation(1.9, 4, "Z"), .05, ((.2, .3, .1), (1.3, .3, .1)), ((0, 0), (0.1, .1)))
     c = V((.6, 0, 1.0)); cam = bpy.data.objects.new("c", bpy.data.cameras.new("c")); sc.collection.objects.link(cam); sc.camera = cam; cam.data.lens = 70; d = V((.25, -1, .12)).normalized(); cam.location = c+d*6.2; cam.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler()
-    if "CrewHips" not in O_:
+    if O_:
         x = 0
         for n, o in O_.items(): o.hide_render = False; w = max(o.dimensions.x, o.dimensions.y); x += w/2+.6; o.location = (x, 0, 0); x += w/2+.6
         cam.data.type = "ORTHO"; cam.data.ortho_scale = x+1; d = V((.3, -1, .45)).normalized(); cam.location = V((x/2, 0, 3))+d*90; cam.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler(); cam.data.clip_end = 400

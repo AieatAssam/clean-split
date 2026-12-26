@@ -420,7 +420,7 @@ def DkReel(b):  # line and power for whoever works outside, on a reel
     [b.cyl(p, q, .034, "orange", n=6, cap=False) for p, q in zip(pts, pts[1:])]; b.box((1.75, .2, .10), (.09, 1.3, .03), "dark", 0); b.box((0, 0, .07), (.5, 1.0, .06), "steel", 0); b.cyl((0, .52, 1.0), (0, .70, 1.0), .03, "steel", n=8); b.box((0, .72, .88), (.04, .03, .30), "steel", 0); b.cyl((0, .72, .74), (0, .88, .74), .03, "dark", n=8)
 @model
 def DkPost(b):  # sockets for power, air and data, and a lamp to work by
-    b.box((0, 0, .05), (.9, .9, .10), "steel", .02); b.box((0, 0, .75), (.46, .40, 1.3), "white", .04); b.box((.25, 0, .85), (.05, .32, .8), "grey", .01); [b.cyl((.26, y, z), (.34, y, z), .06, m, n=12) for y, z, m in ((-.08, 1.1, "orange"), (.08, 1.1, "dark"), (-.08, .88, "dark"), (.08, .88, "steel"))]; b.box((0, 0, 1.43), (.54, .48, .06), "steel", .01); b.cyl((0, 0, 1.45), (0, 0, 3.1), .05, "yellow", n=10); b.box((.12, 0, 3.12), (.42, .30, .10), "dark", .02); b.box((.14, 0, 3.06), (.32, .22, .03), "lamp", 0)
+    b.box((0, 0, .05), (.9, .9, .10), "steel", .02); b.box((0, 0, .75), (.46, .40, 1.3), "white", .04); b.box((.25, 0, .85), (.05, .32, .8), "grey", .01); [b.cyl((.26, y, z), (.34, y, z), .06, m, n=12) for y, z, m in ((-.08, 1.1, "orange"), (.08, 1.1, "dark"), (-.08, .88, "dark"), (.08, .88, "steel"))]; b.box((0, 0, 1.43), (.54, .48, .06), "steel", .01); b.cyl((0, 0, 1.45), (0, 0, 1.92), .035, "steel", n=10); b.cyl((0, 0, 1.72), (.26, 0, 1.90), .016, "steel", n=6); b.box((.16, 0, 1.94), (.50, .36, .05), "dark", .01); [b.box((.16, k*.17, 1.87), (.50, .02, .12), "dark", 0) for k in (-1, 1)]; [b.box((.16+k*.24, 0, 1.87), (.02, .34, .12), "dark", 0) for k in (-1, 1)]; b.box((.16, 0, 1.895), (.40, .26, .02), "lamp", 0)  # a task light at head height under a hood with skirts, so it lights the sockets and not the sky. It stood on a 3 m pole before and read as a street lamp
     b.pipe([(.34, -.08, 1.1), (.62, -.10, .95), (.70, -.2, .30), (1.1, -.5, .05), (2.0, -.55, .05), (2.7, -.2, .05)], .035, "orange", flange=False); b.pipe([(.34, .08, .88), (.55, .12, .70), (.62, .3, .12), (.9, .9, .05), (1.0, 2.0, .05)], .028, "dark", flange=False); b.box((-.24, 0, 1.0), (.03, .28, .36), "yellow", 0)
 @model
 def DkHatch(b):  # the way down to the truss under the deck, with a rail to hold
@@ -497,25 +497,6 @@ def Seal(b):  # the cap Water and Power bolt over a drilled hole. Outward is +Z,
     for i in range(3): a = i*math.tau/3; b.cyl((-.42, .1, 1.3), (-.42+math.cos(a)*.40, .1+math.sin(a)*.40, 1.3), .035, "orange", n=8)
     for i in range(20): a, c = i/20*math.tau, (i+1)/20*math.tau; b.cyl((-.42+math.cos(a)*.42, .1+math.sin(a)*.42, 1.3), (-.42+math.cos(c)*.42, .1+math.sin(c)*.42, 1.3), .045, "orange", n=8)
     b.box((0, -1.02, .635), (.95, .34, .03), "orange", .01); b.box((-.1, .92, .635), (.6, .22, .03), "dark", .01)
-@model
-def Suit(b):  # Gunnel in a working hard suit, floating, looking along +X. Metres, chest at the origin
-    def limb(p, r, mat="white", ring="grey"):  # shells that taper, with a bearing at each joint
-        for i, (a, c) in enumerate(zip(p, p[1:])):
-            a, c = V(a), V(c); d = (c-a).normalized(); L = (c-a).length; b.ball(a, r[i]*1.02, mat); b.cyl(a+d*.03, c-d*.05, r[i], mat, r2=r[i+1]*1.02, n=24, cap=False); b.cyl(c-d*.075, c-d*.03, r[i+1]*1.10, ring, n=24); b.cyl(a+d*L*.42, a+d*L*.50, (r[i]+r[i+1])*.5*1.03, "orange" if i == 0 else mat, n=24)
-        b.ball(p[-1], r[-1], mat)
-    b.ball((0, 0, .02), .235, "white", (.86, 1.0, 1.18)); b.cyl((.01, 0, -.30), (0, 0, -.10), .165, "white", r2=.205, n=32); b.cyl((.01, 0, -.33), (.01, 0, -.295), .185, "grey", n=32); b.ball((.0, 0, -.40), .19, "white", (.9, 1.05, .75))
-    b.box((.185, 0, .03), (.10, .22, .17), "grey", .02); b.box((.24, .055, .055), (.012, .05, .05), "lamp", 0); b.cyl((.235, -.05, .055), (.25, -.05, .055), .022, "orange", n=16); b.cyl((.235, -.05, -.005), (.25, -.05, -.005), .015, "steel", n=12)
-    b.cyl((.0, 0, .235), (.01, 0, .285), .165, "grey", n=36); b.ball((.02, 0, .40), .175, "white", (1.0, .95, 1.05)); b.ball((.052, 0, .405), .160, "foil", (1.0, .93, .92)); b.box((.0, 0, .575), (.17, .09, .035), "white", .012)
-    for k in (-1, 1): b.cyl((.03, k*.165, .50), (.14, k*.165, .50), .034, "dark", n=16); b.cyl((.14, k*.165, .50), (.146, k*.165, .50), .029, "lamp", n=16)
-    b.box((-.245, 0, .03), (.20, .40, .62), "white", .05); b.box((-.352, 0, .10), (.012, .26, .30), "grey", .004); b.box((-.352, 0, -.16), (.012, .30, .07), "orange", .004); b.box((-.25, 0, .355), (.13, .30, .05), "dark", .015)
-    for k in (-1, 1): b.cyl((-.25, k*.225, -.22), (-.25, k*.225, .22), .058, "steel", n=20); b.pipe([(-.18, k*.14, .30), (-.05, k*.215, .27), (.13, k*.12, .10)], .016, "grey", False)
-    b.cyl((.17, 0, -.31), (.25, 0, -.33), .03, "steel", n=16)
-    limb([(.0, .235, .13), (.18, .36, -.05), (.44, .25, .04)], [.092, .078, .062]); limb([(.0, -.235, .13), (.10, -.42, -.09), (.36, -.44, -.16)], [.092, .078, .062])
-    for c, d in (((.50, .235, .06), (.16, -.03, .03)), ((.43, -.445, -.17), (.16, 0, -.03))):
-        c = V(c); d = V(d); b.ball(c, .058, "dark", (1.1, .9, .75))
-        for j in range(4): o = V((0, (j-1.5)*.026, 0)); b.cyl(c+o, c+o+d*.45+V((0, 0, -.01)), .0145, "dark", n=10); b.cyl(c+o+d*.45+V((0, 0, -.01)), c+o+d*.62+V((0, 0, -.045)), .0135, "dark", n=10)
-    limb([(.02, .11, -.46), (.24, .15, -.80), (-.02, .16, -1.16)], [.118, .096, .078]); limb([(-.01, -.11, -.46), (.06, -.14, -.88), (-.26, -.14, -1.17)], [.118, .096, .078])
-    for c, a in (((-.02, .16, -1.25), .45), ((-.32, -.14, -1.23), .9)): q = Matrix.Rotation(a, 3, "Y").to_quaternion(); f = q @ V((.05, 0, -.03)); b.box((c[0]+f.x, c[1], c[2]+f.z), (.29, .125, .10), "white", .035, q); g = q @ V((.05, 0, -.09)); b.box((c[0]+g.x, c[1], c[2]+g.z), (.30, .13, .03), "dark", .01, q)
 OUT = ROOT/"assets/game/yard"; OUT.mkdir(parents=True, exist_ok=True); objs = []
 sc.render.engine = "CYCLES"; sc.cycles.samples = 24; sc.world = bpy.data.worlds.new("w"); sc.render.bake.target = "VERTEX_COLORS"
 try: p = bpy.context.preferences.addons["cycles"].preferences; p.compute_device_type = "METAL"; p.get_devices(); [setattr(d, "use", True) for d in p.devices]; sc.cycles.device = "GPU"

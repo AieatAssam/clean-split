@@ -55,7 +55,7 @@ The player flies. Gunnel talks from beside them: look, push, stop, knock (sound 
 - "Half of that is yours. The rock, the pay, the line if it ever has to go. We split it clean or not at all."
 - "Once more. I'll keep my mouth shut this time." / "There. You felt that, didn't you? You didn't need me."
 
-### Beats 8 to 10, "Hold her steady" [being built]
+### Beats 8 to 10, "Hold her steady" [plays]
 
 The rock is an old working: near the Earth somebody mined it from the inside, sealed it, and never corrected the survey. Who did it is never known. Ice left inside has been warming in the sun.
 
@@ -65,7 +65,7 @@ The rock is an old working: near the Earth somebody mined it from the inside, se
 4. The roof round the anchor blows out, off centre. The rock backs away and starts to turn, and a turning rock with a line fixed to it is a winch. The line comes round with it and pins her to the rock across the hips. Gas leaks from her suit.
 5. The Wren is being wound in. Everything the player has learnt makes it worse. Pulling back: "Stop pulling. It's across my hips. You pull, it cuts." Going in: "Not closer. It's coming apart." The cutter: "No heat. You'll burst it."
 6. "Listen to me. It has the line, and you are on the line. There's one clean way to part this. Let go."
-   - **The player lets go:** "Good."
+   - **The player lets go**, or holds the cutter on the line: "Good."
    - **The player holds on for twelve seconds:** "Then I will." She cuts it herself.
 7. The Wren drifts clear and the rock goes on, turning. "Clean split. Go on home." The rock bursts.
 

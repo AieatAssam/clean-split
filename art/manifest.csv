@@ -1,12 +1,19 @@
 path,source,tool,licence,status
+Claim/M_Bench.uasset,tools/build_claim.py,Unreal,own work,draft
+Claim/M_Ice.uasset,tools/build_claim.py,Unreal,own work,draft
+Claim/SM_Bench.uasset,art/blender/claim.py,"Blender, path traced with Cycles",own work,draft
+Claim/SM_Ice.uasset,art/blender/claim.py,"Blender, path traced with Cycles",own work,draft
+Claim/bench_light.uasset,art/blender/claim.py,"Blender, path traced with Cycles",own work,draft
+Claim/ice_light.uasset,art/blender/claim.py,"Blender, path traced with Cycles",own work,draft
 Film/SM_Berth.uasset,art/blender/film.py,Blender,own work,draft
 Film/SM_Buoy.uasset,art/blender/film.py,Blender,own work,draft
 Film/SM_City.uasset,art/blender/film.py,Blender,own work,draft
 Film/SM_CityFar.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_CityFolk0.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_CityFolk1.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_CityFolk2.uasset,art/blender/film.py,Blender,own work,draft
 Film/SM_CityGround.uasset,art/blender/film.py,Blender,own work,draft
 Film/SM_CityRoof.uasset,art/blender/film.py,Blender,own work,draft
-Film/SM_ClaimCrate.uasset,art/blender/film.py,Blender,own work,draft
-Film/SM_ClaimIce.uasset,art/blender/film.py,Blender,own work,draft
 Film/SM_Cradle.uasset,art/blender/film.py,Blender,own work,draft
 Film/SM_Dunes.uasset,art/blender/film.py,Blender,own work,draft
 Film/SM_Flake.uasset,art/blender/film.py,Blender,own work,draft
@@ -35,6 +42,7 @@ Film/SM_Rail.uasset,art/blender/film.py,Blender,own work,draft
 Film/SM_Rail6.uasset,art/blender/film.py,Blender,own work,draft
 Film/SM_Relay.uasset,art/blender/film.py,Blender,own work,draft
 Film/SM_Sail.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_SailLoose.uasset,art/blender/film.py,Blender,own work,draft
 Film/SM_SixRig.uasset,art/blender/film.py,Blender,own work,draft
 Film/SM_SixRoom.uasset,art/blender/film.py,Blender,own work,draft
 Film/SM_Sputnik.uasset,art/blender/film.py,Blender,own work,draft
@@ -47,17 +55,22 @@ Film/SM_Tear4.uasset,art/blender/film.py,Blender,own work,draft
 Film/SM_Tear5.uasset,art/blender/film.py,Blender,own work,draft
 Film/SM_VoyageCargo.uasset,art/blender/film.py,Blender,own work,draft
 Film/SM_VoyageHull.uasset,art/blender/film.py,Blender,own work,draft
+Film/T_ct_leaves.uasset,art/blender/film.py,Blender,own work,draft
 Fonts/Barlow-Medium.ttf,github.com/jpt/barlow,Barlow typeface,SIL Open Font License 1.1,draft
 Fonts/Barlow-OFL.txt,github.com/jpt/barlow,Barlow typeface,SIL Open Font License 1.1,draft
 Fonts/Barlow-Regular.ttf,github.com/jpt/barlow,Barlow typeface,SIL Open Font License 1.1,draft
+Gunnel/M_Crew.uasset,tools/build_crew.py,Unreal,own work,draft
 Gunnel/M_Gunnel.uasset,tools/build_gunnel.py,Unreal,own work,draft
 Gunnel/M_GunnelHard.uasset,tools/build_gunnel.py,Unreal,own work,draft
 Gunnel/M_GunnelVisor.uasset,tools/build_gunnel.py,Unreal,own work,draft
+Gunnel/M_Jet.uasset,tools/build_gunnel.py,Unreal,own work,draft
 Gunnel/M_Line.uasset,tools/build_gunnel.py,Unreal,own work,draft
 Gunnel/M_LineDark.uasset,tools/build_gunnel.py,Unreal,own work,draft
 Gunnel/M_LineKnot.uasset,tools/build_gunnel.py,Unreal,own work,draft
 Gunnel/M_LineOrange.uasset,tools/build_gunnel.py,Unreal,own work,draft
 Gunnel/M_LineSteel.uasset,tools/build_gunnel.py,Unreal,own work,draft
+Gunnel/SK_Crew.uasset,art/blender/crew.py,Blender,own work,draft
+Gunnel/SK_Crew_Skeleton.uasset,art/blender/crew.py,Blender,own work,draft
 Gunnel/SK_Gunnel.uasset,art/blender/gunnel.py,Blender,own work,draft
 Gunnel/SK_Gunnel_Skeleton.uasset,art/blender/gunnel.py,Blender,own work,draft
 Gunnel/SM_LineBolt.uasset,art/blender/rope.py,Blender,own work,draft
@@ -67,6 +80,9 @@ Gunnel/SM_LineKnife.uasset,art/blender/rope.py,Blender,own work,draft
 Gunnel/SM_LineSnap.uasset,art/blender/rope.py,Blender,own work,draft
 Gunnel/SM_PilotSeated.uasset,art/blender/gunnel.py,Blender,own work,draft
 Gunnel/SM_PilotSeatedHead.uasset,art/blender/gunnel.py,Blender,own work,draft
+Gunnel/crew_face.uasset,art/blender/crew.py,Blender,own work,draft
+Gunnel/crew_hard_mask.uasset,art/blender/crew.py,Blender,own work,draft
+Gunnel/crew_mask.uasset,art/blender/crew.py,Blender,own work,draft
 Gunnel/gunnel_color.uasset,art/blender/gunnel.py,Blender,own work,draft
 Gunnel/gunnel_hard_color.uasset,art/blender/gunnel.py,Blender,own work,draft
 Gunnel/gunnel_hard_normal.uasset,art/blender/gunnel.py,Blender,own work,draft
@@ -355,16 +371,57 @@ Play/Y_cast8.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_chalk.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_chute.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_cityrock.uasset,tools/build_play.py,Unreal,own work,draft
-Play/Y_claimice.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_cloth.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_cloth_a.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_cloth_b.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_cloth_c.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_cloth_d.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_bark.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_clay.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_cool.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_cream.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_cropa.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_cropb.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_cropc.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_cut.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_dark.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_dim.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_glass.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_gravel.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_hair.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_hazard.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_ice.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_leafa.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_leafb.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_leafc.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_leafd.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_leafin.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_moss.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_ochre.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_oxide.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_p0.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_p1.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_p2.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_p3.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_p4.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_p5.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_pane.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_patch.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_paving.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_rib.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_rock.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_salt.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_sheet.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_skina.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_skinb.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_soil.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_steel.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_ct_teal.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_dark.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_deck.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_enamel.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_film.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_filmloose.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_foil.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_frost.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_gaugeglass.uasset,tools/build_play.py,Unreal,own work,draft
@@ -428,7 +485,11 @@ Play/Y_stair.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_steel.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_strap.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_suit.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_sundisc.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_tankpaint.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_throat.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_trod.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_under.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_white.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_wire.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_wood.uasset,tools/build_play.py,Unreal,own work,draft
@@ -471,6 +532,15 @@ Sound/S_G24.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, comm
 Sound/S_G25.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
 Sound/S_G26.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
 Sound/S_G27.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G28.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G29.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G30.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G31.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G32.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G33.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G34.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G35.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_G36.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
 Sound/S_Good.uasset,tools/sounds.py,"Synthesised, numpy",own work,draft
 Sound/S_Grit.uasset,tools/sounds.py,"Synthesised, numpy",own work,draft
 Sound/S_Hab.uasset,tools/sounds.py,"Synthesised, numpy",own work,draft
@@ -487,6 +557,7 @@ Sound/S_L08.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, comm
 Sound/S_L09.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
 Sound/S_L10.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
 Sound/S_L11.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_L12.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
 Sound/S_Open.uasset,tools/sounds.py,"Synthesised, numpy",own work,draft
 Sound/S_Part.uasset,tools/sounds.py,"Synthesised, numpy",own work,draft
 Sound/S_Ping.uasset,tools/sounds.py,"Synthesised, numpy",own work,draft
@@ -519,6 +590,8 @@ Sound/S_R31.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, comm
 Sound/S_R32.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
 Sound/S_R33.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
 Sound/S_R34.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R35.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
+Sound/S_R36.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
 Sound/S_R4.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
 Sound/S_R5.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
 Sound/S_R6.uasset,assets/voice,ElevenLabs speech,"ElevenLabs Starter plan, commercial use allowed",draft
@@ -573,6 +646,7 @@ Textures/breccia_mask.uasset,art/blender/maps.py,Codex image + Blender,own work,
 Textures/breccia_normal.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
 Textures/cargo_stencil.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
 Textures/cargo_wear.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
+Textures/ceres_cap.uasset,art/blender/ceres.py,"Dawn height model by DLR, via USGS (Ceres_Dawn_FC_HAMO_DTM_DLR_Global_60ppd_Oct2016.tif); tint from PIA20354, salts from PIA21906","Public data, credit NASA/JPL-Caltech/UCLA/MPS/DLR/IDA",draft
 Textures/ceres_color.uasset,art/blender/ceres.py,"Dawn height model by DLR, via USGS (Ceres_Dawn_FC_HAMO_DTM_DLR_Global_60ppd_Oct2016.tif); tint from PIA20354, salts from PIA21906","Public data, credit NASA/JPL-Caltech/UCLA/MPS/DLR/IDA",draft
 Textures/ceres_lights.uasset,art/blender/ceres.py,"Generated, numpy",own work,draft
 Textures/ceres_normal.uasset,art/blender/ceres.py,"Dawn height model by DLR, via USGS (Ceres_Dawn_FC_HAMO_DTM_DLR_Global_60ppd_Oct2016.tif); tint from PIA20354, salts from PIA21906","Public data, credit NASA/JPL-Caltech/UCLA/MPS/DLR/IDA",draft
@@ -1138,16 +1212,10 @@ Yard/SM_Catwalk.uasset,art/blender/yard.py,Blender,own work,draft
 Yard/SM_Console.uasset,art/blender/yard.py,Blender,own work,draft
 Yard/SM_Conveyor.uasset,art/blender/yard.py,Blender,own work,draft
 Yard/SM_ConveyorArm.uasset,art/blender/yard.py,Blender,own work,draft
-Yard/SM_CrewArm.uasset,art/blender/yard.py,Blender,own work,draft
 Yard/SM_CrewBar.uasset,art/blender/yard.py,Blender,own work,draft
-Yard/SM_CrewBoot.uasset,art/blender/yard.py,Blender,own work,draft
-Yard/SM_CrewChest.uasset,art/blender/yard.py,Blender,own work,draft
-Yard/SM_CrewFore.uasset,art/blender/yard.py,Blender,own work,draft
-Yard/SM_CrewHand.uasset,art/blender/yard.py,Blender,own work,draft
-Yard/SM_CrewHead.uasset,art/blender/yard.py,Blender,own work,draft
-Yard/SM_CrewHips.uasset,art/blender/yard.py,Blender,own work,draft
-Yard/SM_CrewShin.uasset,art/blender/yard.py,Blender,own work,draft
-Yard/SM_CrewThigh.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_CrewFit.uasset,art/blender/people.py,Blender,own work,draft
+Yard/SM_CrewPost.uasset,art/blender/people.py,Blender,own work,draft
+Yard/SM_CrewSwitch.uasset,art/blender/people.py,Blender,own work,draft
 Yard/SM_Deck.uasset,art/blender/yard.py,Blender,own work,draft
 Yard/SM_Decoy.uasset,art/blender/yard.py,Blender,own work,draft
 Yard/SM_DkBags.uasset,art/blender/yard.py,Blender,own work,draft
@@ -1194,8 +1262,8 @@ Yard/SM_Silo.uasset,art/blender/yard.py,Blender,own work,draft
 Yard/SM_SinterPress.uasset,art/blender/yard.py,Blender,own work,draft
 Yard/SM_Smelter.uasset,art/blender/yard.py,Blender,own work,draft
 Yard/SM_Solar.uasset,art/blender/yard.py,Blender,own work,draft
-Yard/SM_Suit.uasset,art/blender/yard.py,Blender,own work,draft
-Yard/SM_Valve.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Suit.uasset,art/blender/crew.py,Blender,own work,draft
+Yard/SM_Valve.uasset,art/blender/people.py,Blender,own work,draft
 Yard/SM_Vault.uasset,art/blender/yard.py,Blender,own work,draft
 Yard/SM_Wall.uasset,art/blender/yard.py,Blender,own work,draft
 Yard/SM_Watch.uasset,art/blender/yard.py,Blender,own work,draft

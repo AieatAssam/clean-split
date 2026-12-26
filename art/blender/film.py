@@ -1,7 +1,7 @@
 """Craft, sails and ground for the opening film, built with the yard's tools. One unit is a metre, noses point along +X.
 blender -b --factory-startup -P art/blender/film.py -- [sheet.png|-] [only,names]"""
 import pathlib, sys, numpy as np
-src = (pathlib.Path(__file__).parent/"yard.py").read_text(); head, tail = src.split("D = {}\n", 1); exec(head.replace("c.resolution_u = 4 if size > .3 else 2", "c.resolution_u = 6 if size > .1 else 3").replace("lamp=(1, .93, .82)", "cargo=(.3,.3,.3), rubber=(.018,.018,.019), worked=(.10,.095,.088), cityrock=(.13,.125,.12), bottle=(.20,.085,.045), worn=(.20,.195,.19), strap=(.05,.05,.052), glove=(.34,.31,.26), rime=(.8,.84,.88), pane=(1,.72,.40), leaf=(.055,.13,.03), soil=(.06,.045,.03), sandpath=(.34,.29,.22), red_=(.35,.05,.03), hazard=(.40,.23,.035), cast0=(.25,.235,.215), cast1=(.19,.175,.158), cast2=(.29,.262,.225), cast3=(.16,.155,.15), cast4=(.235,.180,.115), cast5=(.215,.140,.112), cast6=(.135,.150,.158), cast7=(.33,.315,.285), cast8=(.142,.150,.124), nail=(.42,.27,.215), palm=(.45,.275,.205), rib=(.33,.325,.31), roofglass=(.02,.02,.02), leaf2=(.07,.08,.035), leaf3=(.035,.055,.03), grass=(.058,.055,.034), claimice=(.12,.2,.24), plaster=(.24,.215,.18), stair=(.24,.215,.18), slab=(.17,.165,.155), tankpaint=(.10,.135,.125), rimed=(.55,.58,.6), brass=(.34,.24,.10), enamel=(.5,.48,.44), gaugewater=(.2,.35,.36), gaugeglass=(.3,.32,.32), linen=(.52,.50,.46), wool1=(.12,.085,.06), wool2=(.06,.068,.078), wool3=(.30,.19,.07), wool4=(.09,.13,.16), wool5=(.20,.07,.05), cloth_a=(.27,.075,.05), cloth_b=(.10,.15,.19), cloth_c=(.36,.25,.11), cloth_d=(.13,.14,.115), paving=(.30,.285,.26), chalk=(.42,.40,.37), cloth=(.66, .62, .54), wood=(.28, .15, .06), bell=(.05, .05, .055), throat=(.8, .9, 1), trod=(.075, .073, .07), sputnik=(.86, .87, .88), sputrim=(.80, .81, .82), lmskin=(.34, .34, .32), lmblack=(.02, .02, .022), wire=(.2, .2, .2), propblur=(.27, .15, .07), saillamp=(1, .93, .82), sailsteel=(.30, .29, .28), sailfoil=(.75, .60, .36), sailwhite=(.70, .68, .64), sailsolar=(.012, .016, .035), mirror=(.86, .87, .88), amber=(.62, .30, .08), print=(.15, .146, .14), blackfoil=(.05, .045, .04), suit=(.035, .033, .032), skin=(.42, .24, .16), hair=(.05, .03, .02), shirt=(.75, .73, .68), film=(.62, .60, .56), sand=(.42, .31, .20), moon=(.17, .165, .16), earth=(.1, .2, .4), lamp=(1, .93, .82)")); D = {}; PLAIN = {}
+src = (pathlib.Path(__file__).parent/"yard.py").read_text(); head, tail = src.split("D = {}\n", 1); exec(head.replace("c.resolution_u = 4 if size > .3 else 2", "c.resolution_u = 6 if size > .1 else 3").replace("lamp=(1, .93, .82)", "cargo=(.3,.3,.3), rubber=(.018,.018,.019), worked=(.10,.095,.088), cityrock=(.13,.125,.12), bottle=(.20,.085,.045), worn=(.20,.195,.19), strap=(.05,.05,.052), glove=(.34,.31,.26), rime=(.8,.84,.88), pane=(1,.72,.40), leaf=(.055,.13,.03), soil=(.06,.045,.03), sandpath=(.34,.29,.22), red_=(.35,.05,.03), hazard=(.40,.23,.035), cast0=(.25,.235,.215), cast1=(.19,.175,.158), cast2=(.29,.262,.225), cast3=(.16,.155,.15), cast4=(.235,.180,.115), cast5=(.215,.140,.112), cast6=(.135,.150,.158), cast7=(.33,.315,.285), cast8=(.142,.150,.124), nail=(.42,.27,.215), palm=(.45,.275,.205), rib=(.33,.325,.31), roofglass=(.02,.02,.02), leaf2=(.07,.08,.035), leaf3=(.035,.055,.03), grass=(.058,.055,.034), claimice=(.12,.2,.24), plaster=(.24,.215,.18), stair=(.24,.215,.18), slab=(.17,.165,.155), tankpaint=(.10,.135,.125), rimed=(.55,.58,.6), brass=(.34,.24,.10), enamel=(.5,.48,.44), gaugewater=(.2,.35,.36), gaugeglass=(.3,.32,.32), linen=(.52,.50,.46), wool1=(.12,.085,.06), wool2=(.06,.068,.078), wool3=(.30,.19,.07), wool4=(.09,.13,.16), wool5=(.20,.07,.05), cloth_a=(.27,.075,.05), cloth_b=(.10,.15,.19), cloth_c=(.36,.25,.11), cloth_d=(.13,.14,.115), paving=(.30,.285,.26), chalk=(.42,.40,.37), cloth=(.66, .62, .54), wood=(.28, .15, .06), bell=(.05, .05, .055), throat=(.8, .9, 1), trod=(.075, .073, .07), sputnik=(.86, .87, .88), sputrim=(.80, .81, .82), lmskin=(.34, .34, .32), lmblack=(.02, .02, .022), wire=(.2, .2, .2), filmloose=(.8,.8,.8), propblur=(.27, .15, .07), saillamp=(1, .93, .82), sailsteel=(.30, .29, .28), sailfoil=(.75, .60, .36), sailwhite=(.70, .68, .64), sailsolar=(.012, .016, .035), mirror=(.86, .87, .88), amber=(.62, .30, .08), print=(.15, .146, .14), blackfoil=(.05, .045, .04), suit=(.035, .033, .032), skin=(.42, .24, .16), hair=(.05, .03, .02), shirt=(.75, .73, .68), film=(.62, .60, .56), sand=(.42, .31, .20), moon=(.17, .165, .16), earth=(.1, .2, .4), lamp=(1, .93, .82)")); D = {}; PLAIN = {}
 def model(f): D[f.__name__] = f; return f
 def plain(f): PLAIN[f.__name__] = f; return f
 class B(B):  # film keeps the map it had when the sail was whole, however it is torn or curled
@@ -152,7 +152,7 @@ def Sputnik(b):  # PS-1, 58 cm: two polished half shells bolted through a flange
         r0 = .0070
         for u0, u1, r1 in ((.19, .34*L, .0060), (.34*L, .68*L, .0046), (.68*L, L, .0030)): b.cyl(h+d*u0, h+d*u1, r0, "sputrim", r2=r1, n=14); b.cyl(h+d*(u1-.012), h+d*(u1+.010), r1+.0014, "sputrim", n=12) if u1 < L else ball(b, h+d*L, .0042, "sputrim", n=10); r0 = r1-.0006
     nn = V((-.90, .30, .31)).normalized(); p = nn*.29; b.cyl(p-nn*.004, p+nn*.005, .021, "sputrim", n=28); b.cyl(p+nn*.005, p+nn*.012, .0125, "sputrim", n=6); b.cyl(p+nn*.012, p+nn*.014, .0060, "sputrim", n=12)  # the filling valve for the nitrogen, capped
-def skin(b, pts, mats, seed=0, amp=.008, size=.22):  # thin sheet riveted to a frame: flat panels, each its own finish, none of them quite flat
+def skin(b, pts, mats, seed=0, amp=.0025, size=.22):  # thin sheet riveted to a frame: flat panels, each its own finish, none of them quite flat
     r = random.Random(seed); n0 = len(b.bm.verts); vs = [b.bm.verts.new(p) for p in pts]; bmesh.ops.convex_hull(b.bm, input=vs); [b.bm.verts.remove(v) for v in vs if v.is_valid and not v.link_faces]; vs = [v for v in vs if v.is_valid]; F = list({f for v in vs for f in v.link_faces})
     bmesh.ops.dissolve_limit(b.bm, angle_limit=.03, verts=vs, edges=list({e for f in F for e in f.edges})); F = list({f for v in vs if v.is_valid for f in v.link_faces}); bmesh.ops.recalc_face_normals(b.bm, faces=F)
     for f in F: f.material_index = b.slot(r.choice(mats))
@@ -246,6 +246,8 @@ def dish(b, c, d, r, mat):
     for base_ in (0, 6):
         for i in range(5):
             for j in range(28): f = b.bm.faces.new((R_[base_+i][j], R_[base_+i+1][j], R_[base_+i+1][(j+1) % 28], R_[base_+i][(j+1) % 28])); f.material_index = k; f.smooth = True
+    for i in (0, 5):  # the two shells closed at the hole and the rim: open, the recalculation below turns both the same way and one face of the dish is not there
+        for j in range(28): b.bm.faces.new((R_[i][j], R_[i+6][j], R_[i+6][(j+1) % 28], R_[i][(j+1) % 28])).material_index = k
     b.cyl(c, c+d*r*.62, .010, "steel", n=6); ball(b, c+d*r*.62, .035, "dark", n=12)
 def hexa(r, i): a = i*math.pi/3+math.pi/6; return V((math.cos(a)*r, math.sin(a)*r, 0))
 def inhex(x, y, r): return all(x*math.cos(i*math.pi/3+math.pi/3)+y*math.sin(i*math.pi/3+math.pi/3) < r*math.cos(math.pi/6) for i in range(6))
@@ -280,29 +282,71 @@ def tear():
     vs, _, fs, *_r = delaunay_2d_cdt(P_, [], [], 0, 1e-4); S = [(-22, 14, 1.25), (20, 24, 1.1), (30, -14, 1.0), (-4, -30, 1.05), (-34, -16, .85), (3, 1, .8)]
     def cell(x, y): wx, wy = x+4.5*math.sin(y*.31+1)+2.2*math.sin(y*.93+x*.4), y+4.5*math.sin(x*.27+2)+2.2*math.sin(x*1.07-y*.3); return min(range(6), key=lambda i: math.hypot(wx-S[i][0], wy-S[i][1])/S[i][2])
     TEAR = vs, [(f, cell(*(sum((vs[i] for i in f), V((0, 0)))/3))) for f in fs], cell; return TEAR
-def torn(b, k):
-    vs, fs, cell = tear(); m = b.slot("film"); r = random.Random(k+5); own = [f for f, c in fs if c == k]; use = sorted({i for f in own for i in f}); cx, cy = [sum(vs[i][a] for i in use)/len(use) for a in (0, 1)]; ax = r.random()*math.pi; ca, sa = math.cos(ax), math.sin(ax); b.flat = {}; N = {}
-    edge = {}; [edge.__setitem__(e, edge.get(e, 0)+1) for f in own for e in [tuple(sorted((f[i], f[(i+1) % 3]))) for i in range(3)]]; rim = {i for e, n in edge.items() if n == 1 for i in e}
-    def lift(x, y): d = (x-cx)*ca+(y-cy)*sa; o = -(x-cx)*sa+(y-cy)*ca; return belly(x, y)+.0065*d*abs(d)*(1 if k % 2 else -1)+.9*math.sin(o*.16+k)+.004*d*o
-    for i in use: x, y = vs[i]; N[i] = v = b.bm.verts.new((x, y, lift(x, y)+(r.uniform(-.5, .5) if i in rim else r.uniform(-.06, .06)))); b.flat[v] = (x, y)
-    for f in own: q = b.bm.faces.new([N[i] for i in f]); q.material_index = m; q.smooth = True
-    for i in range(6):  # whatever boom this piece tore away with
-        for t in range(16):
-            p, q = hexa(49, i)*(t/16), hexa(49, i)*((t+1)/16); c = (p+q)/2
-            if cell(c.x*.98, c.y*.98) == k: p.z, q.z = lift(p.x, p.y)-.25, lift(q.x, q.y)-.25; b.cyl(p, q, .16, "steel", n=5)
-    for _ in range(3):  # ribbons
-        i = r.choice(sorted(rim)); p = V((*vs[i], lift(*vs[i]))); d = V((p.x-cx, p.y-cy, 0)).normalized(); s = V((-d.y, d.x, 0)); L = r.uniform(7, 17); w = r.uniform(.3, .8); last = None
-        for j in range(10): u = j/9; c = p+d*L*u+V((0, 0, math.sin(u*5+_)*1.6*u)); e = [b.bm.verts.new(c+s*w*z*(1-u*.7)+V((0, 0, math.sin(u*9)*w*z))) for z in (-1, 1)]; [b.flat.__setitem__(v, (p.x*.9+d.x*u*3+s.x*z, p.y*.9+d.y*u*3+s.y*z)) for v, z in zip(e, (-1, 1))]; last and [setattr(f, "material_index", m) or setattr(f, "smooth", True) for f in (b.bm.faces.new((last[0], last[1], e[1], e[0])),)]; last = e
-    if cell(0, 0) == k: hub(b)
+@model
+def SailLoose(b):  # the sail that lost its steering: a flat, finely divided sheet. The engine's finish folds it over itself and lets it billow (Y_filmloose), which a fixed shape cannot do
+    b.flat = {}; m = b.slot("filmloose"); n = 34
+    for k in range(6):
+        e0, e1 = hexa(48.6, k), hexa(48.6, k+1); G = {}
+        for i in range(n+1):
+            for j in range(i+1): p = (e0.lerp(e1, j/i) if i else e0)*(i/n); G[i, j] = v = b.bm.verts.new((p.x, p.y, 0)); b.flat[v] = (p.x, p.y)
+        for i in range(n):
+            for j in range(i+1):
+                q = b.bm.faces.new((G[i, j], G[i+1, j], G[i+1, j+1])); q.material_index = m; q.smooth = True
+                if j < i: q = b.bm.faces.new((G[i, j], G[i+1, j+1], G[i, j+1])); q.material_index = m; q.smooth = True
+        for i in range(n):  # the boom goes with the film: a thin strip of the same sheet
+            p, q = e0*(i/n), e0*((i+1)/n); t = (e1-e0).normalized()*.16; vs = [b.bm.verts.new(x) for x in (p-t+V((0, 0, -.2)), q-t+V((0, 0, -.2)), q+t+V((0, 0, -.2)), p+t+V((0, 0, -.2)))]; q_ = b.bm.faces.new(vs); q_.material_index = m
+            for v in vs: b.flat[v] = (v.co.x, v.co.y)
+    hub(b, "sail")
+def zig(x): return abs(x % 2-1)*2-1
+def sheet(b, at, nu, nv):  # a piece of sail film as a grid: at(i/nu, j/nv) gives where the point was on the whole sail (x, y) and where it is now
+    m = b.slot("film"); G = [[None]*(nv+1) for _ in range(nu+1)]
+    for i in range(nu+1):
+        for j in range(nv+1): fl, p = at(i/nu, j/nv); G[i][j] = v = b.bm.verts.new(p); b.flat[v] = (fl[0], fl[1])
+    for i in range(nu):
+        for j in range(nv): q = b.bm.faces.new((G[i][j], G[i+1][j], G[i+1][j+1], G[i][j+1])); q.material_index = m; q.smooth = True
+def ribbon(b, fl0, fl1, w, seed, hold=.08, roll=False):  # a strip torn along a rip-stop line and still held at one end: it bends away in a long slack arc with a kink or two and half a twist. Only now and then does the free end roll up
+    r = random.Random(seed); fl0, fl1 = V((*fl0, 0)), V((*fl1, 0)); L = (fl1-fl0).length; t = (fl1-fl0).normalized(); n = V((0, 0, 1)); bn = n.cross(t); N = max(16, int(L*1.2)); sg = r.choice((-1, 1)); tw = r.uniform(.2, 1.6)*r.choice((-1, 1)); R0 = r.uniform(35, 140); kinks = sorted(r.uniform(.15, .9) for _ in range(r.randint(1, 3))); ka = [r.uniform(-.9, .9) for _ in kinks]; ro = r.uniform(.86, .93); P = [fl0.copy()+V((0, 0, belly(fl0.x, fl0.y)))]; T = [t.copy()]; Nn = [n.copy()]
+    for i in range(N):
+        u = (i+.5)/N; ang = 0 if u < hold else L/N/R0*sg
+        if roll and u > ro: ang = L/N/r.uniform(1.6, 2.4)*sg
+        for kk, a_ in zip(kinks, ka):
+            if abs(u-kk) < .5/N: ang += a_  # a crease across the strip
+        q = Matrix.Rotation(ang, 3, bn.normalized()); T.append((q @ T[-1]).normalized()); Nn.append((q @ Nn[-1]).normalized()); P.append(P[-1]+T[-1]*(L/N))
+    def at(u, v): i = min(N, int(round(u*N))); a = tw*max(0, u-hold)**1.3; c = (v-.5)*w; d = bn*math.cos(a)+Nn[i]*math.sin(a); fl = fl0+t*L*u+bn*c; return fl, P[i]+d*c+Nn[i]*zig(u*L*.35+seed)*.10
+    sheet(b, at, N, 2)
+def gore(b, k, u0, u1, r, fold=0., roll=0., k1=None):  # a creased sheet of one gore (or two still joined at their boom: k1), from u0 to u1 of the way out. fold: it has folded about a line across it by that angle. roll: its outer edge has curled over, radius in metres
+    e0, e1 = hexa(48.6, k), hexa(48.6, k+1 if k1 is None else k1+1); span = 1 if k1 is None else 2; em = hexa(48.6, k+1); ax = r.uniform(0, math.pi); fd = V((math.cos(ax), math.sin(ax))); amp = r.uniform(.5, 1.3); fa = r.uniform(0, math.pi); fn = V((math.cos(fa), math.sin(fa), 0)); fo = (e0+e1)*r.uniform(.15, .3); sg = r.choice((-1, 1)); ur = u1-(u1-u0)*r.uniform(.12, .22)
+    def P(u, v):
+        if span == 1: return e0*u*(1-v)+e1*u*v
+        return (e0*u*(1-2*v)+em*u*2*v) if v < .5 else (em*u*(2-2*v)+e1*u*(2*v-1))
+    def at(u_, v):
+        u = u0+(u1-u0)*u_; p = P(u, v); z = belly(p.x, p.y)+zig(p.to_2d().dot(fd)*.085+k)*amp*min(1, u_*3)+zig(p.to_2d().dot(V((-fd.y, fd.x)))*.05+2.3*k)*amp*.6*min(1, u_*3)+1.1*math.sin(p.x*.09+k)*math.sin(p.y*.07+2*k)*u_; q = V((p.x, p.y, z))
+        if roll and u > ur: s_ = (u-ur)*48.6; pr = P(ur, v); od = P(1, v).normalized(); q = V((pr.x, pr.y, z))+od*roll*math.sin(s_/roll)+V((0, 0, sg*roll*(1-math.cos(s_/roll))))
+        d = (q-fo).dot(fn)
+        if fold and d > 0: base = q-fn*d; q = base+fn*d*math.cos(fold)+V((0, 0, sg*d*math.sin(fold)))+V((0, 0, sg*min(d, 1.2)))  # folded flat over itself, a hand's width of bend at the crease
+        return p, q
+    sheet(b, at, int(40*(u1-u0))+6, 26*span)
+def torn(b, k):  # one part of a sail that has come apart. The film tears straight, along the seams at the booms and along the rip-stop lines, so no two parts are alike: two gores still joined and folded like a book, strips hanging from a sprung boom, a half sheet, the hub with what stayed on it
+    r = random.Random(k+5); b.flat = {}; e0, e1 = hexa(48.6, k), hexa(48.6, k+1); P = lambda u, v: e0*u*(1-v)+e1*u*v
+    def strips(us, rolled=()):
+        for j, (ua, ub) in enumerate(us): um = (ua+ub)/2; va, vb = (0, r.uniform(.7, 1)) if (j+k) % 2 == 0 else (1, r.uniform(0, .3)); ribbon(b, P(um, va).to_2d(), P(um, vb).to_2d(), (ub-ua)*48.6, k*11+j, roll=j in rolled)
+    def boom(sprung=2.5):
+        sg = 1 if k % 2 else -1; pts = [V((*(e0*u).to_2d(), belly(*(e0*u).to_2d())-.25-sprung*sg*u*u)) for u in (0.04, .3, .55, .8, 1.0)]
+        for p, q in zip(pts, pts[1:]): b.cyl(p, q, .16, "steel", n=6)
+        c0 = pts[-1]; c1 = V((*(e0*.12).to_2d(), -6.0))
+        for i in range(10): p, q = [c0.lerp(c1, (i+d_)/10)+V((0, 0, -2.5*math.sin(math.pi*(i+d_)/10))) for d_ in (0, 1)]; b.cyl(p, q, .03, "steel", n=4)
+    if k == 0: gore(b, 0, .08, .97, r, fold=r.uniform(1.9, 2.5), k1=1); boom(.6)  # two gores, sail-sized
+    elif k == 1: boom(3.5); ribbon(b, (e0*.5).to_2d(), (e0*.5+(e1-e0).normalized()*30).to_2d(), 2.2, 17, .02); ribbon(b, (e0*.86).to_2d(), (e0*.86+(e1-e0).normalized()*41).to_2d(), 1.3, 19, .02)
+    elif k == 2: gore(b, 2, .08, .93, r, roll=5.5); boom(1.2)
+    elif k == 3: gore(b, 3, .10, .52, r, fold=.9); strips(((.56, .61), (.66, .68), (.80, .86), (.93, .96)), rolled=(2,)); boom(2.0)
+    elif k == 4: boom(4.5); strips(((.30, .34), (.62, .65), (.90, .95)))
+    else: gore(b, 5, .06, .70, r, fold=2.7); strips(((.78, .82),)); hub(b)
 for _k in range(6): exec(f"@model\ndef Tear{_k}(b): torn(b, {_k})")
 @model
 def Flake(b):  # confetti: the bits too small to track
-    r = random.Random(9); m = b.slot("film"); b.flat = {}; n, k = 13, 16; G = [[None]*k for _ in range(n)]; edge = lambda i, j: .22*math.sin(i*1.9+j*.7)+.16*math.sin(j*2.7+i*1.3)
-    for i in range(n):
-        for j in range(k):
-            x, y = (i/(n-1)-.5)*3.3, (j/(k-1)-.5)*3.4; rim = max(abs(x)/1.65, abs(y)/1.7)**4; x += edge(i, j)*rim+r.uniform(-.07, .07)*rim; y += edge(j+5, i)*rim; z = .13*x*y+.20*math.sin(x*1.3+y*.5)+.11*math.sin(y*2.1-x*.8)+.035*math.sin(x*5+y*3); v = b.bm.verts.new((x, y, z)); b.flat[v] = (x+20, y+9); G[i][j] = v
-    for i in range(n-1):
-        for j in range(k-1): f = b.bm.faces.new((G[i][j], G[i+1][j], G[i+1][j+1], G[i][j+1])); f.material_index = m; f.smooth = True
+    b.flat = {}
+    def at(u, v): x = (u-.5)*5.2; c = (v-.5)*.9*(1-.3*abs(u-.5)); a_ = 2.6*u+.4; return (x+20, c+9), V((x, c*math.cos(a_), c*math.sin(a_)+.5*math.sin(u*3.1)))
+    sheet(b, at, 14, 2)
 def engines(b, x, n, r):
     for i in range(n): a = i*math.tau/n+.4; y, z = (math.cos(a)*r, math.sin(a)*r) if n > 1 else (0, 0); b.cyl((x, y, z), (x-1.6, y, z), .5, "steel", r2=.7); b.cyl((x-1.5, y, z), (x-4.4, y, z), .55, "bell", r2=1.55, n=24, cap=False); b.cyl((x-1.7, y, z), (x-1.8, y, z), .5, "throat", n=16)
 def crate(b, c, n, m, r):  # a freight box: corner posts, corrugated sides, doors, a number plate, straps. n is the way it faces outwards
@@ -340,7 +384,7 @@ def hauler(b, cargo=True):
     b.cyl((32, 0, 0), (34, 0, 0), 3, "steel", n=36); b.cyl((34, 0, 0), (43, 0, 0), 4.1, "white", n=48); b.cyl((43, 0, 0), (46.5, 0, 0), 4.1, "bare", r2=2.2, n=48); b.cyl((34.7, 0, 0), (36.5, 0, 0), 4.13, "bare", n=48); b.cyl((38, 0, 0), (39, 0, 0), 4.16, "orange", n=48); b.box((45.2, 0, 1.7), (1.6, 4.4, .9), "glass", .05); [b.cyl((x, 0, 0), (x+.14, 0, 0), 4.17, "steel", n=48) for x in (34.6, 36.6, 40.8, 42.8)]
     for i in range(14): a = i*math.tau/14; b.box((36, math.cos(a)*4.1, math.sin(a)*4.1), (.5, .35, .35), "lamp", 0)
     for i in range(6): a = i*math.tau/6+.3; b.box((41.6, math.cos(a)*4.2, math.sin(a)*4.2), (1.2, .5, .5), "grey", .04)
-    dish(b, V((40, 0, 5.6)), V((.4, .2, 1)), 1.7, "white"); b.cyl((40, 0, 4), (40, 0, 5.6), .12, "steel", n=8)
+    dish(b, V((40, 0, 5.6)), V((.4, .2, 1) if cargo else (-.6, .3, .75)), 1.7, "white"); b.cyl((40, 0, 4), (40, 0, 5.6), .12, "steel", n=8)  # on the voyage it looks back, so the Sun is on its face
     for s in (-1, 1):
         b.lamp((46, s*2.6, -1.6), (1, 0, 0)); b.cyl((29, s*2, 0), (29, s*23, 0), .16, "steel", n=8)
         for k in range(3): [b.box((25.95+q*1.02, s*(6.6+k*6.2+(j-1)*1.93), .03), (.98, 1.88, .06), "solar", 0) for q in range(7) for j in range(3)]; b.box((29, s*(6.6+k*6.2), -.03), (7.2, 5.9, .05), "bare", 0)
@@ -625,8 +669,8 @@ def Prints():  # six metres of dust and one set of boots, the nearest pressed cl
         z = fbm(x*1.6, y*1.6, 31)*.035+fbm(x*9, y*9, 33, 4)*.007; r = np.random.default_rng(8)
         for i in range(9):
             cx, cy = -2.6+i*.68+r.normal()*.03, (.15 if i % 2 else -.15)+r.normal()*.015; a = (.10 if i % 2 else -.10)+r.normal()*.05; cx, cy = (0., .0) if i == 4 else (cx, cy); a = 0. if i == 4 else a; h = -.85; cx, cy = cx*math.cos(h)-cy*math.sin(h), cx*math.sin(h)+cy*math.cos(h); a += h  # the walk runs with the light, so the tread shows
-            u, v = (x-cx)*math.cos(a)+(y-cy)*math.sin(a), -(x-cx)*math.sin(a)+(y-cy)*math.cos(a); w = .063-.006*np.cos(u*19); d = (np.abs(u/.170)**3+np.abs(v/w)**3)**(1/3); jag = 1+fbm(x*30, y*30, 50+i, 3)*.035; d = d*jag; inside = np.clip((1.05-d)/.13, 0, 1); inside = inside*inside*(3-2*inside)
-            bar = np.clip((np.abs(((u+.17)/.034) % 1-.5)-.17)/.16, 0, 1)*np.clip((.84-np.abs(v)/w)/.10, 0, 1); bar = bar*bar*(3-2*bar); floor = -.0155+.0075*(1-bar)+fbm(x*55, y*55, 60, 2)*.0012; lip = .0055*np.exp(-((d-1.13)/.09)**2)*(1+fbm(x*22, y*22, 70+i, 3)*2.2); z = z*(1-inside)+inside*floor+lip*(1-inside)
+            u, v = (x-cx)*math.cos(a)+(y-cy)*math.sin(a), -(x-cx)*math.sin(a)+(y-cy)*math.cos(a); w = .063-.006*np.cos(u*19); d = (np.abs(u/.170)**3+np.abs(v/w)**3)**(1/3); jag = 1+fbm(x*30, y*30, 50+i, 3)*.010; d = d*jag; inside = np.clip((1.05-d)/.13, 0, 1); inside = inside*inside*(3-2*inside)
+            bar = np.clip((np.abs(((u+.17)/.034+fbm(x*45, y*45, 80+i, 2)*.10) % 1-.5)-.17+fbm(x*120, y*120, 90, 2)*.05)/.20, 0, 1)*np.clip((.84-np.abs(v)/w)/.14, 0, 1); bar = bar*bar*(3-2*bar)*(.82+.25*fbm(x*70, y*70, 95, 2)); floor = -.0155+.0075*(1-bar)+fbm(x*55, y*55, 60, 2)*.0022+fbm(x*160, y*160, 61, 2)*.0009; lip = .0055*np.exp(-((d-1.13)/.09)**2)*(1+fbm(x*22, y*22, 70+i, 3)*.5); z = z*(1-inside)+inside*floor+lip*(1-inside)  # treads crumble at their edges; the floor of the print is the same powder as the rest
         e = np.clip((3-np.maximum(np.abs(x), np.abs(y)))/.6, 0, 1); e = e*e*(3-2*e); return z*e-.06*(1-e)+.004
     return ground("Prints", 6, 1200, f, "print", .9, 5)
 @model
@@ -726,11 +770,10 @@ def SixRoom():  # the chamber they cut, seen only from inside: a straight way in
     m = o.modifiers.new("d", "DECIMATE"); m.ratio = .30; bpy.ops.object.modifier_apply(modifier="d"); me = o.data; me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool)); me.materials.clear(); me.materials.append(MAT["worked"])
     N = len(me.vertices); p = np.empty(N*3, np.float32); me.vertices.foreach_get("co", p); p = p.reshape(-1, 3).astype(np.float64); d1 = np.linalg.norm((p-np.array((-.95, 1.0, .25)))*np.array((1, 1, .8)), axis=1); d2 = np.linalg.norm((p-np.array((-.95, 3.3, .9)))*np.array((.8, 1, .55)), axis=1); ice = np.clip(1.05-np.minimum(d1/1.05, d2/1.0)+f3(p*2.4, 90, 4)*1.5+f3(p*9, 95, 3)*.9, 0, 1); ice = ice*ice*(3-2*ice); deepness = np.clip(1-(np.hypot(p[:, 0], p[:, 1])-4.2)/6, .0, 1)
     c = me.color_attributes.new("AO", "BYTE_COLOR", "CORNER"); li = np.empty(len(me.loops), int); me.loops.foreach_get("vertex_index", li); col = np.stack([deepness, 1-ice, deepness, np.ones(N)], -1)[li]; c.data.foreach_set("color", col.astype(np.float32).ravel()); me.uv_layers.new(name="UVMap"); me.validate(); return o
-# ---- the crater city, near enough to walk in: a floor, seven terraces cut into the crater's wall, a park, and one great roof of ribs and glass over all of it, so that there is air
+# ---- (the crater city of shot 13 is now made by art/blender/city.py; what follows is kept for the pieces the lane still uses, and no longer writes SM_City*) the old crater city, near enough to walk in: a floor, seven terraces cut into the crater's wall, a park, and one great roof of ribs and glass over all of it, so that there is air
 TERR = 7; FLOOR = 230.; STEP = 25.; RISE = 9.; EYES = (V((-150, -250, 150)), V((-70, -150, 140)))
 def roofz(x, y): return 86.+46.*(1-(x*x+y*y)/410.**2)
 def at(r, a, z=0): return V((math.cos(a)*r, math.sin(a)*r, z))
-@plain
 def CityGround():
     e = []
     for i in range(TERR+1): r = FLOOR+STEP*i; e += [r-.02, r+.35] if i < TERR else [r]
@@ -766,11 +809,8 @@ def baked(b, name):
     try: p = bpy.context.preferences.addons["cycles"].preferences; p.compute_device_type = "METAL"; p.get_devices(); [setattr(d, "use", True) for d in p.devices]; sc.cycles.device = "GPU"
     except Exception as e: print("LOG cpu", e)
     bpy.ops.object.bake(type="AO", target="VERTEX_COLORS"); return o
-@plain
 def City(): b = Many_(); city(b); print("LOG near", len(NEAR), sorted(NEAR)[:14], "faces", len(b.f)); return baked(b, "City")
-@plain
 def CityFar(): b = Many_(); city(b, True); return baked(b, "CityFar")
-@plain
 def CityRoof(): b = Many_(); roof(b); return baked(b, "CityRoof")
 def roof(b):  # ribs laid slantwise both ways over a shallow vault. Each is a deep box with flanges; lighter ones between; glass above
     R_ = random.Random(5); P = lambda x, y, d=0.: V((x, y, roofz(x, y)+d)); turn_ = math.radians(37)
@@ -1032,38 +1072,6 @@ def bolts(b, c, ax, r, n, s, mat="worn", h=.02):  # a ring of them
     c, ax = V(c), V(ax).normalized(); q = ax.to_track_quat("Z", "Y"); [b.cyl(c+q @ V((math.cos(i*math.tau/n)*r, math.sin(i*math.tau/n)*r, 0)), c+q @ V((math.cos(i*math.tau/n)*r, math.sin(i*math.tau/n)*r, h)), s, mat, n=6) for i in range(n)]
 def flange(b, c, ax, r, mat="worn", t=.03, n=12): c, ax = V(c), V(ax).normalized(); b.cyl(c-ax*t*1.05, c-ax*.002, r, mat, n=40); b.cyl(c+ax*.002, c+ax*t*1.05, r, mat, n=40); bolts(b, c+ax*t, ax, r*.82, n, r*.075, mat, .022); bolts(b, c-ax*t, -ax, r*.82, n, r*.075, mat, .022)
 def ringof(b, c, ax, r, s, mat, n=36): q = V(ax).to_track_quat("Z", "Y"); c = V(c); P = [c+q @ V((math.cos(i*math.tau/n)*r, math.sin(i*math.tau/n)*r, 0)) for i in range(n)]; [b.cyl(P[i], P[(i+1) % n], s, mat, n=10, cap=False) for i in range(n)]
-@model
-def ClaimCrate(b):  # an ore crate turned over: the rim is on the pad, the runners are on top. Origin on the pad, long side along Y
-    H, X0, Y0, X1, Y1 = .66, .43, .72, .36, .63  # rim and bottom, half sizes
-    C_ = [((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))]
-    for i, (p, q) in enumerate(C_):
-        lo, hi, li, hj = V((p[0]*X0, p[1]*Y0, .05)), V((q[0]*X0, q[1]*Y0, .05)), V((p[0]*X1, p[1]*Y1, H)), V((q[0]*X1, q[1]*Y1, H)); n = max(8, int((hi-lo).length/.035)); dented(b, lambda u, v, lo=lo, hi=hi, li=li, hj=hj: lo.lerp(hi, u).lerp(li.lerp(hj, u), v), n, 18, "orange", .020, i*3.7)
-        d = (hi-lo).normalized(); out = d.cross(V((0, 0, 1))); L = (hi-lo).length; up = (li-lo).normalized(); k = 5 if L > 1 else 3
-        for j in range(k):  # pressed ribs up the side
-            u = (j+.5)/k; a, c = lo.lerp(hi, u)+(li-lo)*.06, li.lerp(hj, u)-(li-lo)*.05; m = (a+c)/2+out*.012; Q = Matrix((d, (c-a).normalized().cross(d), (c-a).normalized())).transposed().to_quaternion(); b.box(m, (.055, .036, (c-a).length), "orange", .012, Q)
-        b.box((lo+hi)/2+V((0, 0, -.018))+out*.012, (L+.07 if abs(d.x) > .5 else .058, L+.07 if abs(d.y) > .5 else .058, .062), "steel", .010); b.cyl(lo+out*.004+V((0, 0, .03)), li+out*.004, .017, "orange", n=10)  # the rolled rim, now the foot, and the corner weld
-    dented(b, lambda u, v: V((-X1+2*X1*u, -Y1+2*Y1*v, H)), 24, 40, "orange", .012, 11)
-    for s in (-1, 1):  # the runners it stood on: channel, worn bright underneath, which is now on top
-        b.box((s*.27, 0, H+.026), (.075, 2*Y1+.02, .05), "steel", .008); [b.cyl((s*.27, y, H+.05), (s*.27, y, H+.058), .012, "bare", n=6) for y in (-.52, -.18, .18, .52)]
-    for s in (-1, 1): [b.cyl((s*(X0*.5+X1*.5+.012), y, .36), (s*(X0*.5+X1*.5+.075), y, .36), .012, "steel", n=10) for y in (-.13, .13)]; b.cyl((s*(X0*.5+X1*.5+.075), -.14, .36), (s*(X0*.5+X1*.5+.075), .14, .36), .013, "steel", n=12)  # a handle at each side
-    R_ = random.Random(3); k = b.slot("strap")
-    for y0, sk in ((-.36, .02), (.38, -.03)):  # two straps thrown over and pulled down, a buckle on the near side of one
-        P = [V((-X0-.05, y0-sk, .02)), V((-X0-.034, y0-sk, .10)), V((-X1-.030, y0-sk*.3, H-.02)), V((-X1-.006, y0, H+.010)), V((-.315, y0, H+.054)), V((-.225, y0, H+.055)), V((-.05, y0+.004, H+.012)), V((.08, y0+.002, H+.013)), V((.225, y0, H+.055)), V((.315, y0, H+.054)), V((X1+.006, y0, H+.010)), V((X1+.030, y0+sk*.3, H-.02)), V((X0+.034, y0+sk, .10)), V((X0+.05, y0+sk, .02))]
-        for off, rev in ((.0, 0), (.004, 1)):
-            L = []
-            for i, p in enumerate(P): d = (P[min(i+1, len(P)-1)]-P[max(i-1, 0)]).normalized(); nn = d.cross(V((0, 1, 0))); nn = -nn if nn.z < 0 and abs(nn.z) > .3 or (abs(nn.z) <= .3 and nn.x*p.x < 0) else nn; L.append((b.bm.verts.new(p+nn*off-V((0, .024, 0))), b.bm.verts.new(p+nn*off+V((0, .024, 0)))))
-            for a, c in zip(L, L[1:]): f = b.bm.faces.new((a[0], a[1], c[1], c[0])); f.material_index = k; f.smooth = False
-    q = (P[2]-P[1]).normalized(); c = P[1].lerp(P[2], .55); M = Matrix((V((0, 1, 0)), q.cross(V((0, 1, 0))), q)).transposed().to_quaternion(); out = V((-1, 0, .1)).normalized(); b.box(c+out*.016, (.072, .022, .13), "bare", .005, M); b.cyl(c+out*.034-V((0, .044, 0)), c+out*.034+V((0, .044, 0)), .011, "steel", n=12); b.box(c+out*.036+q*.045, (.060, .008, .11), "steel", .003, M)
-ICE_P = [((-0.9017, -0.1049, 0.4194), 20.033, 0), ((-0.2211, 0.0301, 0.9748), 24.5, 2), ((-0.1638, 0.9728, 0.1638), 20.466, 3), ((-0.2243, -0.9483, 0.2243), 22.192, 1), ((0.8835, -0.2876, 0.3698), 20.938, 1), ((0.6362, 0.6773, 0.3694), 23.433, 1), ((0.0, 0.0, -1.0), 0, 4), ((-0.7398, 0.6725, 0.0224), 19.869, 1), ((-0.5151, -0.7096, -0.4807), 13.831, 1)]  # the faces of the piece from fourteen: which way, how far from the middle of its foot in centimetres, and what made it (0 the wedge, 1 a break, 2 the saw, 3 weather, 4 what it stands on). y as the engine has it; tools/claimice.hlsl looks into the same nine
-@plain
-def ClaimIce():  # the piece from fourteen, 40 cm: only the outline is here. Every edge, saw mark and crack is drawn by the pixel in tools/claimice.hlsl
-    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=7, radius=1); c0 = V((0, 0, .12)); PP = [(V((n[0], -n[1], n[2])), h/100) for n, h, k in ICE_P]
-    for v in bm.verts:
-        d = v.co.normalized(); s = sorted(((h-c0.dot(n))/max(d.dot(n), 1e-4), i) for i, (n, h) in enumerate(PP) if d.dot(n) > 1e-3); p = c0+d*s[0][0]; q = sorted((p.dot(n)-h for n, h in PP), reverse=True); e = q[0]-q[1]; k = ICE_P[s[0][1]][2]
-        w = .0015+.016*max(0, noise.noise(p*23+V((3, 1, 5)))+.15); chip = max(0, 1-e/w)*w*.42+max(0, 1-e/.004)*.0016
-        lump = noise.noise(p*14)*.0030+noise.noise(p*37)*.0020+noise.noise(p*90)*.0008 if k == 3 else noise.noise(p*9)*.0022 if k == 1 else 0
-        v.co = p-(p-c0).normalized()*(chip+(lump+.002 if k in (1, 3) else 0))
-    bm.normal_update(); me = bpy.data.meshes.new("ClaimIce"); bm.to_mesh(me); bm.free(); me.materials.append(MAT["claimice"]); me.polygons.foreach_set("use_smooth", [True]*len(me.polygons)); me.uv_layers.new(name="UVMap"); o = bpy.data.objects.new("ClaimIce", me); sc.collection.objects.link(o); return o
 GAUGE = (-.02, -1.32); LOW, HIGH = .82, 1.98  # the glass on the city's tank, seen from -Y
 @model
 def HoldTank(b):  # a tank in the city's water room. It has stood empty long enough for people to write on it. Origin on the floor under the middle of the tank

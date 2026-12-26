@@ -5,9 +5,6 @@ for f in sorted(os.listdir(ROOT+"/assets/ui")):
     if not f.endswith(".png"): continue
     t = u.AssetImportTask(); t.filename = f"{ROOT}/assets/ui/{f}"; t.destination_path = "/Game/Ui"; t.destination_name = "T_"+f[:-4]; t.automated = t.replace_existing = t.save = True; AT.import_asset_tasks([t]); a = load("/Game/Ui/T_"+f[:-4]); a.set_editor_property("compression_settings", u.TextureCompressionSettings.TC_EDITOR_ICON); a.set_editor_property("lod_group", u.TextureGroup.TEXTUREGROUP_UI); a.set_editor_property("srgb", True); a.set_editor_property("mip_gen_settings", u.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE); EAL.save_loaded_asset(a)
 opt = u.FbxImportUI(); opt.import_materials = opt.import_textures = opt.import_animations = False; opt.import_mesh = True; opt.import_as_skeletal = False; sd = opt.static_mesh_import_data; sd.combine_meshes = True; sd.generate_lightmap_u_vs = False; sd.auto_generate_collision = False; sd.normal_import_method = u.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS; sd.vertex_color_import_option = u.VertexColorImportOption.REPLACE
-imp(ROOT+"/assets/game/yard/SM_Suit.fbx", "/Game/Yard", opt); a = load("/Game/Yard/SM_Suit")
-for i, s in enumerate(a.static_materials): a.set_material(i, load("/Game/Play/Y_"+str(s.material_slot_name).split(".")[0].replace("Y_", "")))
-EAL.save_loaded_asset(a)
 for n in ("Seal", "Smelter"):  # the cap on Gunnel's marked rocks, and the smelter with its plumbing
     imp(f"{ROOT}/assets/game/yard/SM_{n}.fbx", "/Game/Yard", opt); a = load("/Game/Yard/SM_"+n)
     for i, s in enumerate(a.static_materials): a.set_material(i, load("/Game/Play/Y_"+str(s.material_slot_name).split(".")[0].replace("Y_", "")))
@@ -22,7 +19,7 @@ m = redo("Y_hot"); out(k3(m, (.02, .018, .016)), P.MP_BASE_COLOR); out(hl(m, "fl
 # in a vacuum a beam is invisible: only what it meets lights up. A trace near the tool and grains along the way, then the last stretch where the rock boils off
 m = redo("M_beam"); out(hl(m, "float a=saturate(L.z/100+.5); float c=pow(saturate(1-F),2.0); float g=frac(sin(dot(floor(float2(L.z*3.1+T*140,atan2(L.y,L.x)*2)),float2(12.98,78.23)))*43758.5); return lerp(float3(4.5,1.35,.42),float3(9,5.2,2.6),pow(a,12))*c*P*(.012+.10*step(.985,g)+1.3*pow(a,22));", "FLOAT3", F=E(m, u.MaterialExpressionFresnel, 0, 0), L=E(m, u.MaterialExpressionLocalPosition, 0, 0), T=E(m, u.MaterialExpressionTime, 0, 0), P=spar(m, "Power", 1)), P.MP_EMISSIVE_COLOR); MEL.recompile_material(m); EAL.save_loaded_asset(m)
 # Earth again, with a softer cloud deck to ask for when it fills the window
-src = open(ROOT+"/tools/build_film.py").read(); a = src.index("EARTH = "); exec(next(l for l in __p.splitlines() if l.startswith("NOISE = "))); exec(src[a:src.index('m = new("M_earth"')]); body = src[src.index('m = new("M_earth"'):src.index("# the thin bright line of air")]
+src = open(ROOT+"/tools/build_film.py").read(); a = src.index("EARTH = "); [exec(next(l for l in __p.splitlines() if l.startswith(w)), globals()) for w in ("NOISE = ", "def turn(")]; exec(src[a:src.index('m = new("M_earth"')]); body = src[src.index('m = new("M_earth"'):src.index("# the air, seen edge on")]
 def uvs(m, s): c = E(m, u.MaterialExpressionTextureCoordinate, -1200, 0); c.set_editor_property("u_tiling", s); c.set_editor_property("v_tiling", s); return c
 def finish(m): MEL.recompile_material(m); EAL.save_loaded_asset(m); return m
 def T(n): return load("/Game/Textures/"+n)

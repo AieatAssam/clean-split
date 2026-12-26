@@ -17,7 +17,7 @@ def parts():  # -> name: (v, t, uv, corner normals, weights, slot)
     nb = int(D["nb"]); v, t, uv, n, W = full(D); W = np.pad(W, ((0, 0), (0, 2))); pt = np.concatenate((D["part"], D["part"][D["part"] > 0])); R = {}
     def cut(v, t, uv, cn, W, s): i, q = np.unique(t, return_inverse=True); return v[i], q.reshape(-1, 3), uv, cn, W[i], s
     for k, m in (("cloth", 0), ("hand", 1), ("boot", 2)): g = pt == m; R[k] = cut(v, t[g], uv[g], n[t[g]], W, 0)
-    hv, ht, mid, HW = D["hv"], D["ht"], D["mid"], np.pad(D["HW"], ((0, 0), (0, 2))); q = pieces(ht, len(hv)); own = lambda b: HW[ht, BI[b]].min(1) > .99; gone = (mid == INK) | own("butt_r") | own("farm1_l"); g = ~gone & (mid != VISOR); he = own("head"); R["hard"] = cut(hv, ht[g & ~he], D["huv"][g & ~he], D["hn"][g & ~he], HW, 1); R["helmet"] = cut(hv, ht[g & he], D["huv"][g & he], D["hn"][g & he], HW, 1)
+    hv, ht, mid, HW = D["hv"], D["ht"], D["mid"], np.pad(D["HW"], ((0, 0), (0, 2))); q = pieces(ht, len(hv)); own = lambda b: HW[ht, BI[b]].min(1) > .99; gone = buckles(D) | (mid == INK) | own("butt_r") | own("farm1_l"); g = ~gone & (mid != VISOR); he = own("head"); R["hard"] = cut(hv, ht[g & ~he], D["huv"][g & ~he], D["hn"][g & ~he], HW, 1); R["helmet"] = cut(hv, ht[g & he], D["huv"][g & he], D["hn"][g & he], HW, 1)
     g = mid == VISOR; vv, vt, _, vn, vw, _ = cut(hv, ht[g], D["huv"][g], D["hn"][g], HW, 2); vw = np.zeros_like(vw); vw[:, BI["shade"]] = 1; pw = np.zeros_like(vw); pw[:, BI["head"]] = 1; C = ar(1, 0, 162); pv = C+(vv-C)*ar(.955, .95, .95); P = pv[vt]; R["glass"] = (np.concatenate((vv, pv)), np.concatenate((vt, vt+len(vv))), np.concatenate((np.full((len(vt), 3, 2), -1, F), np.stack((P[..., 1]/26+.5, (P[..., 2]-149)/26), 2))), np.concatenate((vn, vn)), np.concatenate((vw, pw)), 2)
     K = Kit()  # two bottles of oxygen in a frame, behind the pack
     for y in (-7.6, 7.6):
@@ -28,8 +28,24 @@ def parts():  # -> name: (v, t, uv, corner normals, weights, slot)
     me = bpy.data.meshes.new("k"); vv = np.concatenate(K.v); me.from_pydata(vv.tolist(), [], K.f); at = me.attributes.new("mid", "INT", "FACE"); at.data.foreach_set("value", K.mid); bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bmesh.ops.triangulate(bm, faces=bm.faces); bm.to_mesh(me); bm.free(); me.shade_smooth(); me.set_sharp_from_angle(angle=.66); kt = np.array([p.vertices for p in me.polygons]); km = np.array([a.value for a in me.attributes["mid"].data]); cn = np.zeros(len(me.loops)*3, F); me.corner_normals.foreach_get("vector", cn)
     spot = {}  # one clean spot of each finish in her pictures
     for m in (SHELL, ORANGE, PLATE, RUBBER): i = np.nonzero(mid == m)[0]; a = np.abs(np.cross(D["huv"][i][:, 1]-D["huv"][i][:, 0], D["huv"][i][:, 2]-D["huv"][i][:, 0])); spot[m] = D["huv"][i[a.argmax()]].mean(0)
-    kw = np.zeros((len(vv), len(BONES)), F); kw[:, BI["packb"]] = 1; R["bottles"] = (vv.astype(F), kt, np.stack([np.tile(spot[m], (3, 1)) for m in km]).astype(F), cn.reshape(-1, 3, 3), kw, 1); return R
-def thin(name, p, want, small=0.):  # fewer triangles, with the light of the full shape: normals are read off it
+    kw = np.zeros((len(vv), len(BONES)), F); kw[:, BI["packb"]] = 1; R["bottles"] = (vv.astype(F), kt, np.stack([np.tile(spot[m], (3, 1)) for m in km]).astype(F), cn.reshape(-1, 3, 3), kw, 1); R = {k: reshaped(p) for k, p in R.items()}; return under(R)
+def stout(v, W, leg=.21, arm=.17, trunk=.05):  # a working suit is thicker than hers: more round the limbs, a little round the trunk, all that sits on them carried along. Boots, gloves and helmet keep their size
+    v = v.astype(F); d = np.zeros_like(v)
+    for s in "lr":
+        for line, own, k in ((("thigh", "shin", "foot"), ("thigh", "knee", "shin"), leg), (("uarm", "farm", "hand"), ("uarm", "uarmtw", "elbow", "farm", "farm1", "farm2"), arm)):
+            w = W[:, [BI[f"{b}_{s}"] for b in own if f"{b}_{s}" in BI]].sum(1); best = np.full(len(v), 1e9, F); r = np.zeros_like(v); q = np.zeros(len(v), F)
+            for i in range(2):
+                A, B = REST[BI[f"{line[i]}_{s}"]], REST[BI[f"{line[i+1]}_{s}"]]; t = np.clip((v-A)@(B-A)/((B-A)@(B-A)), 0, 1); e = v-(A+t[:, None]*(B-A)); m = np.linalg.norm(e, axis=1); g = m < best; best[g] = m[g]; r[g] = e[g]; q[g] = i+t[g]
+            r[:, 2] *= .3; f = k*w*ss(2.0, 1.72, q)*(ss(0, .25, q) if k == arm else 1); inner = (np.sign(v[:, 1]) != np.sign(r[:, 1])) & (k == leg); d[:, 0] += r[:, 0]*f; d[:, 1] += r[:, 1]*f*np.where(inner, .55, 1); d[:, 2] += r[:, 2]*f
+    w = W[:, [BI[b] for b in ("pelvis", "spine1", "spine2", "chest")]].sum(1)*ss(138, 124, v[:, 2]); d[:, :2] += v[:, :2]*(trunk*w)[:, None]; return (v+d+torso(v, W)).astype(F)
+def reshaped(p): v, t, uv, cn, W, s = p; w = stout(v, W); return w, t, uv, turned(v, w, t, cn), W, s
+def under(R):  # what lies on the cloth presses it in, or the cloth comes through once there are fewer triangles
+    h = R["hard"]; tree = BVHTree.FromPolygons([V(x) for x in h[0]], [tuple(int(k) for k in x) for x in h[1]]); v, t, uv, cn, W, s = R["cloth"]; n = np.zeros_like(v); [np.add.at(n, t[:, k], cn[:, k]) for k in range(3)]; n = unit(n); d = np.zeros(len(v), F)
+    for i in range(len(v)):
+        if tree.ray_cast(V(v[i]-n[i]*.7), V(n[i]), 2.4)[0]: d[i] = 1
+    for _ in range(3): a = np.zeros(len(v)); c = np.zeros(len(v)); [(np.add.at(a, t[:, k], d[t[:, k-1]]+d[t[:, k-2]]), np.add.at(c, t[:, k], 2)) for k in range(3)]; d = np.minimum(d, 1)*.5+.5*(a/np.maximum(c, 1))
+    log("pressed in", round(float(d.mean()), 3)); R["cloth"] = ((v-n*(d*.85)[:, None]).astype(F), t, uv, cn, W, s); return R
+def thin(name, p, want, small=0., reach=1.):  # fewer triangles, with the light of the full shape: normals are read off it
     v, t, uv, cn, W, s = p
     if small:  # what is too small to see goes first
         q = pieces(t, len(v)); keep = np.zeros(len(t), bool)
@@ -44,17 +60,22 @@ def thin(name, p, want, small=0.):  # fewer triangles, with the light of the ful
     me = o.data; bvh = BVHTree.FromPolygons([V(x) for x in v0], [tuple(int(k) for k in x) for x in t0]); N_ = np.zeros((len(me.loops), 3), F)
     for f in me.polygons:
         c = f.center
-        for l in f.loop_indices:
-            a = me.vertices[me.loops[l].vertex_index].co.lerp(c, .12); h, nn, k, _ = bvh.find_nearest(a); A_, B_, C_ = v0[t0[k]]; e1, e2, r = B_-A_, C_-A_, np.array(h, F)-A_; d1, d2, d3, d4, d5 = e1@e1, e1@e2, e2@e2, r@e1, r@e2; z = max(d1*d3-d2*d2, 1e-12); b = (d3*d4-d2*d5)/z; g = (d1*d5-d2*d4)/z; N_[l] = cn[k][0]*(1-b-g)+cn[k][1]*b+cn[k][2]*g; N_[l] = N_[l] if N_[l]@np.array(f.normal, F) > -.1 else np.array(f.normal, F)
+        for l in f.loop_indices:  # the nearest place that looks the same way: next to a lip or a fold the nearest one of all may be round the corner
+            a = me.vertices[me.loops[l].vertex_index].co.lerp(c, .22); h, _, k, _ = min(bvh.find_nearest_range(a, reach) or [bvh.find_nearest(a)], key=lambda q: q[3]+reach*1.6*(1-q[1].dot(f.normal))); A_, B_, C_ = v0[t0[k]]; e1, e2, r = B_-A_, C_-A_, np.array(h, F)-A_; d1, d2, d3, d4, d5 = e1@e1, e1@e2, e2@e2, r@e1, r@e2; z = max(d1*d3-d2*d2, 1e-12); b = (d3*d4-d2*d5)/z; g = (d1*d5-d2*d4)/z; N_[l] = cn[k][0]*(1-b-g)+cn[k][1]*b+cn[k][2]*g; N_[l] = N_[l] if N_[l]@np.array(f.normal, F) > -.1 else np.array(f.normal, F)
+    at = {}; far = np.zeros_like(N_)  # neighbours that look the same way share their light at the corner they share, or every triangle along a lip shows
+    for f in me.polygons: [at.setdefault(me.loops[l].vertex_index, []).append((l, np.array(f.normal, F), f.area)) for l in f.loop_indices]
+    for q in at.values():
+        for l, n0, _ in q: far[l] = sum(N_[m]*w for m, n1, w in q if n0@n1 > .72)
+    N_ = unit(far)
     me.shade_smooth(); me.normals_split_custom_set(unit(N_).tolist()); [me.materials.append(bpy.data.materials.get(m) or bpy.data.materials.new(m)) for m in MATS]; me.polygons.foreach_set("material_index", [s]*len(me.polygons)); return o
-LEVELS = [dict(cloth=(9300, 0), hand=(4000, 0), boot=(1500, 0), hard=(7200, 0), helmet=(1500, 0), glass=(600, 0), bottles=(900, 0)), dict(cloth=(2450, 0), hand=(860, 0), boot=(400, 0), hard=(1450, 5.), helmet=(440, 4.), glass=(170, 0), bottles=(230, 6.)), dict(cloth=(480, 0), hand=(90, 0), boot=(70, 0), hard=(250, 14.), helmet=(120, 12.), glass=(52, 0), bottles=(60, 15.))]
+LEVELS = [dict(cloth=(11300, 0), hand=(3300, 0), boot=(1300, 0), hard=(7000, 0), helmet=(1200, 0), glass=(400, 0), bottles=(500, 0)), dict(cloth=(2450, 0), hand=(860, 0), boot=(400, 0), hard=(1450, 5.), helmet=(440, 4.), glass=(170, 0), bottles=(230, 6.)), dict(cloth=(480, 0), hand=(90, 0), boot=(70, 0), hard=(250, 14.), helmet=(120, 12.), glass=(52, 0), bottles=(60, 15.))]
 def arma():
     ad = bpy.data.armatures.new("Armature"); a = bpy.data.objects.new("Armature", ad); sc.collection.objects.link(a); bpy.context.view_layer.objects.active = a; bpy.ops.object.mode_set(mode="EDIT")
     for i, b in enumerate(BONES): e = ad.edit_bones.new(b[0]); e.head = V(REST[i]); e.tail = V(REST[i])+V((0, 0, 3)); e.roll = 0
     for b in BONES:
         if b[1]: ad.edit_bones[b[0]].parent = ad.edit_bones[b[1]]
     bpy.ops.object.mode_set(mode="OBJECT"); return a
-def build(level, P): q = [thin(k, P[k], *w) for k, w in LEVELS[level].items() if k in P]; q = [o for o in q if o]; [x.select_set(False) for x in sc.objects]; [o.select_set(True) for o in q]; bpy.context.view_layer.objects.active = q[0]; bpy.ops.object.join(); o = q[0]; o.name = o.data.name = "SK_Crew"; o.data.update(); return o
+def build(level, P): q = [thin(k, P[k], *w, reach=(.9, 1.5, 3., .1)[level]) for k, w in LEVELS[level].items() if k in P]; q = [o for o in q if o]; [x.select_set(False) for x in sc.objects]; [o.select_set(True) for o in q]; bpy.context.view_layer.objects.active = q[0]; bpy.ops.object.join(); o = q[0]; o.name = o.data.name = "SK_Crew"; o.data.update(); return o
 def one(o):  # one material for all of it, so one draw: which pictures a face uses is told by the whole part of its u. 0 cloth, 1 hard parts, 2 the pane, 4 the gold
     me = o.data; u_ = np.zeros(len(me.loops)*2, F); me.uv_layers[0].uv.foreach_get("vector", u_); u_ = u_.reshape(-1, 3, 2); mi = np.zeros(len(me.polygons), np.int32); me.polygons.foreach_get("material_index", mi); lo = u_.min(1)[:, 0]; u_[..., 0] = np.clip(u_[..., 0], .0005, .9995)+np.where((mi == 2) & (lo < -.5), 4, mi)[:, None]; me.uv_layers[0].uv.foreach_set("vector", u_.ravel()); me.polygons.foreach_set("material_index", [0]*len(me.polygons)); me.materials.clear(); me.materials.append(bpy.data.materials.get("M_Crew") or bpy.data.materials.new("M_Crew"))
 def ship(o, path):
@@ -100,6 +121,13 @@ if "suit" in DO:  # one hanging empty on the rail in the airlock, and drifting o
     fbx(OUT/"SM_Suit.fbx", [q]); b = np.array([x.co for x in q.data.vertices]); log("SM_Suit", len(q.data.polygons), b.min(0).round(1), b.max(0).round(1)); [bpy.data.objects.remove(x) for x in (q, L)]
 if "look" in OPT:
     P_ = P_ or parts(); cycles(48); sc.cycles.use_denoising = True; sc.world = bpy.data.worlds.new("w"); sc.world.use_nodes = True; next(n for n in sc.world.node_tree.nodes if n.type == "BACKGROUND").inputs[0].default_value = (.022, .026, .034, 1); s = bpy.data.objects.new("s", bpy.data.lights.new("s", "SUN")); s.data.energy = 4.2; s.data.angle = .009; s.rotation_euler = (.8, .55, .35); sc.collection.objects.link(s); sc.view_settings.view_transform = "Standard"
-    PO = poses(); L = [build(i, P_) for i in range(3)]; [setattr(o, "hide_render", True) for o in L]; her = figure(D, PO["c0"], [shaded("gunnel", "a"), shaded("gunnel_hard", "b"), shaded(None, "c")]); her.location = (0, 110, 0); row = [(0, "c0", True, False, dict(tag="o")), (0, "c2", False, True, dict(role=(.06, .15, .34), tag="t")), (0, "rest", False, False, dict(role=(.60, .58, .54), stripe=True, skin=(.17, .095, .06), tag="f")), (1, "c0", True, True, dict(tag="o")), (2, "c0", True, True, dict(tag="o"))]
+    PO = poses(); L = [build(i, P_) for i in range(3)]; [setattr(o, "hide_render", True) for o in L]; her = figure(worn(D), PO["c0"], [shaded("gunnel", "a"), shaded("gunnel_hard", "b"), shaded(None, "c")]); her.location = (0, 110, 0); row = [(0, "c0", True, False, dict(tag="o")), (0, "c2", False, True, dict(role=(.06, .15, .34), tag="t")), (0, "rest", False, False, dict(role=(.60, .58, .54), stripe=True, skin=(.17, .095, .06), tag="f")), (1, "c0", True, True, dict(tag="o")), (2, "c0", True, True, dict(tag="o"))]
     for i, (l, p, sh, bo, k) in enumerate(row): q = posed(L[l], PO[p] if p in PO else {}, sh, bo); q.hide_render = False; q.location = (0, -i*110, 0); [q.data.materials.__setitem__(j, m) for j, m in enumerate(paints(**k))]
     for i, (d, w, at, res) in enumerate((((1, -.35, .12), 660, (0, -165, 95), (2000, 760)), ((-1, -.35, .12), 660, (0, -165, 95), (2000, 760)), ((1, -.1, .05), 230, (0, -165, 150), (2000, 700)))): shot(OPT["look"]+f"_{i}.png", at, d, w, res)
+if "near" in OPT:  # the boot cuffs, the thigh straps and the shoulders close to, on her full mesh and on each level
+    P_ = P_ or parts(); cycles(40); sc.cycles.use_denoising = True; sc.world = bpy.data.worlds.new("w"); sc.world.use_nodes = True; next(n for n in sc.world.node_tree.nodes if n.type == "BACKGROUND").inputs[0].default_value = (.05, .055, .065, 1); s = bpy.data.objects.new("s", bpy.data.lights.new("s", "SUN")); s.data.energy = 4.2; s.data.angle = .009; s.rotation_euler = (.8, .75, .35); sc.collection.objects.link(s); sc.view_settings.view_transform = "Standard"
+    LEVELS.append({k: (10**9, 0) for k in P_}); L = [build(i, P_) for i in (3, 0, 1)]
+    for i, o in enumerate(L): o.location = (0, -i*90, 0); [o.data.materials.__setitem__(j, m) for j, m in enumerate(paints(tag="n%d" % i))]
+    her = figure(worn(D), {}, [shaded("gunnel", "a"), shaded("gunnel_hard", "b"), shaded(None, "c")]); her.location = (0, 90, 0)
+    if "cuff" in OPT: [shot(OPT["near"]+f"_c{i}.png", (0, y, 30), (1, -.12, .25), 44, (900, 700)) for i, y in enumerate((-12, -102))]; log("full cuffs", [int(sum(22 < v.co.z < 35 for v in o.data.vertices)) for o in L]); sys.exit()
+    for i, z in enumerate((30, 80, 130)): shot(OPT["near"]+f"_{i}.png", (0, -45, z), (1, -.12, .10), 380, (2000, 420))

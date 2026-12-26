@@ -197,7 +197,7 @@ def WkCollar(b):  # the mouth of the pit: cast segments, a steel lip, a ring of 
         if i % 3 == 2: b.text(f"{i//3+1:02d}", (c*13.715, s_*13.715, .52), 1.05, (-s_, c, 0), (0, 0, 1), "white"); b.text("PIT 1 RIM", (c*13.715, s_*13.715, 1.10), .17, (-s_, c, 0), (0, 0, 1), "white")
         a2 = (i+1)/n*math.tau; [b.cyl((c*13.92, s_*13.92, z), (math.cos(a2)*13.92, math.sin(a2)*13.92, z), r, m_, n=6, cap=False) for z, r, m_ in ((-.22, .075, "steel"), (-.40, .05, "dark"))]
         if a > .5 and a < math.tau-.5: b.cyl((c*13.25, s_*13.25, 1.7), (c*13.25, s_*13.25, 2.85), .035, "yellow", n=5); i < n-3 and [b.cyl((c*13.25, s_*13.25, z), (math.cos(a2)*13.25, math.sin(a2)*13.25, z), .028, "yellow", n=5, cap=False) for z in (2.3, 2.83)]
-        b.cyl((c*13.8, s_*13.8, -.10), (c*15.0, s_*15.0, -.52), .05, "steel", n=8); b.cyl((c*15.0, s_*15.0, -1.3), (c*15.0, s_*15.0, -.50), .13, "steel", n=8); b.box((c*13.76, s_*13.76, -.10), (.10, .30, .22), "steel", .01, q)  # a tie rod from the wall down to an anchor driven in flush: the anchors stood 20 cm proud before, and from above read as dark discs lying about
+        b.cyl((c*15.0, s_*15.0, -1.3), (c*15.0, s_*15.0, -.50), .13, "steel", n=8)  # anchors driven in flush. They stood 20 cm proud and read as dark discs lying about; with a tie rod up to the wall they read as loose sticks
     hose = lambda pts, r, m: [b.cyl(p, q, r, m, n=6, cap=False) for p, q in zip(pts, pts[1:])]
     for k, m in ((-1, "dark"), (0, "orange"), (1, "dark")):  # power and signal, from the hut to both grips
         hose([(14.4, k*.42-1.6, .5), (13.95, k*.42-1.6, 1.9), (11.2, k*.42-1.6, 1.95), (9.6, k*.42-1.5, 1.45), (8.4, k*.3-.6, 2.05)], .10, m)

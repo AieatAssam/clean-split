@@ -141,7 +141,7 @@ constexpr std::array<Stack, 4> SailNeed(int k) {
 }
 struct Dispatch { int sails; const char* text; };
 constexpr Dispatch Dispatches[] = {
- {1, "From the Awning works: your first lead sail is on station. Nine hundred plain sails have formed up behind it."},
+ {1, "From the Awning works: your first lead sail has cleared Ceres. Nine hundred plain sails are forming up behind it."},
  {2, "From a grain office in Punjab: wheat went in on the old date this year. Last year it was too hot by March."},
  {4, "From the port of Rotterdam: the outer gate closed for nine storms this winter. The year before it was fourteen."},
  {7, "From a clinic in Karachi: we turned the cold room back into a store room. Nobody came in with heat stroke this week."},

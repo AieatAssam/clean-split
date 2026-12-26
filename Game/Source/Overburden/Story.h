@@ -10,5 +10,7 @@ namespace Story {
 	int At(); void Set(int Job); void Resume(int Job); FString Hint(); bool Homeward(); bool FourKnocks(); FString Job(); FString JobName(); bool JobCount(double& Have, double& Want, FString& Unit); double JobPay(); bool CanLaunch(); bool Flights();
 	// the claim on number fourteen: 0 not on the table, 1 open, 2 signed and still being looked at
 	int Claim(); void OpenClaim(bool First = false); void CloseClaim(); bool Waiting(); bool Asked(); void SignClaim(int Who); void Hurry(); bool Talking();  // Waiting: the form lies there unsigned. Asked: Rosa has said her piece and the names may show. Hurry: on to the next line
+	int Opener(); void Opener(int Who);  // who parted the line on the first shift: 1 the player, 2 Gunnel. It goes into the save
+	int Grip(); bool LineTo(FVector& To); double LineOut(); double Lamps();  // the line in the gripper, first shift. Grip: -1 there is none, 0 the jaws are open, 1 shut on it. LineTo: where it runs to. LineOut: metres of it, or less than nothing
 	int Beat(); bool Far();  // Far: the sky is still the one near the Earth
 }

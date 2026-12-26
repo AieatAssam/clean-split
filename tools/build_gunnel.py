@@ -64,6 +64,10 @@ for n, flat in (("M_Line", True), ("M_LineKnot", False)):
     if flat: m.set_editor_property("tangent_space_normal", False); out(hl(m, FR_, "FLOAT3", W=wp, U=uv, C=cp, G=E(m, u.MaterialExpressionVertexNormalWS, 0, 0), N=hl(m, "return D*.5+.5;", "FLOAT3", D=(nn, "RGB"))), P.MP_NORMAL)
     else: out(nn, P.MP_NORMAL, "RGB")
     done(m); M_["line" if not flat else "braid"] = m
+# the air that leaves her suit: a white fan, thickest at the tear, in threads that run outwards. Summed along the line of sight inside its cone, whose tip is the tear
+m = mine("M_Jet"); m.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT); m.set_editor_property("blend_mode", u.BlendMode.BLEND_ADDITIVE); pw = spar(m, "Power", 1); rn = spar(m, "Run", 0)
+def own_(a): t = E(m, u.MaterialExpressionTransformPosition, 0, 0); t.set_editor_property("transform_source_type", u.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_WORLD); t.set_editor_property("transform_type", u.MaterialPositionTransformSource.TRANSFORMPOSSOURCE_INSTANCE); con(a, t); return t
+out(hl(m, "float3 d=normalize(W-C); float s=0; for(int i=0;i<26;i++){ float3 p=W+d*(i+.5)*4.5; float h=(50-p.z)/100; if(h>0&&h<1){ float2 q=p.xy/(50*h+.01); float r=dot(q,q); if(r<1){ float t=.45+.55*sin(q.x*9+sin(h*7-T*19)*.9)*sin(q.x*21+q.y*8+1); s+=(1-r)*(1-r)*(.35+.65*t)*pow(1-h,1.7)/(.05+h*.9); } } } return float3(.94,.97,1)*s*.055*P;", "FLOAT3", W=own_(E(m, u.MaterialExpressionWorldPosition, 0, 0)), C=own_(E(m, u.MaterialExpressionCameraPositionWS, 0, 0)), T=rn, P=pw), P.MP_EMISSIVE_COLOR); done(m)
 for n in ("Bolt", "End", "Snap", "Knife", "Fray"): bring("SM_Line"+n)
 bring("SK_Gunnel", True); bring("SM_PilotSeated"); bring("SM_PilotSeatedHead")
 EAL.save_directory(DIR); u.log("GUNNEL saved")

@@ -15,7 +15,7 @@ constexpr const char* ClaimLater = "Leave it on the table";
 constexpr const char* ClaimOnce = "The registry files a claim once. It cannot be changed afterwards.";
 constexpr const char* ClaimWaiting = "The form for number fourteen is on Rosa's table.";
 constexpr Line BeforeForm[] = {
- {"R25", "Rosa", "About fourteen. I said I would decide who hears first. The form is still on my table. You opened it, so it wants your name."},
+ {"R25", "Rosa", "About fourteen. I said I would decide who hears first. The form is still on my table. I have kept it quiet all this while. Water and Power would call that prudent. You opened it, so it wants your name."},
  {"Vo15", "Gunnel's log", "Filled in the form for fourteen again. Got as far as who the water goes to. Put the pen away."},
  {"R26", "Rosa", "I asked around, and did not say why. They all gave me a good reason. I went home annoyed."}};
 struct Answer {
@@ -39,8 +39,8 @@ constexpr Answer Answers[4] = {
   "The bath house on the crater's third level has its lamps on for the first time since you came.",
   {"From a stairwell in the crater city: it ran brown, then it ran clear. We all came out on the stairs to see whether the others had it too.",
    "From an ice boat tied up at Yard 211: there has been no city run since the mains came on. We are fitting her out for metal. If you know a rock that forgives beginners, tell us.",
-   "From a school in the crater city: first swimming lesson. A splash takes so long to come down here that we have had to make a rule about it."}},
- {"The Awning", "To the yards, for polymer. A sail is mostly polymer, and polymer starts with water.",
+   "From a school in the crater city: first swimming lesson. A splash takes so long to come down here that we have had to make a rule about it. From the water plant: fourteen is down a twelfth in its first year. The figure is on the wall by the door."}},
+ {"The Awning", "To the yards, for polymer, and polymer starts with water. It brings one section of forty home a year sooner.",
   "The polymer reactor has stood dry for eleven weeks. We dust it.", "The shift lead at Yard 88",
   "The city. They will smell it going past.",
   {{"R28", "Rosa", "Then it is sails. The city will hear that we had water and sent it past them. I would rather they heard it from me."},

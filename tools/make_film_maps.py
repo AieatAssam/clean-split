@@ -10,7 +10,7 @@ def band(n, lo, hi, tilt=1.):  # noise that tiles, with features between lo and 
 def slopes(h, metres): n = len(h); d = metres/n; return (np.roll(h, -1, 1)-np.roll(h, 1, 1))/(2*d), (np.roll(h, -1, 0)-np.roll(h, 1, 0))/(2*d)
 # ---- the sail: 104 m across the map. Each folded panel leans its own way, tension pulls creases out of the corners
 n = 4096; W = 104.; g = (np.arange(n)+.5)/n*W-W/2; X, Y = np.meshgrid(g, g); P = 5.2; warp = band(n, 1, 6)*.05
-i, j = np.floor((X+W/2+warp)/P).astype(int), np.floor((Y+W/2+warp)/P).astype(int); tx, ty = rng.normal(0, .016, (24, 24)), rng.normal(0, .016, (24, 24)); sx, sy = tx[j, i].astype(np.float32), ty[j, i].astype(np.float32)
+i, j = np.floor((X+W/2+warp)/P).astype(int), np.floor((Y+W/2+warp)/P).astype(int); tx, ty = rng.normal(0, .004, (24, 24)), rng.normal(0, .004, (24, 24)); sx, sy = (tx[j, i]+.007*np.cos(np.pi*((X+W/2+warp) % P)/P)).astype(np.float32), (ty[j, i]+.007*np.cos(np.pi*((Y+W/2+warp) % P)/P)).astype(np.float32)  # each panel between two folds pillows a little; none lies as a flat tile of its own tone
 u, v = (X+W/2+warp) % P, (Y+W/2+warp) % P; eu, ev = np.minimum(u, P-u), np.minimum(v, P-v); sx += np.where(u < P/2, 1, -1)*np.exp(-eu/.10)*.10; sy += np.where(v < P/2, 1, -1)*np.exp(-ev/.10)*.10
 wr = np.zeros((n, n), np.float32)
 for k in range(7):  # six corners and the hub

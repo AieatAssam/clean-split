@@ -33,11 +33,11 @@ def only(o): bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); b
 def run(o, m): only(o); bpy.ops.object.modifier_apply(modifier=m.name)
 def rand_dirs(rng, n): d = rng.normal(size=(n, 3)); return d/np.linalg.norm(d, axis=1, keepdims=True)
 # ---- boulders: broken stone, faces and worn corners
-def protos(rng, k=14, sub=4):
+def protos(rng, k=14, sub=4, soft=22, chip=1.):  # soft: higher is sharper. chip: how deep flakes have come off
     r = []
     for i in range(k):
-        o, u = ball(sub); n = rand_dirs(rng, rng.integers(9, 17)); d = rng.uniform(.62, 1., len(n)); R = planes(u, n, d, 22); p = u*np.minimum(R, 1.35)[:, None]; ax = np.array([1, rng.uniform(.68, .95), rng.uniform(.5, .8)]); p = p*ax
-        nn = noise(p*1.7, i*7)*.05+fbm(p*4.1, i*7+3, 3)*.035; spall = cells(p*2.2, i+40)[2]; p = p*(1+nn+(spall-.5)*.05)[:, None]; p /= np.linalg.norm(p, axis=1).max(); setv(o, p); o.name = f"proto{i}"; r.append((o, p, np.array([q.vertices[:] for q in o.data.polygons]))); o.hide_render = True
+        o, u = ball(sub); n = rand_dirs(rng, rng.integers(9, 17)); d = rng.uniform(.62, 1., len(n)); R = planes(u, n, d, soft); p = u*np.minimum(R, 1.35)[:, None]; ax = np.array([1, rng.uniform(.68, .95), rng.uniform(.5, .8)]); p = p*ax
+        nn = noise(p*1.7, i*7)*.05+fbm(p*4.1, i*7+3, 3)*.035; spall = cells(p*2.2, i+40)[2]; p = p*(1+nn+(spall-.5)*.05*chip)[:, None]; p /= np.linalg.norm(p, axis=1).max(); setv(o, p); o.name = f"proto{i}"; r.append((o, p, np.array([q.vertices[:] for q in o.data.polygons]))); o.hide_render = True
     return r
 class Heap:  # boulders laid on a body, big ones first, each batch resting on what is already there
     def __init__(s, body): s.V = [getv(body)]; s.F = [np.array([q.vertices[:] for q in body.data.polygons])]; s.C = [np.full(len(s.V[0]), .35)]; s.n = len(s.V[0])
@@ -128,19 +128,21 @@ def ice():  # an angular lump of clean ice under a thin dark crust: whole slabs 
     crack = (1-ss(.02, .16, e2))*ss(-.1, .5, noise(p*.3, 164))*(~off); big = (1-ss(.03, .30, e))*(~off); scal = (1-np.minimum(cells(w/1.1+9, 165)[0]/.75, 1)**2)*.16+(1-np.minimum(cells(w/.38+5, 166)[0]/.75, 1)**2)*.045
     r = r-dep-np.where(off, scal, crack*.22+big*.40+fbm(p*1.6, 167, 4)*.05)+np.where(off, 0, (i2-.5)*.10+noise(p*.7+i2[:, None]*30, 168)*.08); bare = np.where(off, .82+noise(p*.8, 169)*.38, 0)
     setv(o, u*r[:, None]); o, t, _ = even(o, (.5+(i-.5)*.3+(i2-.5)*.2)+1j*bare, .055); return o, t.real, np.clip(t.imag, 0, 1)
-def hollow():  # one sound stone with a handful of deep caves: mouths narrower than the rooms behind them, a good metre of rock between any two
-    rng = np.random.default_rng(170); o, u = ball(7); r = 1/np.sqrt(((u/np.array([11.4, 9.8, 9.2]))**2).sum(1)); p = u*r[:, None]; r += noise(p*.15, 171)*1.9+fbm(p*.42, 172, 3)*.6; setv(o, u*r[:, None]); H = Heap(o); pr = protos(rng); size = lambda a, b, n: np.sort(a*(b/a)**(rng.random(n)**2.2))[::-1]; H.lay(rng, pr, size(1.6, 4.2, 34), .66); H.lay(rng, pr, size(.7, 1.6, 150), .55); H.lay(rng, pr, size(.35, .7, 420), .45); o, tone = H.fuse(.07)
-    v = getv(o); F0 = [tuple(p.vertices) for p in o.data.polygons]; T0 = BVHTree.FromPolygons(v.tolist(), F0); seats = []; tools = []
-    for R in np.r_[[3.2, 2.9, 2.7, 2.6, 2.4, 2.3, 2.1, 2.0, 1.8, 1.7, 1.6], np.sort(rng.uniform(.75, 1.4, 11))[::-1], np.sort(rng.uniform(.28, .6, 34))[::-1]]:
+def hollow():  # a pile of broken stone round a handful of deep rooms: flat-sided holes where blocks have dropped in, narrower at the mouth than behind it, a good metre of rock between any two, and the rest of those blocks lying about the mouths
+    rng = np.random.default_rng(170); o, u = ball(7); r = 1/np.sqrt(((u/np.array([10.6, 9.2, 8.5]))**2).sum(1)); p = u*r[:, None]; r += noise(p*.15, 171)*2.0+fbm(p*.40, 172, 3)*.8; setv(o, u*r[:, None]); H = Heap(o); pr = protos(rng, soft=48, chip=1.7); size = lambda a, b, n: np.sort(a*(b/a)**(rng.random(n)**2.2))[::-1]
+    H.lay(rng, pr, size(3.0, 6.2, 17), .56, None, 0); H.lay(rng, pr, size(1.6, 3.0, 72), .52, None, .8); H.lay(rng, pr, size(.9, 1.6, 230), .46); H.lay(rng, pr, size(.5, .9, 420), .42); o, tone = H.fuse(.055)
+    v = getv(o); F0 = [tuple(p.vertices) for p in o.data.polygons]; T0 = BVHTree.FromPolygons(v.tolist(), F0); seats = []; tools = []; mouth = []
+    for R in np.r_[[3.1, 2.8, 2.6, 2.4, 2.2, 2.0, 1.8, 1.6], np.sort(rng.uniform(.8, 1.3, 7))[::-1]]:
         far = v[rng.integers(len(v), size=400)]; far = far[np.argsort([-min([np.linalg.norm(c-q)-x for q, x in seats] or [0]) for c in far])] if R > 1.5 else far  # the great ones keep apart, so every side shows some
         for c in far:
-            d = c/np.linalg.norm(c); c = c-d*R*(rng.uniform(.34, .52) if R > 1.5 else rng.uniform(.45, .7)); gap = 1.15 if R > 1.5 else .55 if R > .7 else .25
+            d = c/np.linalg.norm(c); m0 = c; c = c-d*R*(rng.uniform(.40, .56) if R > 1.5 else rng.uniform(.45, .7)); gap = 1.15 if R > 1.5 else .6
             if any(np.linalg.norm(c-q) < R+x+min(gap, .5+x) for q, x in seats): continue
-            if R < .7 and seats and min(np.linalg.norm(c-q)-x for q, x in seats[:22]) > 2.4: continue  # small holes keep company with the big ones
-            seats.append((c, R)); t, w = ball(6 if R > 1.5 else 5); w = w/np.linalg.norm(w, axis=1, keepdims=True); q = w*np.array([1, 1, 1.]); rr = R*(1+noise(q*1.3+len(seats)*7, 180)*.20+noise(q*3.1+len(seats)*3, 181)*.08+noise(q*7+len(seats), 182)*.025); setv(t, c+w*rr[:, None]); tools.append(t); break
+            seats.append((c, R)); mouth.append((m0/np.linalg.norm(m0), R/np.linalg.norm(m0))); t, w = ball(6); w = w/np.linalg.norm(w, axis=1, keepdims=True); k = 13; rr = planes(w, rand_dirs(rng, k), rng.uniform(.70, 1.05, k), 60); rr = R*np.minimum(rr, 1.25); q = w*rr[:, None]; ce = cells(q/(R*.45)+len(seats)*3, 180); q = q*(1+(ce[2]-.5)*.12+noise(q*1.3+len(seats)*7, 181)*.05+noise(q*5+len(seats), 182)*.012)[:, None]; setv(t, c+q); tools.append(t); break
     only(tools[0]); [t.select_set(True) for t in tools]; bpy.ops.object.join(); cut = bpy.context.object
-    m = o.modifiers.new("b", "BOOLEAN"); m.operation = "DIFFERENCE"; m.solver = "EXACT"; m.object = cut; run(o, m); bpy.data.objects.remove(cut); biggest(o); w = getv(o); near = [T0.find_nearest(Vector(p)) for p in w]; ins = np.array([ss(.02, .25, np.float64(q[3])) for q in near]); tone = np.array([tone[F0[q[2]][0]] for q in near])
-    o, t, _ = even(o, tone*(1-ins)+.36*ins+1j*ins, .062); v, n = getv(o), getn(o); v += n*(noise(v*2.3, 183)*.034+noise(v*6, 184)*.016+t.imag*fbm(v*1.1, 185, 3)*.09)[:, None]; setv(o, v); log("holes", len(seats)); return o, t.real, None
+    m = o.modifiers.new("b", "BOOLEAN"); m.operation = "DIFFERENCE"; m.solver = "EXACT"; m.object = cut; run(o, m); bpy.data.objects.remove(cut); biggest(o); bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.triangulate(bm, faces=bm.faces); bm.to_mesh(o.data); bm.free(); w = getv(o); near = [T0.find_nearest(Vector(p)) for p in w]; ins = np.array([ss(.02, .25, np.float64(q[3])) for q in near]); tone = np.array([tone[F0[q[2]][0]] for q in near])
+    G = Heap(o); G.C = [tone*(1-ins)+.36*ins]; rim = lambda d: max([math.exp(-((math.acos(min(1, max(-1, float(d@a))))/b-.95)/.28)**2) for a, b in mouth])  # what fell out lies round the mouths, thickest at the edge
+    G.lay(rng, pr, size(2.0, 4.0, 11), .54, None, 0); G.lay(rng, pr, size(.9, 2.0, 80), .46, None, .6); G.lay(rng, pr, size(.7, 1.9, 60), .40, rim, 0); G.lay(rng, pr, size(.34, .8, 330), .36, rim, 0); G.lay(rng, pr, size(.5, .9, 260), .40); G.lay(rng, pr, size(.30, .5, 1100), .36)
+    o, tone = G.fuse(.058); v, n = getv(o), getn(o); v += n*(noise(v*2.3, 183)*.022+noise(v*6.1, 184)*.012)[:, None]; setv(o, v); log("holes", len(seats)); return o, np.minimum(tone, .83), None  # no stone in the near-white class: one beside the cap drew the eye off it
 SHAPE = dict(rubble_a=lambda: rubble(11, (10.2, 8.4, 7.4), False, 16), rubble_b=lambda: rubble(29, None, True, 8, .92), monolith=monolith, metal=metal, ice=ice, spinner=spinner, hollow=hollow)
 LOOSE = dict(rubble_a=1500, rubble_b=1500, monolith=420, metal=60, ice=420, spinner=1300, hollow=600)
 # ---- from the detailed mesh to what the game loads

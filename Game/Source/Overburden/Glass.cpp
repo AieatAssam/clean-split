@@ -27,6 +27,22 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Paths.h"
 #include "UnrealClient.h"
+#include "Misc/CoreDelegates.h"
+#include "RenderTimer.h"
+#if !UE_BUILD_SHIPPING
+/* every frame over 50 ms, with what was going on; -OreTime also names every blocking load */
+static void Pauses(const AOrePawn* p, int face) {
+	static double was = 0; static int worn = -1; static FString loads; static bool on = false;
+	if (!on) { on = true; FCoreDelegates::OnSyncLoadPackage.AddLambda([](const FString& n) { if (loads.Len() < 600) loads += TEXT(" ") + FPackageName::GetShortName(n); }); }
+	const double now = FPlatformTime::Seconds(), ms = (now - was) * 1000;
+	if (was > 0 && ms > 50) UE_LOG(LogTemp, Display, TEXT("OREPAUSE %.0f ms: frame %llu, game %.0f render %.0f gpu %.0f, worn %d->%d, face %d, mode %d tab %d try %d veil %.1f film %d, loaded%s"), ms, static_cast<unsigned long long>(GFrameCounter), FPlatformTime::ToMilliseconds(GGameThreadTime), FPlatformTime::ToMilliseconds(GRenderThreadTime), FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()), worn, p->Worn, face, int(p->Mode), SScreen::Tab, SScreen::Try, SScreen::Veil, int(Film::On()), *loads);
+	if (worn != p->Worn) UE_LOG(LogTemp, Display, TEXT("OREPAUSE frame %llu: ship %d->%d, loaded%s"), static_cast<unsigned long long>(GFrameCounter), worn, p->Worn, *loads);
+	/* -OreSwapShots: the twelve frames from each change of ship, to look for a black, blurred or wrong one */
+	static const bool shots = FParse::Param(FCommandLine::Get(), TEXT("OreSwapShots")); static int left = 0, swap = 0, n = 0; if (shots && worn >= 0 && worn != p->Worn) { left = 12; n = 0; swap++; }
+	if (shots && left > 0) { left--; FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / FString::Printf(TEXT("OreShots/swap/%02d_%d_%02d.png"), swap, p->Worn, n++), true, false); }
+	was = now; worn = p->Worn; loads.Reset();
+}
+#endif
 static AOrePawn* Boat(UWorld* w) { auto* pc = w->GetFirstPlayerController(); return pc ? Cast<AOrePawn>(pc->GetPawn()) : nullptr; }
 // where the pilot's hips are in each cab, in the cab's own centimetres (nose to -X): as cabin() in art/blender puts them
 static const TCHAR* Boats[] = {TEXT("Wren"), TEXT("Heron"), TEXT("Auk"), TEXT("Tern"), TEXT("Pelican")};
@@ -67,6 +83,7 @@ void UGlassLook::Mirror(AOrePawn* p, float Dt) {
 		Lens = NewObject<USceneCaptureComponent2D>(p); Lens->FOVAngle = 90; Lens->TextureTarget = One; Lens->CaptureSource = ESceneCaptureSource::SCS_SceneColorHDR; Lens->bCaptureEveryFrame = false; Lens->bCaptureOnMovement = false;
 		auto& f = Lens->ShowFlags; f.SetMotionBlur(false); f.SetAntiAliasing(false); f.SetTemporalAA(false); f.SetAmbientOcclusion(false); f.SetScreenSpaceReflections(false); f.SetBloom(false); f.SetEyeAdaptation(false);
 		Lens->RegisterComponent();
+		for (USceneComponent* k : Lens->GetAttachChildren()) if (auto* m = Cast<UStaticMeshComponent>(k)) m->SetVisibility(false);  /* run from the editor's build, a capture brings a blue toy camera to mark where it stands */
 		/* one throwaway picture now, behind the title or the load: what a first capture has to set up is not then set up on the pad */
 		{ const double t0 = FPlatformTime::Seconds(); Lens->SetWorldLocation(p->GetActorLocation() + FVector(0, 0, 100)); Lens->HiddenActors.Add(p); for (int i = 0; i < 6; i++) { Lens->SetWorldRotation(Faces[i]); Lens->CaptureScene(); } UE_LOG(LogTemp, Display, TEXT("GLASS warm-up %.1f ms"), (FPlatformTime::Seconds() - t0) * 1000); }
 		for (int i = 0; i < 6; i++) { const FRotationMatrix m(Faces[i]); UE_LOG(LogTemp, Display, TEXT("GLASS face %d F %s R %s U %s"), i, *m.GetUnitAxis(EAxis::X).ToCompactString(), *m.GetUnitAxis(EAxis::Y).ToCompactString(), *m.GetUnitAxis(EAxis::Z).ToCompactString()); }
@@ -121,12 +138,15 @@ void UGlassLook::Mirror(AOrePawn* p, float Dt) {
 	for (auto& c : Crews) if (auto* q = c.Cab.Get()) give(q);
 	/* what a capture costs, as the worst frame while it is being taken against the frames before it */
 	const double now = FPlatformTime::Seconds(); const float wall = Last > 0 ? float((now - Last) * 1000) : 0, gpu = FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()); Last = now;
-	if (Watch > 0) { Walls += FString::Printf(TEXT(" %.1f"), wall); WorstWall = FMath::Max(WorstWall, wall); WorstGpu = FMath::Max(WorstGpu, gpu); if (Face < 0 && --Watch == 0) { auto mid = [](TArray<float> v) { v.Sort(); return v.Num() ? v[v.Num() / 2] : 0.f; }; UE_LOG(LogTemp, Display, TEXT("GLASS capture %s: worst frame %.1f ms wall, %.1f ms GPU; before it %.1f and %.1f; frames%s"), *Want, WorstWall, WorstGpu, mid(Wall), mid(Gpu), *Walls); } }
+	if (Watch > 0) { /* the first is the frame before the first face was taken: it is listed, not counted */ if (!Walls.IsEmpty()) WorstWall = FMath::Max(WorstWall, wall); Walls += FString::Printf(TEXT(" %.1f"), wall); WorstGpu = FMath::Max(WorstGpu, gpu); if (Face < 0 && --Watch == 0) { auto mid = [](TArray<float> v) { v.Sort(); return v.Num() ? v[v.Num() / 2] : 0.f; }; UE_LOG(LogTemp, Display, TEXT("GLASS capture %s: worst frame %.1f ms wall, %.1f ms GPU; before it %.1f and %.1f; frames%s"), *Want, WorstWall, WorstGpu, mid(Wall), mid(Gpu), *Walls); } }
 	else { Wall.Add(wall); Gpu.Add(gpu); if (Wall.Num() > 30) { Wall.RemoveAt(0); Gpu.RemoveAt(0); } }
 }
 void UGlassLook::Tick(float Dt) {
 	auto* p = Boat(GetWorld()); if (!p || !GetWorld()->GetAuthGameMode<AOreGameMode>()) return; auto* g = p->G();
 	static const bool test = FParse::Param(FCommandLine::Get(), TEXT("OreGlass")); if (test) Look(Dt);
+#if !UE_BUILD_SHIPPING
+	Pauses(p, Face);
+#endif
 	Crew(p, Dt); Mirror(p, Dt); auto* cab = p->Part.FindRef(TEXT("cabin")).Get(); if (!cab) return;
 	/* the nearest rock stands in the canopy: its middle and its radius ride on the cabin itself */ FVector at = FVector::ZeroVector; double r = 0, best = 2.5e4;
 	for (int i = 0; i < int(g->S.sites.size()) && i < g->Rocks.Num(); i++) { auto* m = g->Rocks[i].Mesh; if (!m || !m->IsVisible()) continue; const double size = g->S.sites[i].radius * 100, d = FVector::Dist(p->GetActorLocation(), m->Bounds.Origin) - size; if (d < best) { best = d; at = m->Bounds.Origin; r = size; } }

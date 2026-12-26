@@ -31,7 +31,7 @@ def coat(m, col, rough, ao, big, mid, wob=.10):  # lacquer over paint: the same 
 T = lambda n: load("/Game/Textures/"+n)
 NOISE_ = "struct F{float h(float3 p){p=frac(p*.3183+.1);p*=17;return frac(p.x*p.y*p.z*(p.x+p.y+p.z));} float n(float3 x){float3 i=floor(x),f=frac(x);f=f*f*(3-2*f);return lerp(lerp(lerp(h(i),h(i+float3(1,0,0)),f.x),lerp(h(i+float3(0,1,0)),h(i+float3(1,1,0)),f.x),f.y),lerp(lerp(h(i+float3(0,0,1)),h(i+float3(1,0,1)),f.x),lerp(h(i+float3(0,1,1)),h(i+float3(1,1,1)),f.x),f.y),f.z);} float e(float3 x){float3 i=floor(x),f=frac(x);float a=9,b=9;for(int X=-1;X<2;X++)for(int Y=-1;Y<2;Y++)for(int Z=-1;Z<2;Z++){float3 g=float3(X,Y,Z);float3 o=float3(h(i+g),h(i+g+37),h(i+g+71));float d=length(g+o-f);if(d<a){b=a;a=d;}else if(d<b)b=d;}return b-a;}}; F q; "
 # ---- what bright metal sees: no captured sky is used, so each finish works out the reflected world itself, the sunlit body, the ground and the haze round the sun
-ENVP = dict(EnvBall=(.15, -.96, -.24, .344), EnvTint=(.15, .14, .13, 0), EnvSun=(.52, .24, .82, 1), EnvGround=(0, 0, 0, 0), EnvShip=(0, 0, 0, 0), EnvSky=(1, 0, 0, 0))
+ENVP = dict(EnvBall=(.15, -.96, -.24, .422), EnvTint=(.15, .14, .13, 0), EnvSun=(.52, .24, .82, 1), EnvGround=(0, 0, 0, 0), EnvShip=(0, 0, 0, 0), EnvSky=(1, 0, 0, 0))
 if not EAL.does_asset_exist("/Game/Play/MPC_Env"):
     c = AT.create_asset("MPC_Env", "/Game/Play", u.MaterialParameterCollection, u.MaterialParameterCollectionFactoryNew()); L = []
     for n, v in ENVP.items(): q = u.CollectionVectorParameter(); q.set_editor_property("parameter_name", n); q.set_editor_property("default_value", u.LinearColor(*v)); L.append(q)
@@ -159,7 +159,7 @@ float3 l1=reflect(-v,normalize(float3(n1.xy, (n1.z>0?n1.z*.10:n1.z)-.05-.17*satu
 float ff=saturate((dot(n1,NoseW)-.25)*5); float3 f1=l1-2*ff*max(dot(l1,NoseW),0)*NoseW, f2=l2-2*ff*max(dot(l2,NoseW),0)*NoseW;
 float3 a1r=HA.x>0?f1:l1, a2r=HA.x>0?f2:l2, b1r=HB.x>0?f1:l1, b2r=HB.x>0?f2:l2;
 float c=saturate(abs(dot(n1,v))); float sch=pow(1-c,5), sch4=pow(1-c,4); float F1=F.x+(1-F.x)*sch4, F2=F.y+(1-F.y)*sch;  /* a sun coating: a quarter mirrored head on, nearly all at a glance */
-float gain=lerp(1.1,.75,pow(1-c,2)); float wa=CA.w*smoothstep(3000,1500,length(X-CA.xyz)), wb=CB.w*smoothstep(3000,1500,length(X-CB.xyz));
+float gain=lerp(1.1,.75,pow(1-c,2))*((mx<.5?HA.x:HB.x)>0?1:2.6);  /* rock is nearly black: away from the lit yard the coating is helped, or the pane reads as a hole */ float wa=CA.w*smoothstep(3000,1500,length(X-CA.xyz)), wb=CB.w*smoothstep(3000,1500,length(X-CB.xyz));
 float d=min(min(U.x,1-U.x)*Su,min(U.y,1-U.y)*Sv); float fd=max(fwidth(d),.05);
 float3 o=0; if (d>3.3+fd) {  /* none under the seal */
  bool needA=mx<.999, needB=mx>.001; bool sums=(needA && wa<.999) || (needB && wb<.999);
@@ -240,7 +240,7 @@ if(St>.004&&Mi.w>0){ """+GAUGE+"""
  float pz=max(length(fwidth(z)),.0003), px1=pz, px2=pz; float c1=(1-smoothstep(w1,w1+px1*1.4,abs(x1)))*saturate(w1/px1*1.5), c2=(1-smoothstep(w2,w2+px2*1.4,abs(x2)))*saturate(w2/px2*1.5);
  bool one=c1>=c2; float x=one?x1:x2, w=max(one?w1:w2,1e-5); float3 u=one?u1:u2; c=max(c1,c2); float cv=max(dot(vv,nn),.12), s=dot(vv,u)/cv, sg=s>0?-1:1; float dm=w*(6+9*n1)+.02; float d=max(w-sg*x,0.)/(abs(s)+w/dm); deep=saturate(d/dm); float sd=saturate(max(w*1.05-sg*(x-rag),0.)/(abs(s)+w/dm)/dm);
  float cs=max(dot(ss,nn),.05), ls=dot(ss,u)/cs; float room=w*(2-deep); float lit=ls*sg<0?1-smoothstep(room*.75,room*1.15+px1,abs(ls)*d):0;
- Wa=float4(normalize(-sg*u+nn*.45+(float3(n1,n2,n3)-.5)*.9),(.012+.26*lit*exp(-deep*8))*lerp(1,.55,saturate(abs(x)/w)));
+ Wa=float4(normalize(-sg*u+nn*.45+(float3(n1,n2,n3)-.5)*.9),(.035+.50*exp(-deep*4.5)+.38*lit*exp(-deep*7))*lerp(1,.75,saturate(abs(x)/w)));
  core=smoothstep(.45,1,sd); lip=max((1-smoothstep(w1*1.2,w1*(1.8+2.6*n1)+px1,abs(x1)))*step(.0005,w1),(1-smoothstep(w2*1.2,w2*(1.6+2.2*n1)+px2,abs(x2)))*step(.0005,w2))*smoothstep(.40,.62,n3*.6+n2*.4);
  float ed=q.e(z*2.6+n1*.35), hw=.010*St*(.2+n1)*smoothstep(.45,.75,q.n(z*3.7+21)), pe=max(pz*2.6,.0004); float hair=(1-smoothstep(hw,hw+pe*1.5,ed))*saturate(hw/pe*2)*smoothstep(1.25*St,.35*St,g)*step(g,1)*.7; if(hair>c){ Wa=float4(nn,.12); core=0; } c=saturate(max(c,hair)); }
 float gl=0; if(He>.002){ float hc=q.e(z*3.4+n1*.5); float seam=exp(-hc*18)+.45*exp(-q.e(z*9+n2*.6)*22); float n4=q.n(z*60); gl=He*(exp(-D*D*620)*.90+exp(-D*D*85)*(.30+.30*n4)+exp(-D*D*15)*(.02+.08*n4+.36*seam*seam*(.4+n4))); gl=gl*(1-c)+c*He*(exp(-D*D*13)*.30+(.10+.50*exp(-D*D*1.5))*core); }
