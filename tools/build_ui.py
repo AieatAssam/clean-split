@@ -27,7 +27,7 @@ def uvs(m, s): c = E(m, u.MaterialExpressionTextureCoordinate, -1200, 0); c.set_
 def finish(m): MEL.recompile_material(m); EAL.save_loaded_asset(m); return m
 def T(n): return load("/Game/Textures/"+n)
 def new(name, inst=True): return redo(name)
-for f_, k_ in (("earth_land", u.TextureCompressionSettings.TC_BC7), ("earth_sky", u.TextureCompressionSettings.TC_MASKS)): imp(f"{ROOT}/assets/game/film/{f_}.png", "/Game/Textures"); e_ = load("/Game/Textures/"+f_); e_.set_editor_property("srgb", f_ == "earth_land"); e_.set_editor_property("compression_settings", k_); e_.set_editor_property("address_y", u.TextureAddress.TA_CLAMP); EAL.save_loaded_asset(e_)
+for f_, k_ in (("earth_land", u.TextureCompressionSettings.TC_BC7), ("earth_sky", u.TextureCompressionSettings.TC_MASKS)): imp(f"{ROOT}/assets/game/film/{f_}.png", "/Game/Textures"); e_ = load("/Game/Textures/"+f_); e_.set_editor_property("srgb", f_ == "earth_land"); e_.set_editor_property("never_stream", True); e_.set_editor_property("compression_settings", k_); e_.set_editor_property("address_y", u.TextureAddress.TA_CLAMP); EAL.save_loaded_asset(e_)
 exec(body); 
 imp(f"{ROOT}/assets/game/play/galaxy.png", "/Game/Textures"); g_ = load("/Game/Textures/galaxy"); g_.set_editor_property("max_texture_size", 4096); g_.set_editor_property("compression_settings", u.TextureCompressionSettings.TC_BC7); EAL.save_loaded_asset(g_)
 m = redo("M_stars"); out(hl(m, "float3 lo=T*.85+F*.12+G*.05; float y=dot(lo,float3(.3,.59,.11)); lo=lerp(y*float3(.94,.98,1.08),lo,smoothstep(.03,.25,y)); return T*T*9+F*F*1.5+lo;", "FLOAT3", F=(smp(m, load("/Game/Textures/stars"), 3), "RGB"), T=(smp(m, load("/Game/Textures/stars")), "RGB"), G=(smp(m, g_), "RGB")), P.MP_EMISSIVE_COLOR); finish(m)

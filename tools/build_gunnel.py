@@ -28,7 +28,7 @@ def world(m, col, rough, ao=None, near=False):  # what a mirror on her shows: th
     return hl(m, code, "FLOAT3", **ins)
 def done(m): MEL.recompile_material(m); EAL.save_loaded_asset(m)
 def finish(name, pics, metal, use, weave=0):
-    m = mine(name, *use); c = smp(m, pic(pics+"_color", "color")); o = smp(m, pic(pics+"_rough", "mask"), None, "mask"); n = smp(m, pic(pics+"_normal", "normal"), None, "normal"); out(hl(m, "return C*lerp(.30,1,saturate(M*2));", "FLOAT3", C=(c, "RGB"), M=(o, "B")), P.MP_BASE_COLOR); out(o, P.MP_AMBIENT_OCCLUSION, "R"); out(o, P.MP_ROUGHNESS, "G"); out(o, P.MP_METALLIC, "B"); out(k1(m, .35), P.MP_SPECULAR)
+    m = mine(name, *use); c = smp(m, pic(pics+"_color", "color")); o = smp(m, pic(pics+"_rough", "mask"), None, "mask"); n = smp(m, pic(pics+"_normal", "normal"), None, "normal"); out(hl(m, "return C*lerp(L,1,saturate(M*2));", "FLOAT3", C=(c, "RGB"), M=(o, "B"), L=spar(m, "Bright", .55)), P.MP_BASE_COLOR); out(o, P.MP_AMBIENT_OCCLUSION, "R"); out(o, P.MP_ROUGHNESS, "G"); out(o, P.MP_METALLIC, "B"); out(k1(m, .35), P.MP_SPECULAR)
     if weave: w = smp(m, pic("weave_normal", "normal"), weave, "normal"); out(hl(m, "float k=saturate(1.25-length(W-C)/260)*smoothstep(.62,.76,R); return normalize(float3(N.xy+D.xy*k*.55,N.z));", "FLOAT3", N=(n, "RGB"), D=(w, "RGB"), R=(o, "G"), W=E(m, u.MaterialExpressionWorldPosition, 0, 0), C=E(m, u.MaterialExpressionCameraPositionWS, 0, 0)), P.MP_NORMAL)
     else: out(n, P.MP_NORMAL, "RGB")
     if metal: r = world(m, hl(m, "return saturate(C*1.2);", "FLOAT3", C=(c, "RGB")), hl(m, "return R;", "FLOAT1", R=(o, "G")), hl(m, "return O*O;", "FLOAT1", O=(o, "R"))); out(hl(m, "return B*smoothstep(.5,.9,M);", "FLOAT3", B=r, M=(o, "B")), P.MP_EMISSIVE_COLOR)

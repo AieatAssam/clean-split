@@ -19,6 +19,7 @@ for f in sorted(q for q in C.rglob("*") if q.is_file() and not q.name.startswith
     elif f.parent.name == "Sound": src, tool = "tools/sounds.py", "Synthesised, numpy"
     elif f.parent.name == "Play": src, tool = "tools/build_play.py", "Unreal"
     elif f.parent.name == "Textures" and n in ("earth_land", "earth_sky"): src, tool, lic = "tools/make_earth_maps.py", "NASA Blue Marble; fine cloud from our own map", "Free to use, credit NASA Earth Observatory"
+    elif f.parent.name == "Textures" and n in ("earth_lights", "earth_puff"): src, tool = "tools/make_earth_maps.py", "Generated, numpy"
     elif f.parent.name == "Textures" and n.startswith("earth"): src, tool = "owner's own project aetherdrift, Art/make_cinematic_textures.py", "Generated, numpy"
     elif f.parent.name == "Textures" and n.startswith(("sail", "sand", "dust", "city", "grain")): src, tool = "tools/make_film_maps.py", "Generated, numpy"
     elif f.parent.name == "Textures" and n.startswith(("stars", "galaxy")): src, tool = "art/blender/sky.py", "Generated, numpy"

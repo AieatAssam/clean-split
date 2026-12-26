@@ -13,7 +13,7 @@ private:
 	/* the captured picture: two atlases of six faces, one on show and one being taken */
 	UPROPERTY() TObjectPtr<class USceneCaptureComponent2D> Lens; UPROPERTY() TObjectPtr<class UTextureRenderTarget2D> One; UPROPERTY() TObjectPtr<class UTextureRenderTarget2D> Atlas[2];
 	FString Want, Have[2]; FVector4 Mid[2], Box[2]; float Weight[2] = {0, 0}, Mix = 0, Still = 0; int Face = -1, Front = 0, Side = 256;
-	double Last = 0; TArray<float> Wall, Gpu; int Watch = 0; float WorstWall = 0, WorstGpu = 0;
+	double Last = 0; TArray<float> Wall, Gpu; int Watch = 0; FString Walls; float WorstWall = 0, WorstGpu = 0;
   double Clock = 0, Breath = 0, Scan = 0; int Step = -1, Frame = 0; float Turned = 0, Yaw = 0;
 	UPROPERTY() TObjectPtr<class UPointLightComponent> Dash;
 	struct FSeated { TWeakObjectPtr<class UStaticMeshComponent> Cab, Body, Head; int Hull; }; TArray<FSeated> Crews;

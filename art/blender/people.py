@@ -188,8 +188,23 @@ def Console(b):  # where the loader is driven from: two sticks and a screen. The
     for i in range(3): b.box((.128, -.12+i*.12, 1.20+.03*(i % 2)), (.004, .07, .012), "lamp", 0)
     for k in (-1, 1): b.cyl((-.05, k*.26, 1.08), (-.07, k*.26, 1.24), .014, "steel", n=10); b.cyl((-.07, k*.26-.055, 1.24), (-.07, k*.26+.055, 1.24), .017, "dark", n=10)
 @model
-def Valve(b):  # the hand wheel on the propellant riser, and its gauge. The wheel faces -X, 1.25 m up
-    b.cyl((0, 0, 0), (0, 0, 1.0), .07, "steel", n=14); b.box((.02, 0, 1.25), (.30, .30, .46), "white", .04); b.cyl((-.12, 0, 1.25), (-.34, 0, 1.25), .035, "steel", n=12); b.cyl((-.135, 0, 1.62), (-.19, 0, 1.62), .10, "dark", n=24); b.cyl((-.19, 0, 1.62), (-.193, 0, 1.62), .085, "lamp", n=24); b.box((.02, 0, 1.56), (.2, .1, .2), "grey", .02); curve(b, [(0, .15, 1.2), (.1, .6, .7), (.5, .8, .12), (1.2, .7, .08)], .05, "orange")
+def Valve(b):  # the hand wheel on the propellant riser, and its gauge. The wheel faces -X, 1.25 m up. The hose hangs through the place where the other hand holds it, (-.42, -.36, 1.04), then runs along the deck to a coupling and a pipe that goes in under the ship
+    b.cyl((0, 0, 0), (0, 0, 1.0), .07, "steel", n=14); b.box((.02, 0, 1.25), (.30, .30, .46), "white", .04); b.cyl((-.12, 0, 1.25), (-.34, 0, 1.25), .035, "steel", n=12); b.cyl((-.135, 0, 1.62), (-.19, 0, 1.62), .10, "dark", n=24); b.cyl((-.19, 0, 1.62), (-.193, 0, 1.62), .085, "lamp", n=24); b.box((.02, 0, 1.56), (.2, .1, .2), "grey", .02)
+    b.cyl((0, 0, 0), (0, 0, .03), .17, "steel", n=24); b.cyl((0, -.13, 1.14), (0, -.21, 1.14), .040, "steel", n=14); b.cyl((0, -.17, 1.14), (0, -.19, 1.14), .052, "bare", n=6)
+    curve(b, [(0, -.20, 1.14), (-.07, -.29, 1.17), (-.24, -.28, 1.20), (-.36, -.305, 1.13), (-.42, -.36, 1.04), (-.48, -.415, .95), (-.52, -.56, .62), (-.38, -.84, .22), (-.02, -1.12, .06), (.50, -1.34, .045), (1.02, -1.45, .09)], .027, "dark", n=12, steps=6)
+    b.cyl((.98, -1.45, .09), (1.12, -1.45, .09), .042, "steel", n=16); b.cyl((1.12, -1.45, .09), (1.17, -1.45, .09), .062, "bare", n=6); b.box((1.26, -1.45, .075), (.20, .20, .15), "grey", .02); b.cyl((1.26, -1.45, .15), (1.26, -1.45, .20), .02, "steel", n=10); b.box((1.26, -1.40, .205), (.03, .16, .014), "orange", .004)
+    b.cyl((1.36, -1.45, .09), (4.4, -1.45, .09), .036, "bare", n=14); [b.box((x, -1.45, .055), (.05, .15, .11), "steel", .008) for x in (1.8, 2.8, 3.8)]; b.box((4.5, -1.45, .06), (.3, .3, .12), "grey", .02)
+@model
+def CrewFit(b):  # a coupling in the deck for whoever kneels at it: a flange, a clamp ring with two ears to hold, a short pipe. The front is +X, away from the hands
+    b.cyl((0, 0, 0), (0, 0, .025), .15, "steel", n=28); [b.cyl((math.cos(i/6*math.tau)*.125, math.sin(i/6*math.tau)*.125, .02), (math.cos(i/6*math.tau)*.125, math.sin(i/6*math.tau)*.125, .04), .013, "bare", n=6) for i in range(6)]
+    b.cyl((0, 0, .02), (0, 0, .15), .062, "grey", n=24); b.cyl((0, 0, .15), (0, 0, .19), .078, "steel", n=24); b.cyl((0, -.20, .165), (0, .20, .165), .017, "orange", n=12); b.cyl((0, 0, .11), (.42, 0, .11), .034, "bare", n=16); b.cyl((.42, 0, .11), (.42, 0, 0), .034, "bare", n=16); b.cyl((.20, 0, .11), (.24, 0, .11), .048, "steel", n=6)
+@model
+def CrewPost(b):  # a control post, 1.1 m: a box of switches on a stand with a grab bar at -X, for whoever runs a winch or a hoist
+    b.box((0, 0, .015), (.34, .34, .03), "steel", .006); b.cyl((0, 0, .03), (0, 0, .86), .032, "grey", n=16); b.box((.02, 0, .98), (.16, .34, .26), "grey", .02); b.box((-.063, 0, 1.0), (.008, .28, .16), "dark", .002)
+    for k in range(3): b.cyl((-.066, -.09+k*.09, 1.03), (-.086, -.09+k*.09, 1.03), .016, ("orange", "steel", "steel")[k], n=14)
+    b.box((-.07, 0, .955), (.012, .18, .03), "lamp", .002)
+    for k in (-1, 1): b.cyl((-.05, k*.15, 1.08), (-.14, k*.15, 1.08), .010, "steel", n=10)
+    b.cyl((-.14, -.17, 1.08), (-.14, .17, 1.08), .016, "steel", n=12); curve(b, [(.09, 0, .92), (.17, .02, .80), (.13, .05, .40), (.18, .10, .06), (.42, .16, .02), (.70, .12, .02)], .013, "dark", n=8, steps=5)
 @model
 def Wheel(b):  # the wheel itself, turning about X
     for i in range(28): a, c = i/28*math.tau, (i+1)/28*math.tau; b.cyl((0, math.cos(a)*.24, math.sin(a)*.24), (0, math.cos(c)*.24, math.sin(c)*.24), .020, "orange", n=8)

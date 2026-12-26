@@ -69,17 +69,17 @@ ice = ((c[..., :3].min(-1) > .72)*land).astype(np.float32); small = lambda a: a.
 if "sky" in DO:
     B = load(SRC/"cloud_combined_2048.tif", W, H, "gray", 1)[..., 0]; e = 24; r = np.linspace(.5, 0, e, dtype=np.float32)[None, :]; L, Q = B[:, :e].copy(), B[:, -e:][:, ::-1].copy(); B[:, :e] = L*(1-r)+Q*r; B[:, -e:] = (Q*(1-r)+L*r)[:, ::-1]  # the two ends of NASA's map do not quite meet at the date line
     dx, dy, coh = flow(B, st); norm = lambda a: a/np.maximum(a.std(axis=1, keepdims=True), 1e-6)
-    f = lic(band((H, W), 2, 12, 1, st), dx, dy, 14, st); f -= blur(f, 10, st*10); zf = norm(f)*.15; f = lic(band((H, W), 6, 40, 2, st), dx, dy, 40, st); del dx, dy; f -= blur(f, 30, st*30); zf = norm(zf+norm(f)*.8); del f  # fibres along the weather
-    iso = norm(band((H, W), 2.2, 7, 3, st)*.12+band((H, W), 6, 20, 4, st)*.5+band((H, W), 18, 70, 6, st)*1.0)  # lumps with no direction
+    f = lic(band((H, W), 10, 60, 2, st), dx, dy, 7, st); del dx, dy; f -= blur(f, 40, st*40); zf = norm(f); del f; reg = rank(band((H, W), 120, 500, 21, st)*1.3)  # a short drawing-out along the weather, and only in some regions: long smears make ribs no cloud has
+    iso = norm(band((H, W), 7, 22, 4, st)*.28+band((H, W), 18, 70, 6, st)*.8+band((H, W), 60, 220, 7, st)*.8); pop = band((H, W), 4, 13, 3, st); pop = np.clip(pop-.3, 0, None)*1.8-.6  # billows with no direction at three sizes; and small separate heaps for warm land
     f1, f2 = cells((H, W), 9, 5); d = f2-f1; del f1, f2; wx, wy = band((H, W), 14, 60, 11)*3.5, band((H, W), 14, 60, 12)*3.5
     for r0 in range(0, H, 512): y, x = np.mgrid[r0:r0+512, 0:W]; d[r0:r0+512] = d[np.clip(np.rint(y+wy[r0:r0+512]).astype(np.int32), 0, H-1), np.rint(x+wx[r0:r0+512]).astype(np.int32) % W]  # near enough: the pads only need to lose their grid
     del wx, wy, x, y; big = rank(band((H, W), 150, 600, 9, st)); keep = 1-.8*blur(ice, 10)*np.maximum(step(-58, -66, lat), step(58, 64, lat)*.8)[:, None]; keep *= (1-step(84, 88, np.abs(lat)))[:, None]; sky = np.empty((H, W), np.float32)
     for r0 in range(0, H, 512):
-        q = slice(r0, r0+512); b = np.clip((B[q]-.05)/.85, 0, 1); wf = step(.30, .7, coh[q])*.4; wc = step(.35, .75, big[q])*(1-land[q])*step(.75, .35, b)*.45*step(55, 45, np.abs(lat[q]))[:, None]
-        zc = (step(0, .7, d[q])-.5)*2.2; z = iso[q]*np.sqrt(1-wf*wf)+zf[q]*wf; z = z*np.sqrt(1-wc*wc)+zc*wc  # pads of cloud with dark cracks between, where cold air crosses warm sea
-        sig = .85-.6*b; t = b**.9*np.exp(sig*z-sig*sig*.5)*1.15; t = np.clip(t-.05, 0, None)/.95  # thin cloud breaks up, thick cloud holds together, clear air is clear
-        veil = np.clip(b-.08, 0, 1)**1.1*.62*np.clip(1+.45*zf[q]*step(.2, .6, coh[q]), .2, 2); sky[q] = (1-np.exp(-t*.9)*(1-np.clip(veil, 0, .9)))*keep[q]  # the high thin sheet round every system
-    png("earth_sky", np.sqrt(sky)[..., None]); del B, coh, zf, iso, d, big, keep, sky
+        q = slice(r0, r0+512); b = np.clip((B[q]-.05)/.85, 0, 1); wf = step(.30, .7, coh[q])*.38*reg[q]; warm = step(40, 28, np.abs(lat[q]))[:, None]*land[q]*step(.75, .3, b)*.42; wc = step(.35, .75, big[q])*(1-land[q])*step(.75, .35, b)*.6*(step(55, 45, np.abs(lat[q]))*step(14, 24, np.abs(lat[q])))[:, None]
+        zc = (step(0, .7, d[q])-.5)*2.2; z = iso[q]*np.sqrt(1-wf*wf)+zf[q]*wf; z = z*np.sqrt(1-wc*wc)+zc*wc; z = z*np.sqrt(1-warm*warm)+pop[q]*warm  # pads of cloud with dark cracks between, where cold air crosses warm sea
+        sig = .95*(1-step(.25, .8, b))+.06; t = b**.9*np.exp(sig*z-sig*sig*.5)*1.15; t = np.clip(t-.05, 0, None)/.95  # thin cloud breaks up, thick cloud holds together, clear air is clear
+        veil = np.clip(blur(B[q], 6)-.06, 0, 1)**1.0*.7*np.clip(1+.3*iso[q], .3, 2); sky[q] = (1-np.exp(-t*.9)*(1-np.clip(veil, 0, .9)))*keep[q]  # the high thin sheet round every system
+    png("earth_sky", np.sqrt(sky)[..., None]); del B, coh, zf, iso, d, big, keep, sky, reg, pop
 # name-free list from memory: lat, lon, people in millions (rough). Enough that the night side follows real coasts, rivers and plains.
 CITIES = [
  # East and South-East Asia

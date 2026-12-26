@@ -1,7 +1,7 @@
 """Craft, sails and ground for the opening film, built with the yard's tools. One unit is a metre, noses point along +X.
 blender -b --factory-startup -P art/blender/film.py -- [sheet.png|-] [only,names]"""
 import pathlib, sys, numpy as np
-src = (pathlib.Path(__file__).parent/"yard.py").read_text(); head, tail = src.split("D = {}\n", 1); exec(head.replace("c.resolution_u = 4 if size > .3 else 2", "c.resolution_u = 6 if size > .1 else 3").replace("lamp=(1, .93, .82)", "cargo=(.3,.3,.3), rubber=(.018,.018,.019), worked=(.10,.095,.088), cityrock=(.13,.125,.12), bottle=(.20,.085,.045), worn=(.20,.195,.19), strap=(.05,.05,.052), glove=(.34,.31,.26), rime=(.8,.84,.88), pane=(1,.72,.40), leaf=(.055,.13,.03), soil=(.06,.045,.03), sandpath=(.34,.29,.22), red_=(.35,.05,.03), hazard=(.40,.23,.035), cast0=(.25,.235,.215), cast1=(.19,.175,.158), cast2=(.29,.262,.225), cast3=(.16,.155,.15), cast4=(.235,.180,.115), cast5=(.215,.140,.112), cast6=(.135,.150,.158), cast7=(.33,.315,.285), cast8=(.142,.150,.124), nail=(.42,.27,.215), palm=(.45,.275,.205), rib=(.33,.325,.31), roofglass=(.02,.02,.02), leaf2=(.07,.08,.035), leaf3=(.035,.055,.03), grass=(.058,.055,.034), claimice=(.12,.2,.24), plaster=(.24,.215,.18), stair=(.24,.215,.18), slab=(.17,.165,.155), tankpaint=(.10,.135,.125), rimed=(.55,.58,.6), brass=(.34,.24,.10), enamel=(.5,.48,.44), gaugewater=(.2,.35,.36), gaugeglass=(.3,.32,.32), linen=(.52,.50,.46), wool1=(.12,.085,.06), wool2=(.06,.068,.078), wool3=(.30,.19,.07), wool4=(.09,.13,.16), wool5=(.20,.07,.05), cloth_a=(.27,.075,.05), cloth_b=(.10,.15,.19), cloth_c=(.36,.25,.11), cloth_d=(.13,.14,.115), paving=(.30,.285,.26), chalk=(.42,.40,.37), cloth=(.66, .62, .54), wood=(.28, .15, .06), sputnik=(.86, .87, .88), sputrim=(.80, .81, .82), lmskin=(.34, .34, .32), lmblack=(.02, .02, .022), wire=(.2, .2, .2), propblur=(.27, .15, .07), saillamp=(1, .93, .82), sailsteel=(.30, .29, .28), sailfoil=(.75, .60, .36), sailwhite=(.70, .68, .64), sailsolar=(.012, .016, .035), mirror=(.86, .87, .88), amber=(.62, .30, .08), print=(.15, .146, .14), blackfoil=(.05, .045, .04), suit=(.035, .033, .032), skin=(.42, .24, .16), hair=(.05, .03, .02), shirt=(.75, .73, .68), film=(.62, .60, .56), sand=(.42, .31, .20), moon=(.17, .165, .16), earth=(.1, .2, .4), lamp=(1, .93, .82)")); D = {}; PLAIN = {}
+src = (pathlib.Path(__file__).parent/"yard.py").read_text(); head, tail = src.split("D = {}\n", 1); exec(head.replace("c.resolution_u = 4 if size > .3 else 2", "c.resolution_u = 6 if size > .1 else 3").replace("lamp=(1, .93, .82)", "cargo=(.3,.3,.3), rubber=(.018,.018,.019), worked=(.10,.095,.088), cityrock=(.13,.125,.12), bottle=(.20,.085,.045), worn=(.20,.195,.19), strap=(.05,.05,.052), glove=(.34,.31,.26), rime=(.8,.84,.88), pane=(1,.72,.40), leaf=(.055,.13,.03), soil=(.06,.045,.03), sandpath=(.34,.29,.22), red_=(.35,.05,.03), hazard=(.40,.23,.035), cast0=(.25,.235,.215), cast1=(.19,.175,.158), cast2=(.29,.262,.225), cast3=(.16,.155,.15), cast4=(.235,.180,.115), cast5=(.215,.140,.112), cast6=(.135,.150,.158), cast7=(.33,.315,.285), cast8=(.142,.150,.124), nail=(.42,.27,.215), palm=(.45,.275,.205), rib=(.33,.325,.31), roofglass=(.02,.02,.02), leaf2=(.07,.08,.035), leaf3=(.035,.055,.03), grass=(.058,.055,.034), claimice=(.12,.2,.24), plaster=(.24,.215,.18), stair=(.24,.215,.18), slab=(.17,.165,.155), tankpaint=(.10,.135,.125), rimed=(.55,.58,.6), brass=(.34,.24,.10), enamel=(.5,.48,.44), gaugewater=(.2,.35,.36), gaugeglass=(.3,.32,.32), linen=(.52,.50,.46), wool1=(.12,.085,.06), wool2=(.06,.068,.078), wool3=(.30,.19,.07), wool4=(.09,.13,.16), wool5=(.20,.07,.05), cloth_a=(.27,.075,.05), cloth_b=(.10,.15,.19), cloth_c=(.36,.25,.11), cloth_d=(.13,.14,.115), paving=(.30,.285,.26), chalk=(.42,.40,.37), cloth=(.66, .62, .54), wood=(.28, .15, .06), bell=(.05, .05, .055), throat=(.8, .9, 1), trod=(.075, .073, .07), sputnik=(.86, .87, .88), sputrim=(.80, .81, .82), lmskin=(.34, .34, .32), lmblack=(.02, .02, .022), wire=(.2, .2, .2), propblur=(.27, .15, .07), saillamp=(1, .93, .82), sailsteel=(.30, .29, .28), sailfoil=(.75, .60, .36), sailwhite=(.70, .68, .64), sailsolar=(.012, .016, .035), mirror=(.86, .87, .88), amber=(.62, .30, .08), print=(.15, .146, .14), blackfoil=(.05, .045, .04), suit=(.035, .033, .032), skin=(.42, .24, .16), hair=(.05, .03, .02), shirt=(.75, .73, .68), film=(.62, .60, .56), sand=(.42, .31, .20), moon=(.17, .165, .16), earth=(.1, .2, .4), lamp=(1, .93, .82)")); D = {}; PLAIN = {}
 def model(f): D[f.__name__] = f; return f
 def plain(f): PLAIN[f.__name__] = f; return f
 class B(B):  # film keeps the map it had when the sail was whole, however it is torn or curled
@@ -152,7 +152,7 @@ def Sputnik(b):  # PS-1, 58 cm: two polished half shells bolted through a flange
         r0 = .0070
         for u0, u1, r1 in ((.19, .34*L, .0060), (.34*L, .68*L, .0046), (.68*L, L, .0030)): b.cyl(h+d*u0, h+d*u1, r0, "sputrim", r2=r1, n=14); b.cyl(h+d*(u1-.012), h+d*(u1+.010), r1+.0014, "sputrim", n=12) if u1 < L else ball(b, h+d*L, .0042, "sputrim", n=10); r0 = r1-.0006
     nn = V((-.90, .30, .31)).normalized(); p = nn*.29; b.cyl(p-nn*.004, p+nn*.005, .021, "sputrim", n=28); b.cyl(p+nn*.005, p+nn*.012, .0125, "sputrim", n=6); b.cyl(p+nn*.012, p+nn*.014, .0060, "sputrim", n=12)  # the filling valve for the nitrogen, capped
-def skin(b, pts, mats, seed=0, amp=.016, size=.22):  # thin sheet riveted to a frame: flat panels, each its own finish, none of them quite flat
+def skin(b, pts, mats, seed=0, amp=.008, size=.22):  # thin sheet riveted to a frame: flat panels, each its own finish, none of them quite flat
     r = random.Random(seed); n0 = len(b.bm.verts); vs = [b.bm.verts.new(p) for p in pts]; bmesh.ops.convex_hull(b.bm, input=vs); [b.bm.verts.remove(v) for v in vs if v.is_valid and not v.link_faces]; vs = [v for v in vs if v.is_valid]; F = list({f for v in vs for f in v.link_faces})
     bmesh.ops.dissolve_limit(b.bm, angle_limit=.03, verts=vs, edges=list({e for f in F for e in f.edges})); F = list({f for v in vs if v.is_valid for f in v.link_faces}); bmesh.ops.recalc_face_normals(b.bm, faces=F)
     for f in F: f.material_index = b.slot(r.choice(mats))
@@ -204,10 +204,12 @@ def Lander(b):  # Apollo's lunar module, 7 m tall and 9.4 m across the feet: an 
     for k in (-.215, .215): b.cyl(top_+V((0, k, 0)), foot_+V((0, k, 0)), .019, "bare", n=12); b.cyl(foot_+V((0, k, 0)), foot_+V((.015, k, -.050)), .030, "steel", n=12)
     for i in range(13): p = top_+run*((i+.6)/13); b.cyl(p+V((0, -.215, 0)), p+V((0, .215, 0)), .0135, "bare", n=10); b.box(p+out_*.012, (.045, .36, .006), "steel", .001)
     for u in (.12, .40, .66, .88): p = top_+run*u; [b.cyl(p+V((0, k, 0)), p-out_*.17+V((0, k*.25, -.02)), .011, "steel", n=8) for k in (-.215, .215)]  # standoffs back to the strut
-    R_ = random.Random(69)
-    for i in range(64):  # thickest at the foot of the ladder, where they stood about, and a track away from it
-        u_ = max(0, (i-34)/29); c_ = V((4.75+u_*3.4+R_.uniform(-.12, .12), (-1)**i*.13+math.sin(u_*5)*.55-u_*.9+R_.uniform(-.08, .08), .125)) if i >= 34 else V((4.9+R_.uniform(-.5, 1.3), R_.uniform(-1.3, 1.3), .125)); a_ = math.sin(u_*5+.6)*.5-.35+R_.uniform(-.25, .25); Qp = Matrix.Rotation(a_, 3, "Z").to_quaternion()
-        for q in range(9): b.box(c_+Qp @ V(((q-4)*.036, 0, 0)), (.017, .105 if 0 < q < 8 else .08, .012), "dark", 0, Qp)
+    R_ = random.Random(69); ca_, sa_ = math.cos(math.radians(196)), math.sin(math.radians(196))  # boot prints: she stands at (27, 3.3) on the Moon() ground, turned 196 degrees and sunk 9 cm, so each print can lie on the dust itself
+    def put(wx, wy, ang, wide=.30):  # trodden dust is darker than dust nobody has touched: a dark patch, and in it the sole
+        lx, ly = (wx-27)*ca_-(wy-3.3)*sa_, (wx-27)*sa_+(wy-3.3)*ca_; z = float(moonf(np.array([wx]), np.array([wy]))[0])+.09; Qp = Matrix.Rotation(ang+math.radians(196), 3, "Z").to_quaternion()
+        b.cyl((lx, ly, z-.03), (lx, ly, z+.010), wide*R_.uniform(.8, 1.2), "trod", n=9); b.box((lx, ly, z+.006), (.33, .13, .016), "lmblack", .004, Qp)
+    for i in range(20): u_ = i/19; wx, wy = 22.6-10.2*u_, 4.9+1.3*math.sin(u_*3.0)+.8*u_; d_ = math.atan2(1.3*3.0*math.cos(u_*3.0)+.8, -10.2); put(wx-math.sin(d_)*(-1)**i*.15+R_.uniform(-.05, .05), wy+math.cos(d_)*(-1)**i*.15+R_.uniform(-.05, .05), d_+R_.uniform(-.2, .2))
+    for i in range(16): put(22.6+R_.uniform(-.8, .5), 4.6+R_.uniform(-1.1, 1.1), R_.uniform(0, 6.3), .38)
     b.box((2.36, 0, 3.27), (1.16, .86, .035), "grey", .008); [b.box((1.84+q*.13, 0, 3.292), (.05, .80, .012), "steel", 0) for q in range(9)]  # the porch, ribbed for a boot
     for t in (-1, 1): b.cyl((1.80, t*.43, 3.30), (1.80, t*.43, 3.66), .014, "bare", n=8); b.cyl((1.80, t*.43, 3.66), (2.86, t*.43, 3.66), .014, "bare", n=8); b.cyl((2.86, t*.43, 3.66), (2.92, t*.43, 3.28), .014, "bare", n=8)
     # the cabin: a drum lying fore and aft, a chin under it with the hatch, and above the chin two flat faces that lean out over it
@@ -218,11 +220,11 @@ def Lander(b):  # Apollo's lunar module, 7 m tall and 9.4 m across the feet: an 
     skin(b, [(1.66, y*.47, z) for y in (-1, 1) for z in (3.47, 4.42)]+[(1.56, y*.58, z) for y in (-1, 1) for z in (3.38, 4.50)]+[(.80, y*.66, z) for y in (-1, 1) for z in (3.34, 4.52)], ["lmskin", "lmblack", "lmskin"], 23, .006)
     for y in (-1, 1):  # windows: an inner and an outer pane in a deep frame, the long edge on top
         T_ = W_(y); nn = (T_[1]-T_[0]).cross(T_[2]-T_[0]).normalized(); nn = nn if nn.x > 0 else -nn; c = (T_[0]+T_[1]+T_[2])/3
-        for g_, off, mat in ((.90, .004, "dark"), (.74, .012, "glass")):
+        for g_, off, mat in ((1.24, .003, "lmblack"), (.90, .006, "dark"), (.74, .012, "glass")):
             vs = [b.bm.verts.new(c+(t-c)*g_+nn*off) for t in T_]; f = b.bm.faces.new(vs if (vs[1].co-vs[0].co).cross(vs[2].co-vs[0].co).dot(nn) > 0 else vs[::-1]); f.material_index = b.slot(mat)
         for q in range(3): p0, p1 = c+(T_[q]-c)*.98+nn*.030, c+(T_[(q+1) % 3]-c)*.98+nn*.030; b.cyl(p0, p1, .032, "lmskin", n=6); p0, p1 = c+(T_[q]-c)*.86+nn*.010, c+(T_[(q+1) % 3]-c)*.86+nn*.010; b.cyl(p0, p1, .022, "lmblack", n=6)
         b.cyl((1.67, y*.50, 3.62), (1.76, y*.50, 3.62), .012, "bare", n=6); b.cyl((1.67, y*.50, 4.30), (1.76, y*.50, 4.30), .012, "bare", n=6); b.cyl((1.76, y*.50, 3.62), (1.76, y*.50, 4.30), .012, "bare", n=8)  # a rail each side of the hatch
-    b.box((1.665, 0, 3.93), (.03, .90, .90), "lmblack", .012); b.box((1.682, 0, 3.93), (.02, .80, .80), "grey", .02); b.box((1.695, -.28, 3.93), (.02, .05, .20), "steel", .006); [b.cyl((1.69, .40, 3.93+q*.30), (1.70, .40, 3.99+q*.30), .014, "steel", n=8) for q in (-1, 1)]; b.cyl((1.70, 0, 4.26), (1.705, 0, 4.26), .05, "glass", n=14)
+    b.box((1.665, 0, 3.93), (.03, 1.04, 1.04), "lmblack", .012); b.box((1.682, 0, 3.93), (.02, .80, .80), "grey", .02); b.box((1.695, -.28, 3.93), (.02, .05, .20), "steel", .006); [b.cyl((1.69, .40, 3.93+q*.30), (1.70, .40, 3.99+q*.30), .014, "steel", n=8) for q in (-1, 1)]; b.cyl((1.70, 0, 4.26), (1.705, 0, 4.26), .05, "glass", n=14)
     b.box((1.50, 0, 4.66), (.10, .16, .10), "dark", .02); b.cyl((1.54, 0, 4.66), (1.57, 0, 4.66), .040, "glass", n=12)  # the tracking light between the windows
     skin(b, [(x, y, z) for x in (-1.45, .22) for y, z in ((-1.40, 3.62), (-1.40, 5.02), (-.80, 5.62), (.80, 5.62), (1.40, 5.02), (1.40, 3.62), (.9, 3.36), (-.9, 3.36))], ["lmblack", "lmskin", "lmblack", "steel"], 3); skin(b, [(x, y, z) for x, k in ((-2.30, .86), (-1.50, 1)) for y, z in ((-1.32*k, 3.66), (-1.32*k, 5.20*k), (1.32*k, 5.20*k), (1.32*k, 3.66))], ["lmblack", "steel", "lmskin"], 11)
     for side, c0, h in ((-1, V((-.42, -1.58, 4.16)), (.74, .50, .66)), (1, V((-.50, 1.80, 4.12)), (.80, .66, .72))):  # the tanks under their covers; the fuel on the port side hangs further out
@@ -302,7 +304,7 @@ def Flake(b):  # confetti: the bits too small to track
     for i in range(n-1):
         for j in range(k-1): f = b.bm.faces.new((G[i][j], G[i+1][j], G[i+1][j+1], G[i][j+1])); f.material_index = m; f.smooth = True
 def engines(b, x, n, r):
-    for i in range(n): a = i*math.tau/n+.4; y, z = (math.cos(a)*r, math.sin(a)*r) if n > 1 else (0, 0); b.cyl((x, y, z), (x-1.6, y, z), .5, "steel", r2=.7); b.cyl((x-1.5, y, z), (x-4.4, y, z), .55, "dark", r2=1.55, n=24, cap=False); b.cyl((x-1.7, y, z), (x-1.8, y, z), .5, "hot", n=16)
+    for i in range(n): a = i*math.tau/n+.4; y, z = (math.cos(a)*r, math.sin(a)*r) if n > 1 else (0, 0); b.cyl((x, y, z), (x-1.6, y, z), .5, "steel", r2=.7); b.cyl((x-1.5, y, z), (x-4.4, y, z), .55, "bell", r2=1.55, n=24, cap=False); b.cyl((x-1.7, y, z), (x-1.8, y, z), .5, "throat", n=16)
 def crate(b, c, n, m, r):  # a freight box: corner posts, corrugated sides, doors, a number plate, straps. n is the way it faces outwards
     x, y, z = c; L, W = 8.6, 5.6; b.box(c, (L-.3, W-.3, W-.3), m, .04)
     for sx in (-1, 1):
@@ -333,7 +335,7 @@ def hauler(b, cargo=True):
     b.box((-41.2, 0, 0), (.6, 8.4, 8.4), "grey", .12); b.box((-43.6, 0, 0), (.4, 8.4, 8.4), "steel", .08)  # thrust frame between two plates
     for y in (-3.6, 0, 3.6):
         for z in (-3.6, 0, 3.6): b.cyl((-41.2, y, z), (-43.6, y*.9, z*.9), .16, "steel", n=8)
-    for i in range(4): a = i*math.tau/4+math.tau/8; y, z = math.cos(a)*3.1, math.sin(a)*3.1; b.cyl((-43.6, y, z), (-45, y, z), .62, "steel", r2=.46, n=20); b.cyl((-45, y, z), (-48.6, y, z), .46, "dark", r2=1.45, n=36, cap=False); b.cyl((-45.05, y, z), (-45.15, y, z), .42, "hot", n=16); [b.cyl((-45-k*.85, y, z), (-45.12-k*.85, y, z), .74+k*.24, "steel", n=30, cap=False) for k in range(1, 4)]; b.pipe([(-43.4, y*1.2, z*1.2), (-44.4, y*1.28, z*1.28), (-45.4, y*1.16, z*1.16)], .09, "steel")
+    for i in range(4): a = i*math.tau/4+math.tau/8; y, z = math.cos(a)*3.1, math.sin(a)*3.1; b.cyl((-43.6, y, z), (-45, y, z), .62, "steel", r2=.46, n=20); b.cyl((-45, y, z), (-48.6, y, z), .46, "bell", r2=1.45, n=36, cap=False); b.cyl((-45.05, y, z), (-45.15, y, z), .42, "throat", n=16); [b.cyl((-45-k*.85, y, z), (-45.12-k*.85, y, z), .74+k*.24, "steel", n=30, cap=False) for k in range(1, 4)]; b.pipe([(-43.4, y*1.2, z*1.2), (-44.4, y*1.28, z*1.28), (-45.4, y*1.16, z*1.16)], .09, "steel")
     b.pipe([(-41, 2.6, 2.6), (-20, 2.4, 2.4), (30, 2.4, 2.4)], .16, "foil"); b.pipe([(-41, -2.6, 2.6), (-20, -2.4, 2.4), (30, -2.4, 2.4)], .12, "orange")
     b.cyl((32, 0, 0), (34, 0, 0), 3, "steel", n=36); b.cyl((34, 0, 0), (43, 0, 0), 4.1, "white", n=48); b.cyl((43, 0, 0), (46.5, 0, 0), 4.1, "bare", r2=2.2, n=48); b.cyl((34.7, 0, 0), (36.5, 0, 0), 4.13, "bare", n=48); b.cyl((38, 0, 0), (39, 0, 0), 4.16, "orange", n=48); b.box((45.2, 0, 1.7), (1.6, 4.4, .9), "glass", .05); [b.cyl((x, 0, 0), (x+.14, 0, 0), 4.17, "steel", n=48) for x in (34.6, 36.6, 40.8, 42.8)]
     for i in range(14): a = i*math.tau/14; b.box((36, math.cos(a)*4.1, math.sin(a)*4.1), (.5, .35, .35), "lamp", 0)
@@ -613,11 +615,10 @@ def craters(x, y, n, size, lo, hi, seed, hole):
         if np.hypot(cx, cy) < hole+R*1.6: continue
         d = np.hypot(x-cx, y-cy)/R; m = d < 2; q = d[m]; z[m] += R*.20*np.where(q < 1, q*q*1.25-1, .25*np.exp(-((q-1)/.3)**2))
     return z
-@plain
-def Moon():
-    def f(x, y):
+def moonf(x, y):
         r = np.hypot(x, y); q = np.hypot(x-27, y-3.3); quiet = np.clip((q-5)/9, 0, 1)*np.clip((r-3)/8, 0, 1); z = craters(x, y, 1500, 420, .5, 24, 4, 5); z *= np.clip((q-5)/5, .10, 1); return z+fbm(x/24, y/24, 6)*1.1*quiet+fbm(x/3.2, y/3.2, 41, 4)*.10*np.clip(quiet+.25, 0, 1)+np.maximum(0, fbm(x/170, y/170, 14, 4)+.05)*85*np.clip((r-190)/230, 0, 1)**1.4-.05*np.exp(-(r/2.6)**8)
-    return ground("Moon", 1300, 1000, f, "moon", 36)
+@plain
+def Moon(): return ground("Moon", 1300, 1000, moonf, "moon", 36)
 @plain
 def Prints():  # six metres of dust and one set of boots, the nearest pressed clean
     def f(x, y):

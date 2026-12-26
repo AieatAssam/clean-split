@@ -64,7 +64,7 @@ for n, (r, g, b, ro, me) in F.items():
 for n, c in dict(lamp=(9, 7.9, 6.2), hot=(14, 3.2, .45), red=(7, .35, .12)).items():
     m = new("Y_"+n); out(k3(m, (.02, .02, .02)), P.MP_BASE_COLOR); out(k3(m, c), P.MP_EMISSIVE_COLOR); MEL.recompile_material(m); YARD[n] = m
 # ---- the ships: their own painted maps, given the same reflections as the yard
-PAINT_M = {"wren_cabin": 19.0, "wren_body": 16.0, "heron_cabin": 21.5, "heron_body": 34.9, "auk_cabin": 29.6, "auk_body": 115.3, "tern_cabin": 18.6, "tern_body": 42.6, "pelican_cabin": 17.8, "pelican_body": 87.5}  # metres across each painted atlas, as art/blender/wren_game.py prints them
+PAINT_M = {"wren_cabin": 19.0, "wren_body": 16.0, "heron_cabin": 21.5, "heron_body": 35.0, "auk_cabin": 29.6, "auk_body": 115.1, "tern_cabin": 18.6, "tern_body": 42.6, "pelican_cabin": 17.8, "pelican_body": 87.5}  # metres across each painted atlas, as art/blender/wren_game.py prints them
 def wren(name, col, ro, me, no=None):
     m = new("W_"+name, False); big = smp(m, T("basalt_rough"), 1.7, "mask"); mid = smp(m, T("basalt_rough"), 5.3, "mask")
     paint = isinstance(col, str) and "tank" not in col
@@ -93,7 +93,7 @@ struct E_ { float3 X, s, e; float4 B, K, G, H, Rk; float sky, sunw;
  /* one face of the six in the captured atlas (three across, two down): the same axes as Glass.cpp points its lens along */
  float4 face(Texture2D t, SamplerState sm, float3 d) { float3 a=abs(d); float f; float2 q;
   if (a.x>=a.y && a.x>=a.z) { f=d.x>0?0:1; q=float2(d.x>0?d.y:-d.y, -d.z)/a.x; } else if (a.y>=a.z) { f=d.y>0?2:3; q=float2(d.y>0?-d.x:d.x, -d.z)/a.y; } else { f=d.z>0?4:5; q=float2(d.y, d.z>0?d.x:-d.x)/a.z; }
-  float2 uv=clamp(.5+.5*q,.005,.995); return t.SampleLevel(sm, (uv+float2(f-3*floor(f/3+.01), floor(f/3+.01)))/float2(3,2), 0); }
+  float2 uv=.5+.5*q, at=float2(f-3*floor(f/3+.01), floor(f/3+.01)); float4 o=0; for (int i=0;i<4;i++) { float2 j=float2(i&1, i>>1)-.5; o+=t.SampleLevel(sm, (clamp(uv+j*.0055,.004,.996)+at)/float2(3,2), 0); } return o*.25; }  /* four taps: the lens takes no smoothing of its own */
  /* the ray against the box the pad stands in, so that near things stand where they are */
  float3 boxed(float3 r, float3 c, float4 half_) { if (half_.x<=0) return r; float3 lo=float3(c.xy-half_.xy, half_.w), hi=c+half_.xyz; float3 rr=abs(r)<1e-4?1e-4:r; float3 tt=((rr>0?hi:lo)-X)/rr; float t=max(min(tt.x,min(tt.y,tt.z)),0); return X+r*t-c; }
  float3 see(float3 r, float full, float fp) {
@@ -152,17 +152,23 @@ float3 dx=ddx(X), dy=ddy(X); float2 ux=ddx(U), uy=ddy(U); float det=ux.x*uy.y-uy
 float Su=Sz.x>2?Sz.x:Lu, Sv=Sz.x>2?Sz.y:Lv;  /* centimetres across and up the pane: tools/build_cabs.py writes them into the second UV */
 float3 n1=normalize(n+Tu*(.003*sin(U.y*7.3+U.x*3.1))+Tv*(.003*sin(U.x*8.9-U.y*2.2))); float3 n2=normalize(n1+Tu*(.009+.016*(U.y-.5))+Tv*(.006+.014*(U.x-.5)));
 float3 r1=reflect(-v,n1), r2=reflect(-v,n2); float fp=max(length(fwidth(reflect(-v,n))),.0006);
+/* the screens rake back, and a true mirror would show them nothing but black sky: for the surroundings alone each is read as though it stood far more upright, so it holds the yard, the deck edge and Ceres. Fixed to the pane, so nothing swims; Sun and stars stay true */
+float mx=Mx.x; float3 belly=Tu*(U.x-.5)*.55+Tv*(U.y-.5)*.45;  /* and as though blown out like a visor, so one pane holds a wide sweep: deck below, gear and sky above */
+float3 l1=reflect(-v,normalize(float3(n1.xy, (n1.z>0?n1.z*.10:n1.z)-.05-.17*saturate(n1.z*2))+belly)), l2=reflect(-v,normalize(float3(n2.xy, (n2.z>0?n2.z*.10:n2.z)-.05-.17*saturate(n2.z*2))+belly));
+/* on the pad her nose hangs out over the edge into empty sky: a screen that faces forward is shown the yard behind her instead, which is what there is to see. Each captured picture by its own box, and the analytic sky never folded */
+float ff=saturate((dot(n1,NoseW)-.25)*5); float3 f1=l1-2*ff*max(dot(l1,NoseW),0)*NoseW, f2=l2-2*ff*max(dot(l2,NoseW),0)*NoseW;
+float3 a1r=HA.x>0?f1:l1, a2r=HA.x>0?f2:l2, b1r=HB.x>0?f1:l1, b2r=HB.x>0?f2:l2;
 float c=saturate(abs(dot(n1,v))); float sch=pow(1-c,5), sch4=pow(1-c,4); float F1=F.x+(1-F.x)*sch4, F2=F.y+(1-F.y)*sch;  /* a sun coating: a quarter mirrored head on, nearly all at a glance */
-float mx=Mx.x; float wa=CA.w*smoothstep(3000,1500,length(X-CA.xyz)), wb=CB.w*smoothstep(3000,1500,length(X-CB.xyz));
+float gain=lerp(1.1,.75,pow(1-c,2)); float wa=CA.w*smoothstep(3000,1500,length(X-CA.xyz)), wb=CB.w*smoothstep(3000,1500,length(X-CB.xyz));
 float d=min(min(U.x,1-U.x)*Su,min(U.y,1-U.y)*Sv); float fd=max(fwidth(d),.05);
 float3 o=0; if (d>3.3+fd) {  /* none under the seal */
  bool needA=mx<.999, needB=mx>.001; bool sums=(needA && wa<.999) || (needB && wb<.999);
  float3 m1=0, m2=0;
- if (sums) { m1=q.see(r1,1,fp); m2=q.see(r2,0,fp); }
+ if (sums) { m1=q.see(l1,1,fp); m2=q.see(l2,0,fp); }
  float3 over=q.stars(r1,fp)+q.glint(r1,fp), over2=q.glint(r2,fp);
  float3 a1=m1, a2=m2, b1=m1, b2=m2;
- if (needA && wa>.001) { float4 s1=q.face(TA,TASampler,q.boxed(r1,CA.xyz,HA)), s2=q.face(TA,TASampler,q.boxed(r2,CA.xyz,HA)); a1=lerp(m1, s1.rgb+saturate(s1.a)*over, wa); a2=lerp(m2, s2.rgb+saturate(s2.a)*over2, wa); }
- if (needB && wb>.001) { float4 s1=q.face(TB,TBSampler,q.boxed(r1,CB.xyz,HB)), s2=q.face(TB,TBSampler,q.boxed(r2,CB.xyz,HB)); b1=lerp(m1, s1.rgb+saturate(s1.a)*over, wb); b2=lerp(m2, s2.rgb+saturate(s2.a)*over2, wb); }
+ if (needA && wa>.001) { float4 s1=q.face(TA,TASampler,q.boxed(a1r,CA.xyz,HA)), s2=q.face(TA,TASampler,q.boxed(a2r,CA.xyz,HA)); a1=lerp(m1, s1.rgb*gain+saturate(s1.a)*over, wa); a2=lerp(m2, s2.rgb*gain+saturate(s2.a)*over2, wa); }
+ if (needB && wb>.001) { float4 s1=q.face(TB,TBSampler,q.boxed(b1r,CB.xyz,HB)), s2=q.face(TB,TBSampler,q.boxed(b2r,CB.xyz,HB)); b1=lerp(m1, s1.rgb*gain+saturate(s1.a)*over, wb); b2=lerp(m2, s2.rgb*gain+saturate(s2.a)*over2, wb); }
  float3 coat=lerp(lerp(float3(.90,.97,1.09), float3(1.16,.93,.62), smoothstep(.12,.65,1-c))*Tint, 1, sch4);  /* silver head on, turning to gold aslant */
  o=(lerp(a1,b1,mx)*F1 + lerp(a2,b2,mx)*F2*(1-F1)*(1-F1))*coat; }
 /* where the pane is: centimetres right of and above its middle */
@@ -192,7 +198,7 @@ return float4(o,a);"""
     c = hl(m, body, "FLOAT4", Sz=sz, CA=cpd4("CapA", 4), HA=cpd4("BoxA", 8), CB=cpd4("CapB", 12), HB=cpd4("BoxB", 16), Mx=cpd4("CapMix", 20), TA=tob("A"), TB=tob("B"), N=E(m, u.MaterialExpressionPixelNormalWS, 0, 0), V=E(m, u.MaterialExpressionCameraVectorWS, 0, 0), X=E(m, u.MaterialExpressionWorldPosition, 0, 0), U=E(m, u.MaterialExpressionTextureCoordinate, 0, 0), B=shared(m, "EnvBall"), K=shared(m, "EnvTint"), S=shared(m, "EnvSun"), G=shared(m, "EnvGround"), H=shared(m, "EnvShip"), Y=shared(m, "EnvSky"), Rk=(cpd, "RGBA"), UpW=up, NoseW=nose, Tint=k3(m, tint), F=k3(m, (f_out, f_in, 0)), Pass=k1(m, pass_))
     def mask(r, a): q = E(m, u.MaterialExpressionComponentMask, 0, 0); [q.set_editor_property(k, v) for k, v in (("r", r), ("g", r), ("b", r), ("a", a))]; con(c, q); return q
     out(mask(True, False), P.MP_EMISSIVE_COLOR); out(mask(False, True), P.MP_OPACITY); MEL.recompile_material(m); EAL.save_loaded_asset(m); return m
-SHIP["M_window"] = pane("W_window", "/Game/Play", (1.0, 1.0, 1.0), .22, .08, .82)
+SHIP["M_window"] = pane("W_window", "/Game/Play", (1.0, 1.0, 1.0), .27, .08, .82)
 # ---- end canopies
 u.load_module("StaticMeshEditor"); SME = u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
 def boat_lods(a):  # lighter copies by how much of the picture's height a part fills, and no shadow from fittings under 15 cm

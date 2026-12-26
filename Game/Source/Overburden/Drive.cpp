@@ -15,6 +15,7 @@
 #include "DynamicRHI.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Containers/Ticker.h"
 #include "UnrealClient.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -24,7 +25,9 @@
 using namespace ob;
 static TWeakObjectPtr<AOreGameMode> G; static TWeakObjectPtr<AOrePawn> P; static APlayerController* Pc; static EHand Hnd; static FString Dir; static int N = 0, Bad = 0, Beat = -9, JobWas = -9; static double All = 0, T = 0, Tapped = 0, Worst = 0, Stuck = 0, Late = 0; static TArray<float> Ms; static TMap<FName, bool> Keys; static bool Finger[3]; static FVector2D Tip[3]; static bool Wrong = false, Live = false; static int Last = 999; static FString Quit; static int Page = 0; static double PageT = 0;
 static double FlewAt = -9;
-static void Snap(const FString& n) { static const bool off = FParse::Param(FCommandLine::Get(), TEXT("OreNoShot")); if (off) return; FScreenshotRequest::RequestScreenshot(Dir / FString::Printf(TEXT("%02d_%s.png"), N++, *n), true, false); }
+static void Snap(const FString& n) { static const bool off = FParse::Param(FCommandLine::Get(), TEXT("OreNoShot")); if (off) return; static TArray<FString> wait; static int held = 0; wait.Add(Dir / FString::Printf(TEXT("%02d_%s.png"), N++, *n)); if (wait.Num() > 1) return; held = 0;
+	/* a jump to another place is covered in black for a moment, and the cover comes up a frame after the jump: wait until it has lifted */
+	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float) { if (++held < 3 || SScreen::Veil > 0) return true; FScreenshotRequest::RequestScreenshot(wait[0], true, false); wait.RemoveAt(0); return wait.Num() > 0; })); }
 static FString PlayLog;  // the same lines in a file, since a release build keeps no log
 static void Note(const FString& s) { UE_LOG(LogTemp, Display, TEXT("OREPLAY %.0f s  %s"), All, *s); if (!PlayLog.IsEmpty()) FFileHelper::SaveStringToFile(FString::Printf(TEXT("OREPLAY %.0f s  %s\n"), All, *s), *PlayLog, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append); }
 static void Must(bool ok, const TCHAR* s) { Bad += !ok; Note(FString(ok ? TEXT("ok   ") : TEXT("FAIL ")) + s); }

@@ -337,6 +337,7 @@ Play/W_window.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_amber.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_bale.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_bare.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_bell.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_blackfoil.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_block.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_bottle.uasset,tools/build_play.py,Unreal,own work,draft
@@ -396,6 +397,7 @@ Play/Y_palm.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_pane.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_paving.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_plaster.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_plume.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_print.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_propblur.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_radiator.uasset,tools/build_play.py,Unreal,own work,draft
@@ -583,8 +585,8 @@ Textures/dust_mask.uasset,tools/make_film_maps.py,"Generated, numpy",own work,dr
 Textures/dust_normal.uasset,tools/make_film_maps.py,"Generated, numpy",own work,draft
 Textures/earth_clouds.uasset,"owner's own project aetherdrift, Art/make_cinematic_textures.py","Generated, numpy",own work,draft
 Textures/earth_land.uasset,tools/make_earth_maps.py,NASA Blue Marble; fine cloud from our own map,"Free to use, credit NASA Earth Observatory",draft
-Textures/earth_lights.uasset,"owner's own project aetherdrift, Art/make_cinematic_textures.py","Generated, numpy",own work,draft
-Textures/earth_puff.uasset,"owner's own project aetherdrift, Art/make_cinematic_textures.py","Generated, numpy",own work,draft
+Textures/earth_lights.uasset,tools/make_earth_maps.py,"Generated, numpy",own work,draft
+Textures/earth_puff.uasset,tools/make_earth_maps.py,"Generated, numpy",own work,draft
 Textures/earth_sky.uasset,tools/make_earth_maps.py,NASA Blue Marble; fine cloud from our own map,"Free to use, credit NASA Earth Observatory",draft
 Textures/earth_surface.uasset,"owner's own project aetherdrift, Art/make_cinematic_textures.py","Generated, numpy",own work,draft
 Textures/foil_color.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
