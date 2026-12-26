@@ -88,23 +88,31 @@ PANE_HLSL = r"""
 struct E_ { float3 X, s, e; float4 B, K, G, H, Rk; float sky, sunw;
  float h(float3 p){p=frac(p*.3183+.1);p*=17;return frac(p.x*p.y*p.z*(p.x+p.y+p.z));}
  float n(float3 x){float3 i=floor(x),f=frac(x);f=f*f*(3-2*f);return lerp(lerp(lerp(h(i),h(i+float3(1,0,0)),f.x),lerp(h(i+float3(0,1,0)),h(i+float3(1,1,0)),f.x),f.y),lerp(lerp(h(i+float3(0,0,1)),h(i+float3(1,0,1)),f.x),lerp(h(i+float3(0,1,1)),h(i+float3(1,1,1)),f.x),f.y),f.z);}
+ float3 stars(float3 r, float fp) { float3 c=r*190; float3 id=floor(c); float q=h(id); if (q<=.996) return 0; float sz=max(.07,fp*190); float d=length(frac(c)-.5); return float3(.95,.97,1)*(q-.996)*250*.35*exp(-d*d/(sz*sz))*(.005/(sz*sz))*lerp(.25,1,sky); }
+ float3 glint(float3 r, float fp) { float ang=sqrt(max(2-2*dot(r,s),0)); float sw=max(.0055,fp*.8); return float3(1,.95,.88)*sunw*(exp(-ang*ang/(sw*sw))*75*pow(.0055/sw,1.3)+exp(-ang/.045)*.07); }
+ /* one face of the six in the captured atlas (three across, two down): the same axes as Glass.cpp points its lens along */
+ float4 face(Texture2D t, SamplerState sm, float3 d) { float3 a=abs(d); float f; float2 q;
+  if (a.x>=a.y && a.x>=a.z) { f=d.x>0?0:1; q=float2(d.x>0?d.y:-d.y, -d.z)/a.x; } else if (a.y>=a.z) { f=d.y>0?2:3; q=float2(d.y>0?-d.x:d.x, -d.z)/a.y; } else { f=d.z>0?4:5; q=float2(d.y, d.z>0?d.x:-d.x)/a.z; }
+  float2 uv=clamp(.5+.5*q,.005,.995); return t.SampleLevel(sm, (uv+float2(f-3*floor(f/3+.01), floor(f/3+.01)))/float2(3,2), 0); }
+ /* the ray against the box the pad stands in, so that near things stand where they are */
+ float3 boxed(float3 r, float3 c, float4 half_) { if (half_.x<=0) return r; float3 lo=float3(c.xy-half_.xy, half_.w), hi=c+half_.xyz; float3 rr=abs(r)<1e-4?1e-4:r; float3 tt=((rr>0?hi:lo)-X)/rr; float t=max(min(tt.x,min(tt.y,tt.z)),0); return X+r*t-c; }
  float3 see(float3 r, float full, float fp) {
   float3 o=0;
-  if (full>0) { float3 c=r*190; float3 id=floor(c); float q=h(id); if (q>.996) { float sz=max(.07,fp*190); float d=length(frac(c)-.5); o+=float3(.95,.97,1)*(q-.996)*250*.35*exp(-d*d/(sz*sz))*(.005/(sz*sz))*lerp(.25,1,sky); } }
+  if (full>0) o+=stars(r,fp);
   if (G.w<=0 && max(G.r,G.g)>0) o=lerp(o, G.rgb*(.5+1.4*(full>0?pow(n(r*7+n(r*16)),2):.3)), smoothstep(fp+.02,-fp-.02,r.z));
   if (B.w>0) { float ca=sqrt(max(1-B.w*B.w,0)); float w=max(fp*B.w,.0012); float m=smoothstep(ca-w,ca+w,dot(r,e));
    if (m>0) { float D=1/B.w, b=dot(r,e)*D, hh=b*b-D*D+1; float3 g=normalize(r*(b-sqrt(max(hh,0)))-e*D); float day=smoothstep(-.04,.30,dot(g,s))*(.35+.65*saturate(dot(g,s))); float3 c;
     if (K.w<.5) { float sw=full>0? n(g*6+n(g*11)*.8)*.55+n(g*23)*.3+n(g*71)*.15 : .5; float cr=full>0? smoothstep(.70,.86,n(g*17+3)) : 0; c=float3(.155,.148,.138)*(.45+1.1*sw)+cr*.12; c*=day*3.4; }
     else { float sw=full>0? n(g*14+n(g*23)*1.6)*.65+n(g*43)*.35 : .5; c=lerp(float3(.02,.06,.15),float3(.55,.57,.60),smoothstep(.52,.75,sw)); c*=day*2.6; c+=float3(.10,.22,.50)*pow(1-saturate(dot(g,-r)),3)*1.6*saturate(dot(g,s)+.25); }
     o=lerp(o,c,m); } }
-  if (G.w>0) {  /* the yard: stacked containers and modules round the horizon, the lamp bars, and the lit deck below */
+  if (G.w>0 && dot(X.xy,X.xy)<1.4e8 && X.z<4000) {  /* the yard: stacked containers and modules round the horizon, the lamp bars, and the lit deck below. The faint inner image has the deck and the lamps only */
    float az=atan2(r.y,r.x)*7.0; float id=floor(az), a=frac(az); float q=h(float3(id,3,7)), q2=h(float3(id,11,1));
    float mast=step(.86,q); float top=mast>0? .35+1.7*(q-.86) : .02+.26*q*q; float el=r.z/max(length(r.xy),.2); float we=fp*7+.01;
    float cov=smoothstep(top+fp,top-fp,el)*smoothstep(-.06,-.02,el)*(mast>0? smoothstep(.34-we,.34,a)*smoothstep(.66+we,.66,a) : smoothstep(.03,.03+we,a)*smoothstep(.97,.97-we,a)*step(.22,q2));
-   if (cov>0) { float ang=(id+.5)/7.0; float3 fn=-float3(cos(ang),sin(ang),0); float3 kc=mast>0?float3(.44,.43,.40):q2>.72?float3(.46,.44,.40):q2>.50?float3(.34,.115,.035):float3(.12,.125,.13); float lit=saturate(dot(fn,normalize(float3(s.xy,0))))*2.2*saturate(1.2-s.z*.5)+.45;
+   if (full>0 && cov>0) { float ang=(id+.5)/7.0; float3 fn=-float3(cos(ang),sin(ang),0); float3 kc=mast>0?float3(.44,.43,.40):q2>.72?float3(.46,.44,.40):q2>.50?float3(.34,.115,.035):float3(.12,.125,.13); float lit=saturate(dot(fn,normalize(float3(s.xy,0))))*2.2*saturate(1.2-s.z*.5)+.45;
     float soft=smoothstep(.02,.004,fp); float rib=1-.3*soft*step(.5,frac(a*11)); float tier=1-.6*smoothstep(.10+fp*22,.10,frac(el*22+q2)); if (mast>0) { float legs=1-smoothstep(.035,.035+we,abs(abs(a-.5)-.13)); float wr=fp*19+.04; float rung=smoothstep(.10+wr,.10-wr,abs(frac(el*19)-.5)); cov*=max(legs,rung*step(abs(a-.5),.13)*.8); rib=1; tier=1; }
     o=lerp(o,kc*lit*rib*tier,cov); o+=float3(1,.90,.74)*mast*3*exp(-pow((a-.5)/(.05+we),2))*exp(-pow((el-top)/(.012+fp),2)); } float la=pow(saturate(cos((frac(atan2(r.y,r.x)*1.2732+.5)-.5)*3.1416)),60); o+=float3(1,.90,.74)*G.w*la*exp(-pow((r.z-.33)/(.022+fp),2))*3.5;
-   if (r.z<-.004 && X.z<4000 && dot(X.xy,X.xy)<1.4e8) { float t=(X.z-4)/-r.z; float2 hp=X.xy+r.xy*t; float cv=smoothstep(-.004,-.03,r.z)*smoothstep(9000,7800,abs(hp.x))*smoothstep(6600,5400,abs(hp.y)); float3 c=float3(.20,.19,.172)*(.8+.4*h(float3(floor(hp/288),5)))*(full>0?.85+.3*n(float3(hp/240,2)):1); c*=1-.4*smoothstep(.55,.80,n(float3(hp/900,4))); if (full>0) { float2 sm=abs(frac(hp/288)-.5)*288; float sf=6+t*fp; c*=1-.6*smoothstep(3+sf,0,144-max(sm.x,sm.y)); c=lerp(c,float3(.55,.33,.03),smoothstep(9+sf,9-sf,abs(frac(hp.y/1700)-.5)*1700)*.8); }
+   if (r.z<-.004) { float t=(X.z-4)/-r.z; float2 hp=X.xy+r.xy*t; float cv=smoothstep(-.004,-.03,r.z)*smoothstep(9000,7800,abs(hp.x))*smoothstep(6600,5400,abs(hp.y)); float3 c=float3(.20,.19,.172)*(.8+.4*h(float3(floor(hp/288),5)))*(full>0?.85+.3*n(float3(hp/240,2)):1); c*=1-.4*smoothstep(.55,.80,n(float3(hp/900,4))); if (full>0) { float2 sm=abs(frac(hp/288)-.5)*288; float sf=6+t*fp; c*=1-.6*smoothstep(3+sf,0,144-max(sm.x,sm.y)); c=lerp(c,float3(.55,.33,.03),smoothstep(9+sf,9-sf,abs(frac(hp.y/1700)-.5)*1700)*.8); }
     if (H.w>1 && t>0 && length(X-H.xyz)<3500) { float dd=length(hp-H.xy), sf=8+t*fp*2;
      float2 lp=hp-H.xy; float cs=cos(H.w), sn=sin(H.w); lp=float2(lp.x*cs+lp.y*sn,-lp.x*sn+lp.y*cs); float own=smoothstep(.7,1.15,length(lp/float2(980,360)));
      c*=1+.5*(1-smoothstep(1480-sf,1480+sf,dd)); c=lerp(c,float3(.75,.45,.04),exp(-pow((dd-1180)/(14+sf),2))*.8); c+=float3(1,.93,.82)*exp(-pow((dd-1480)/(24+sf),2))*1.1; c*=lerp(.15,1,own); }
@@ -115,10 +123,15 @@ struct E_ { float3 X, s, e; float4 B, K, G, H, Rk; float sky, sunw;
    if (b<0 && dot(oc,oc)>Rk.w*Rk.w*.7) { float cov=smoothstep(-edge,edge,hh); if (cov>0) { float3 p=oc+r*(-b-sqrt(max(hh,0))); float3 nn=normalize(p), z=p/Rk.w; float al=.12;
       if (full>0) { float3 bump=float3(n(z*7),n(z*7+19),n(z*7+41))-.5; float3 fine=float3(n(z*23),n(z*23+5),n(z*23+9))-.5; nn=normalize(nn+bump*1.5+fine*.9); al=.05+.15*n(z*13)*n(z*4+2)*2; }
       float3 c=al*float3(1,.95,.88)*(saturate(dot(nn,s))*3.2+.05); o=lerp(o,c,cov); clear_=1-cov; } } }
-  float ang=sqrt(max(2-2*dot(r,s),0)); float sw=max(.0055,fp*.8); o+=float3(1,.95,.88)*sunw*clear_*(exp(-ang*ang/(sw*sw))*75*pow(.0055/sw,1.3)+exp(-ang/.045)*.07);
+  o+=clear_*glint(r,fp);
   return o; }
 };
 """
+def atlas(n):  # the six captured faces live here: Glass.cpp draws into it, every pane reads it
+    p = "/Game/Play/RT_Glass"+n
+    if EAL.does_asset_exist(p): return load(p)
+    t = AT.create_asset("RT_Glass"+n, "/Game/Play", u.TextureRenderTarget2D, u.TextureRenderTargetFactoryNew()); t.set_editor_property("render_target_format", u.TextureRenderTargetFormat.RTF_RGBA16F); t.set_editor_property("size_x", 768); t.set_editor_property("size_y", 512)
+    t.set_editor_property("address_x", u.TextureAddress.TA_CLAMP); t.set_editor_property("address_y", u.TextureAddress.TA_CLAMP); t.set_editor_property("clear_color", u.LinearColor(0, 0, 0, 1)); EAL.save_loaded_asset(t); return t
 def pane(name, path, tint, f_out, f_in, pass_, film=None):  # tint: colour of what the outer coat mirrors. f: what each pane sends back head on. pass_: what the coating lets through
     m = AT.create_asset(name, path, u.Material, u.MaterialFactoryNew()) if not EAL.does_asset_exist(f"{path}/{name}") else load(f"{path}/{name}")
     MEL.delete_all_material_expressions(m); m.set_editor_property("blend_mode", u.BlendMode.BLEND_ALPHA_COMPOSITE); m.set_editor_property("shading_model", u.MaterialShadingModel.MSM_UNLIT); m.set_editor_property("two_sided", False)
@@ -128,6 +141,10 @@ def pane(name, path, tint, f_out, f_in, pass_, film=None):  # tint: colour of wh
     def world(v):  # a direction in the cab's own axes, as it points now
         t = E(m, u.MaterialExpressionTransform, 0, 0); t.set_editor_property("transform_source_type", u.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL); t.set_editor_property("transform_type", u.MaterialVectorCoordTransform.TRANSFORM_WORLD); con(k3(m, v), t); return t
     up, nose = world((0, 0, 1)), world((-1, 0, 0))
+    def cpd4(n, at):  # four numbers Glass.cpp puts on the cabin: none set, and the pane falls back on the analytic sky
+        v = E(m, u.MaterialExpressionVectorParameter, -1300, 0); v.set_editor_property("parameter_name", n); v.set_editor_property("default_value", u.LinearColor(0, 0, 0, 0)); v.set_editor_property("use_custom_primitive_data", True); v.set_editor_property("primitive_data_index", at); return (v, "RGBA")
+    def tob(n):
+        x = E(m, u.MaterialExpressionTextureObject, -1300, 0); x.set_editor_property("texture", atlas(n)); x.set_editor_property("sampler_type", u.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR); return x
     body = PANE_HLSL + """
 E_ q; q.X=X; q.s=normalize(S.xyz); q.e=normalize(B.xyz); q.B=B; q.K=K; q.G=G; q.H=H; q.Rk=Rk; q.sky=Y.x; q.sunw=S.w;
 float3 v=normalize(V), n=normalize(N);
@@ -135,15 +152,26 @@ float3 dx=ddx(X), dy=ddy(X); float2 ux=ddx(U), uy=ddy(U); float det=ux.x*uy.y-uy
 float Su=Sz.x>2?Sz.x:Lu, Sv=Sz.x>2?Sz.y:Lv;  /* centimetres across and up the pane: tools/build_cabs.py writes them into the second UV */
 float3 n1=normalize(n+Tu*(.003*sin(U.y*7.3+U.x*3.1))+Tv*(.003*sin(U.x*8.9-U.y*2.2))); float3 n2=normalize(n1+Tu*(.009+.016*(U.y-.5))+Tv*(.006+.014*(U.x-.5)));
 float3 r1=reflect(-v,n1), r2=reflect(-v,n2); float fp=max(length(fwidth(reflect(-v,n))),.0006);
-float c=saturate(abs(dot(n1,v))); float sch=pow(1-c,5); float F1=F.x+(1-F.x)*sch, F2=F.y+(1-F.y)*sch;
-float3 o=(q.see(r1,1,fp)*F1 + q.see(r2,0,fp)*F2*(1-F1)*(1-F1))*lerp(Tint,1,sch);
+float c=saturate(abs(dot(n1,v))); float sch=pow(1-c,5), sch4=pow(1-c,4); float F1=F.x+(1-F.x)*sch4, F2=F.y+(1-F.y)*sch;  /* a sun coating: a quarter mirrored head on, nearly all at a glance */
+float mx=Mx.x; float wa=CA.w*smoothstep(3000,1500,length(X-CA.xyz)), wb=CB.w*smoothstep(3000,1500,length(X-CB.xyz));
+float d=min(min(U.x,1-U.x)*Su,min(U.y,1-U.y)*Sv); float fd=max(fwidth(d),.05);
+float3 o=0; if (d>3.3+fd) {  /* none under the seal */
+ bool needA=mx<.999, needB=mx>.001; bool sums=(needA && wa<.999) || (needB && wb<.999);
+ float3 m1=0, m2=0;
+ if (sums) { m1=q.see(r1,1,fp); m2=q.see(r2,0,fp); }
+ float3 over=q.stars(r1,fp)+q.glint(r1,fp), over2=q.glint(r2,fp);
+ float3 a1=m1, a2=m2, b1=m1, b2=m2;
+ if (needA && wa>.001) { float4 s1=q.face(TA,TASampler,q.boxed(r1,CA.xyz,HA)), s2=q.face(TA,TASampler,q.boxed(r2,CA.xyz,HA)); a1=lerp(m1, s1.rgb+saturate(s1.a)*over, wa); a2=lerp(m2, s2.rgb+saturate(s2.a)*over2, wa); }
+ if (needB && wb>.001) { float4 s1=q.face(TB,TBSampler,q.boxed(r1,CB.xyz,HB)), s2=q.face(TB,TBSampler,q.boxed(r2,CB.xyz,HB)); b1=lerp(m1, s1.rgb+saturate(s1.a)*over, wb); b2=lerp(m2, s2.rgb+saturate(s2.a)*over2, wb); }
+ float3 coat=lerp(lerp(float3(.90,.97,1.09), float3(1.16,.93,.62), smoothstep(.12,.65,1-c))*Tint, 1, sch4);  /* silver head on, turning to gold aslant */
+ o=(lerp(a1,b1,mx)*F1 + lerp(a2,b2,mx)*F2*(1-F1)*(1-F1))*coat; }
 /* where the pane is: centimetres right of and above its middle */
 float3 upw=UpW-n*dot(UpW,n); if (length(upw)<.25) upw=NoseW-n*dot(NoseW,n); upw=normalize(upw); float3 rt=cross(upw,n);
 /* p comes from the pane's UV and its size alone: anything taken from screen derivatives steps from one triangle to the next */
 float2 a_=(U-.5)*float2(Su,Sv); bool vup=abs(dot(Tv,upw))>=abs(dot(Tu,upw));
 float2 p=vup? float2(a_.x*(dot(Tu,rt)<0?-1:1), a_.y*(dot(Tv,upw)<0?-1:1)) : float2(a_.y*(dot(Tv,rt)<0?-1:1), a_.x*(dot(Tu,upw)<0?-1:1));
 float tall=vup?Sv:Su, wide=vup?Su:Sv;
-float d=min(min(U.x,1-U.x)*Su,min(U.y,1-U.y)*Sv); float fd=max(fwidth(d),.05); float seal=1-smoothstep(3.2-fd,3.2+fd,d);
+float seal=1-smoothstep(3.2-fd,3.2+fd,d);
 float2 pv=p-float2(0,-tall*.56); float rr=length(pv), an=atan2(pv.x,pv.y); float R1=min(tall*.94,wide*.66), R0=R1*.22; float fr=max(fwidth(rr),.05);
 float has=step(.25,dot(n,NoseW))*step(30,tall); float wiped=has*smoothstep(R0-3,R0+3,rr)*smoothstep(R1+9,R1-4,rr)*smoothstep(1.22,.96,abs(an));
 float nz=q.n(float3(p/17,Su*.1))*.6+q.n(float3(p/4.5,2))*.4; float nz2=q.n(float3(p/1.6,7));
@@ -153,16 +181,18 @@ o+=float3(.62,.56,.47)*dust*S.w*day*(.008+.14*pow(g,16));
 /* pits and wiper scores: dark until the Sun is nearly in the mirror */
 if (day>0 && g>.85) { float2 cl=p/2.6; float2 id=floor(cl); float h1=q.h(float3(id,13)), h2=q.h(float3(id,29)); if (h1>.95) { float2 dp=(frac(cl)-.2-.6*float2(h2,frac(h2*31)))*2.6; float fpix=max(length(fwidth(p)),.02); float rad=max(.09,fpix*.6); o+=float3(1,.96,.90)*S.w*exp(-dot(dp,dp)/(rad*rad))*min(1,.015/(rad*rad))*pow(g,90)*6; }
  float ring=rr*.23+2.2*q.n(float3(an*2,rr*.03,4)); float w_=max(fwidth(ring),.01); float line_=(1-smoothstep(w_*.5,w_*1.4,abs(frac(ring)-.5)))*step(.7,q.h(float3(floor(ring),2,9)))*smoothstep(.55,.75,q.n(float3(an*5,floor(ring),3)))*saturate(.06/w_); o+=float3(1,.96,.90)*S.w*line_*wiped*pow(g,60)*.25; }
+/* a streak of Sun along the fine scratches, where the pane leans toward it */
+if (day>0) { float3 hv=normalize(v+q.s); float3 off_=hv-n1*dot(hv,n1); float k=dot(off_,Tu)/.05; o+=float3(1,.90,.70)*S.w*day*pow(saturate(dot(hv,n1)),10)*exp(-k*k)*(.35+.9*q.n(float3(p.y*1.3,p.x*.04,3)))*.075; }
 /* the seal: black rubber with a lit shoulder */
 float3 rub=float3(.022,.021,.020)*(day*2.6+.22)+float3(.05,.05,.052)*F1*day*exp(-pow((d-2.4)/.7,2));
 o=lerp(o,rub,seal);
 float a=1-(1-F1)*(1-F2)*Pass; a=saturate(a+dust*.05*(.3+day)); a=lerp(a,1,seal);
 return float4(o,a);"""
     sz = E(m, u.MaterialExpressionTextureCoordinate, 0, 0); sz.set_editor_property("coordinate_index", 1)
-    c = hl(m, body, "FLOAT4", Sz=sz, N=E(m, u.MaterialExpressionPixelNormalWS, 0, 0), V=E(m, u.MaterialExpressionCameraVectorWS, 0, 0), X=E(m, u.MaterialExpressionWorldPosition, 0, 0), U=E(m, u.MaterialExpressionTextureCoordinate, 0, 0), B=shared(m, "EnvBall"), K=shared(m, "EnvTint"), S=shared(m, "EnvSun"), G=shared(m, "EnvGround"), H=shared(m, "EnvShip"), Y=shared(m, "EnvSky"), Rk=(cpd, "RGBA"), UpW=up, NoseW=nose, Tint=k3(m, tint), F=k3(m, (f_out, f_in, 0)), Pass=k1(m, pass_))
+    c = hl(m, body, "FLOAT4", Sz=sz, CA=cpd4("CapA", 4), HA=cpd4("BoxA", 8), CB=cpd4("CapB", 12), HB=cpd4("BoxB", 16), Mx=cpd4("CapMix", 20), TA=tob("A"), TB=tob("B"), N=E(m, u.MaterialExpressionPixelNormalWS, 0, 0), V=E(m, u.MaterialExpressionCameraVectorWS, 0, 0), X=E(m, u.MaterialExpressionWorldPosition, 0, 0), U=E(m, u.MaterialExpressionTextureCoordinate, 0, 0), B=shared(m, "EnvBall"), K=shared(m, "EnvTint"), S=shared(m, "EnvSun"), G=shared(m, "EnvGround"), H=shared(m, "EnvShip"), Y=shared(m, "EnvSky"), Rk=(cpd, "RGBA"), UpW=up, NoseW=nose, Tint=k3(m, tint), F=k3(m, (f_out, f_in, 0)), Pass=k1(m, pass_))
     def mask(r, a): q = E(m, u.MaterialExpressionComponentMask, 0, 0); [q.set_editor_property(k, v) for k, v in (("r", r), ("g", r), ("b", r), ("a", a))]; con(c, q); return q
     out(mask(True, False), P.MP_EMISSIVE_COLOR); out(mask(False, True), P.MP_OPACITY); MEL.recompile_material(m); EAL.save_loaded_asset(m); return m
-SHIP["M_window"] = pane("W_window", "/Game/Play", (.93, .97, 1.05), .058, .034, .93)
+SHIP["M_window"] = pane("W_window", "/Game/Play", (1.0, 1.0, 1.0), .22, .08, .82)
 # ---- end canopies
 u.load_module("StaticMeshEditor"); SME = u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
 def boat_lods(a):  # lighter copies by how much of the picture's height a part fills, and no shadow from fittings under 15 cm

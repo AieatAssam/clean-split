@@ -4,7 +4,7 @@ import bpy, bmesh, sys, pathlib, math, random, json
 from mathutils import Vector as V, Matrix, noise
 ROOT = pathlib.Path(__file__).resolve().parents[2]; A = sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else []; ONLY = A[1].split(",") if len(A) > 1 else None
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; C = 6.0; R = random.Random(4)
-COL = dict(white=(.70, .68, .64), orange=(.42, .115, .035), grey=(.19, .195, .20), deck=(.062, .064, .066), steel=(.30, .29, .28), bare=(.74, .735, .72), dark=(.03, .03, .032), foil=(.75, .60, .36), radiator=(.05, .051, .055), solar=(.012, .016, .035), lamp=(1, .93, .82), block=(.17, .155, .14), rubble=(.13, .125, .12), hot=(1, .32, .08), glass=(.02, .02, .025), red=(1, .06, .03), yellow=(.62, .36, .03), room=(.9, .62, .34))
+COL = dict(white=(.70, .68, .64), orange=(.42, .115, .035), grey=(.19, .195, .20), deck=(.062, .064, .066), steel=(.30, .29, .28), bare=(.74, .735, .72), dark=(.03, .03, .032), foil=(.75, .60, .36), radiator=(.05, .051, .055), solar=(.012, .016, .035), lamp=(1, .93, .82), block=(.17, .155, .14), rubble=(.13, .125, .12), hot=(1, .32, .08), glass=(.02, .02, .025), red=(1, .06, .03), yellow=(.62, .36, .03), room=(.9, .62, .34), chute=(.30, .29, .28))
 MAT = {}
 for n, c in COL.items():
     m = bpy.data.materials.new("Y_"+n); b = next(q for q in m.node_tree.nodes if q.type == "BSDF_PRINCIPLED"); b.inputs["Base Color"].default_value = (*c, 1); b.inputs["Roughness"].default_value = .3 if n in ("solar", "glass", "foil") else .55; b.inputs["Metallic"].default_value = {"steel": .7, "foil": 1, "bare": 1}.get(n, 0); MAT[n] = m
@@ -133,7 +133,10 @@ def ConveyorArm(b):  # reaches from the hub to the cell edge along +X: an open t
 @model
 def Hopper(b):
     x, y = base(b, 2, 2); b.frame(4.3, 4.3, .3, 4.4, .3)
-    g = bmesh.ops.create_cone(b.bm, cap_ends=False, segments=4, radius1=1.5, radius2=7.0, depth=4.6)["verts"]; bmesh.ops.transform(b.bm, matrix=Matrix.Translation((0, 0, 4.6)) @ Matrix.Rotation(math.pi/4, 4, "Z"), verts=g); fs = list({f for v in g for f in v.link_faces}); b.add(g, "steel"); r = bmesh.ops.solidify(b.bm, geom=fs, thickness=.16)
+    g = bmesh.ops.create_cone(b.bm, cap_ends=False, segments=4, radius1=1.5, radius2=7.0, depth=4.6)["verts"]; bmesh.ops.transform(b.bm, matrix=Matrix.Translation((0, 0, 4.6)) @ Matrix.Rotation(math.pi/4, 4, "Z"), verts=g); fs = list({f for v in g for f in v.link_faces}); b.add(g, "steel"); r = bmesh.ops.solidify(b.bm, geom=fs, thickness=.16); k = b.slot("chute")
+    for f in set(fs) | {q for q in r["geom"] if isinstance(q, bmesh.types.BMFace)}:  # the inside is its own finish (Y_chute in tools/build_yard.py): steel that ore has slid down for years
+        f.normal_update(); c = f.calc_center_median()
+        if f.normal.z > .2 and f.normal.x*c.x+f.normal.y*c.y < 0: f.material_index = k
     for a in range(4):
         q = Matrix.Rotation(a*math.pi/2, 3, "Z"); p = q @ V((0, 4.95, 6.95)); b.box(p, (10.2, .4, .5) if a % 2 == 0 else (.4, 10.2, .5), "orange", .05)
         for i in (-3, -1, 1, 3): lo, hi = q @ V((i*.42, 1.35, 2.7)), q @ V((i*1.18, 4.75, 6.6)); b.cyl(lo, hi, .10, "grey", n=8)
@@ -332,7 +335,13 @@ def Pad(b):  # where the ship lands: 30 m across
         a = i/24*math.tau; c = V((math.cos(a)*14.6, math.sin(a)*14.6, .03)); d = V((-math.sin(a), math.cos(a), 0)); b.cyl(c, c+V((0, 0, .05)), .24, "steel", n=20); b.cyl(c+V((0, 0, .05)), c+V((0, 0, .15)), .15, "grey", n=16); b.cyl(c+V((0, 0, .15)), c+V((0, 0, .18)), .15, "steel", r2=.09, n=16)
         if i % 2: [b.cyl(c+d*k*.12+V((0, 0, .10)), c+d*k*.156+V((0, 0, .10)), .034, "lamp", n=10) for k in (-1, 1)]
         for k in (-1, 1): q = V((math.cos(a), math.sin(a), 0)); b.pipe([c+q*k*.10-d*.22, c+q*k*.10-d*.22+V((0, 0, .22)), c+q*k*.10+d*.22+V((0, 0, .22)), c+q*k*.10+d*.22], .014, "yellow", False)
-    for i in range(3): a = i/3*math.tau; c, s = math.cos(a), math.sin(a); b.box((c*7, s*7, .05), (5, .5, .04), "yellow", 0, Matrix.Rotation(a, 3, "Z").to_quaternion())
+    P_ = random.Random(31); k = b.slot("yellow")
+    for i in range(3):  # three marks to set down by. Paint, not planks: it lies on the coating, and boots and feet have taken it off in flakes, most of all at the ends
+        M = Matrix.Rotation(i/3*math.tau, 4, "Z") @ Matrix.Translation((7, 0, .034)); nx, ny = 125, 12; g = [[b.bm.verts.new(M @ V(((x/nx-.5)*5+(P_.uniform(-.016, .016) if 0 < x < nx else P_.uniform(-.006, .006)), (y/ny-.5)*.5+(P_.uniform(-.016, .016) if 0 < y < ny else P_.uniform(-.004, .004)), 0))) for y in range(ny+1)] for x in range(nx+1)]
+        for x in range(nx):
+            for y in range(ny):
+                e = max(abs((x+.5)/nx-.5)*2, .55*abs((y+.5)/ny-.5)*2); w = noise.noise(V((x*.12+i*9, y*.3, 3.1)))*.5+noise.noise(V((x*.42, y*.62+i*7, 8.2)))*.3+noise.noise(V((x*1.1, y*1.3, i*5.5)))*.2
+                if w+e*.42 < .50: b.bm.faces.new((g[x][y], g[x+1][y], g[x+1][y+1], g[x][y+1])).material_index = k
     for k in (-1, 1): b.pipe([(k*13, 6, -.5), (k*13, 6, 2.2), (k*11, 6, 2.6)], .28, "white")
 @model
 def Hab(b):  # the lived-in end: warm windows against all that grey
@@ -349,6 +358,24 @@ def PadBase(b):  # what stays put of the cradle that holds the Wren: four shoes 
         for s in (-1, 1): b.box((x, s*2.35, .09), (1.1, .9, .18), "steel", .02); [b.cyl((x+i*.42, s*2.35+j*.32, .18), (x+i*.42, s*2.35+j*.32, .25), .05, "dark", n=8) for i in (-1, 1) for j in (-1, 1)]; [b.box((x+k*.24, s*2.35, .26), (.07, .34, .26), "steel", .01) for k in (-1, 1)]; b.cyl((x-.34, s*2.35, .27), (x+.34, s*2.35, .27), .06, "bare", n=12)
     b.box((3.9, -4.1, .12), (1.3, 1.3, .24), "steel", .03); b.cyl((3.9, -4.1, .24), (3.9, -4.1, .34), .34, "bare", n=24)
     for i, m in enumerate(("dark", "orange", "steel")): b.pipe([(3.72+i*.18, -3.75, .5), (3.72+i*.18, -3.6, .10), (3.9+i*.18, -3.1, .06), (5.6+i*.16, -3.0-i*.12, .06)], .045, m, flange=False)
+@model
+def PadShoe(b):  # the pad is 30 m across and the Auk stands 32 m wide over her forward feet: two round plates on arms off the rim take them. Origin on the pad, ship's nose along X
+    for s in (-1, 1):
+        c = V((16.07, s*10.24, 0)); r = c.normalized(); t = V((-r.y, r.x, 0)); q = Matrix.Rotation(math.atan2(r.y, r.x), 3, "Z").to_quaternion(); root = r*14.75
+        b.cyl(c+V((0, 0, -.42)), c+V((0, 0, 0)), 3.0, "grey", n=48); b.cyl(c, c+V((0, 0, .03)), 2.85, "deck", n=48); b.cyl(c+V((0, 0, -.62)), c+V((0, 0, -.42)), 1.5, "steel", n=24)
+        for k in (-1, 1):  # two box beams from the rim, deeper at the root, with a bolted foot on the pad's edge
+            a0, a1 = root+t*k*.95+V((0, 0, -.44)), c+t*k*.95-r*1.2+V((0, 0, -.55)); m = (a0+a1)/2; L = (a1-a0).length; b.box(m, (L, .34, .46), "grey", .02, q); b.box(a0+r*.9+V((0, 0, -.22)), (1.9, .30, .30), "grey", .02, q); b.box(root+t*k*.95+r*.06+V((0, 0, -.42)), (.10, .62, .70), "steel", .01, q)
+            for j in range(4): h = root+t*(k*.95+(-.22 if j % 2 else .22))+r*.12+V((0, 0, -.22-.40*(j//2))); b.cyl(h, h+r*.05, .045, "dark", n=8)
+            b.cyl(c+t*k*.95-r*1.2+V((0, 0, -.42)), c+t*k*.95-r*1.2+V((0, 0, -.36)), .12, "dark", n=10)
+        for j in range(4): x = .35+j/3*(c.length-3.05-15.1); p0 = r*(15.1+x); b.box(p0+V((0, 0, -.50)), (.12, 2.2, .14), "steel", .01, q)  # ties between the beams, and a grating to walk out on
+        m = r*(15.0+(c.length-2.85-15.0)/2); b.box(m+V((0, 0, -.02)), (c.length-2.85-15.0+.3, 1.1, .05), "deck", 0, q); e0, e1 = r*14.9, c-r*2.8
+        for k in (-1, 1): b.rail([tuple((e0+t*k*.6)[:2]), tuple((e1+t*k*.6)[:2])], 0)
+        for k in (-1, 1):  # and what you see from outside: a beam to each flank of the plate, splayed along the rim, its top level with the deck
+            a0, a1 = root+t*k*3.5+V((0, 0, -.30)), c+t*k*2.95-r*.2+V((0, 0, -.30)); d_ = a1-a0; qq = Matrix.Rotation(math.atan2(d_.y, d_.x), 3, "Z").to_quaternion(); b.box((a0+a1)/2, (d_.length+.3, .40, .56), "grey", .03, qq); b.box((a0+a1)/2+V((0, 0, .285)), (d_.length+.3, .52, .03), "steel", 0, qq); b.box((a0+a1)/2+V((0, 0, -.285)), (d_.length+.3, .52, .03), "steel", 0, qq)
+            b.box(c+t*k*2.98+V((0, 0, -.25)), (1.5, .36, .46), "steel", .03, q); [b.cyl(c+t*k*3.17+r*e*.5+V((0, 0, -.25+f*.12)), c+t*k*3.21+r*e*.5+V((0, 0, -.25+f*.12)), .05, "dark", n=8) for e in (-1, 1) for f in (-1, 1)]
+            g = (a0-V((0, 0, a0.z))).normalized(); b.box(g*15.04+V((0, 0, -.36)), (.10, 1.1, .74), "steel", .01, Matrix.Rotation(math.atan2(g.y, g.x), 3, "Z").to_quaternion()); [b.cyl(g*15.08+V((-g.y, g.x, 0))*e*.4+V((0, 0, -.36+f*.25)), g*15.13+V((-g.y, g.x, 0))*e*.4+V((0, 0, -.36+f*.25)), .05, "dark", n=8) for e in (-1, 1) for f in (-1, 1)]
+            for u_ in (.3, .7): p0 = a0.lerp(a1, u_); p1 = r*(15.2+u_*.8)+t*k*.95+V((0, 0, -.44)); b.cyl(p0, p1, .07, "steel", n=8)
+        for j in range(12): a = j/12*math.tau; h = c+V((math.cos(a)*2.72, math.sin(a)*2.72, .03)); b.cyl(h, h+V((0, 0, .04)), .07, "steel", n=8)
 @model
 def PadLatch(b):  # one post with its hook, seen from its hinge: it stands on the +Y side, leans in to the ship and falls back about X when it lets go
     p = V((0, 2.35, .27)); q = lambda *c: tuple(V(c)-p)

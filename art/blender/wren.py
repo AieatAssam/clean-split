@@ -217,8 +217,8 @@ def radiator(x, y, lean):
     M = Matrix.Translation((x, y, H+.32))@Euler((lean, 0, 0)).to_matrix().to_4x4(); W, Hh = 2.5, 2.35
     def loc(o): o.matrix_world = M@o.matrix_world; return o
     loc(box("rad_core", (0, 0, .35+Hh/2), (W, .035, Hh), RAD, .004)).matrix_world = M@Matrix.Translation((0, 0, .35+Hh/2))
-    for j in range(46):
-        o = box("rad_fin", (0, 0, 0), (.010, .085, Hh-.1), RAD, 0); o.matrix_world = M@Matrix.Translation((-W/2+.06+j*(W-.12)/45, 0, .35+Hh/2))
+    for j in range(4):  # a flat panel with its coolant lines let in nearly flush: 46 thin fins drew as a flickering grid at any distance
+        o = box("rad_fin", (0, 0, 0), (.06, .047, Hh-.1), RAD, .004); o.matrix_world = M@Matrix.Translation((-W/2+W*(j+.5)/4, 0, .35+Hh/2))
     for a, b in (((-W/2, .35), (W/2, .35)), ((-W/2, .35+Hh), (W/2, .35+Hh)), ((-W/2, .35), (-W/2, .35+Hh)), ((W/2, .35), (W/2, .35+Hh))): rod("rad_frame", M@V((a[0], 0, a[1])), M@V((b[0], 0, b[1])), .038, ALU)
     for dx in (-.8, .8): rod("rad_leg", M@V((dx, 0, .35)), V((x+dx, math.copysign(H, y), H)), .036, WHITE); rod("rad_hinge", M@V((dx-.14, 0, .35)), M@V((dx+.14, 0, .35)), .065, STEEL)
     hose("coolant", [M@V((-.8, .05, .35)), M@V((-.9, .12, .1)), (x-.9, y*.8, H+.1), (x-.9, y*.6, .7)], .022, CABLE)

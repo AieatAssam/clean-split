@@ -11,6 +11,7 @@
 #include "Look.h"
 #include "Ore.h"
 #include "Screen.h"
+#include "Story.h"
 #include "World.h"
 #include "Rules/Hulls.h"
 using namespace ob;
@@ -53,7 +54,7 @@ static void Lights(AOreGameMode* G, AOrePawn* P, bool on, double bright = 1) {  
 	for (int i = 0; i < 2; i++) {
 		if (on && !Beam[i].IsValid()) { auto* c = NewObject<USpotLightComponent>(P); c->SetupAttachment(P->GetRootComponent()); c->SetIntensityUnits(ELightUnits::Candelas); c->SetIntensity(42000); c->SetAttenuationRadius(14000); c->SetInnerConeAngle(6); c->SetOuterConeAngle(15); c->SetLightColor(FLinearColor(1, .96f, .9f)); c->SetCastShadows(i == 0); c->RegisterComponent(); Beam[i] = c; Bulb[i] = G->Put(G->Mesh(TEXT("/Game/Play/SM_Ball")), FTransform::Identity, false); Bulb[i]->SetMaterial(0, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Play/Y_lamp"))); Bulb[i]->SetCastShadow(false); }
 		if (Beam[i].IsValid()) { Beam[i]->SetVisibility(on); if (Bulb[i].IsValid()) Bulb[i]->SetVisibility(on); } if (!on || !Beam[i].IsValid()) continue;
-		const FVector at = P->GetActorTransform().TransformPosition((i ? P->Lamp2 : P->Lamp)->GetRelativeLocation() + FVector(6, 0, 0)); const FVector to = (AOreGameMode::Pad() + FVector(i ? 260 : -260, 0, 0) - at).GetSafeNormal(); Beam[i]->SetIntensity(float(42000 * bright)); Beam[i]->SetWorldLocationAndRotation(at + to * 950, to.Rotation());  /* it begins ahead of her, or it would burn a white patch on her own nose */ if (Bulb[i].IsValid()) Bulb[i]->SetWorldTransform(FTransform(FQuat::Identity, at, FVector(17. / FMath::Max(1., double(Bulb[i]->GetStaticMesh()->GetBounds().BoxExtent.X)))));
+		const FVector at = P->GetActorTransform().TransformPosition((i ? P->Lamp2 : P->Lamp)->GetRelativeLocation() + FVector(6, 0, 0)); const FVector to = (AOreGameMode::Pad() + FVector(i ? 260 : -260, 0, 0) - at).GetSafeNormal(); { const double m = FVector::Dist(at + to * 950, AOreGameMode::Pad()) / 100; Beam[i]->SetIntensity(float(FMath::Clamp(5.4 * m * m, 300., 42000.) * bright)); }  /* a pool of light of the same strength on the pad however far off she holds: at one strength for all, the pad went white under the near ones */ Beam[i]->SetWorldLocationAndRotation(at + to * 950, to.Rotation());  /* it begins ahead of her, or it would burn a white patch on her own nose */ if (Bulb[i].IsValid()) Bulb[i]->SetWorldTransform(FTransform(FQuat::Identity, at, FVector(17. / FMath::Max(1., double(Bulb[i]->GetStaticMesh()->GetBounds().BoxExtent.X)))));
 	}
 }
 static bool Wide(const AOrePawn* P) { int w = 16, h = 9; if (auto* pc = Cast<APlayerController>(P->GetController())) pc->GetViewportSize(w, h); return w > h * 1.9; }  // a phone: the pages take more of it
@@ -67,7 +68,7 @@ static void Look_(AOreGameMode* G, AOrePawn* P, float Dt) {
 		if (Mine == ELook::Ship) { Lights(G, P, false); if (P->Mode == EMode::Docked) P->SetActorTransform(Berthed(P)); } if (want == ELook::None) { P->FreeCam = false; P->CamPos = P->Cam->GetComponentLocation(); P->CamLook = P->CamPos + P->Cam->GetForwardVector() * 3000; if (Mine == ELook::Site) P->CamPos = FVector(1e12); } Mine = want; Slow = 0; Shown_ = -1; Since = 0; }
 	if (site) { const double k = fov < 20 ? 0 : FMath::Sin(G->Clock * .05) * 3, back = fov < 20 ? 1 : Wide(P) ? 1.6 : 1.32; if (fov < 20) fov *= Wide(P) ? 1.5f : 1.25f; Aim_(P, see + (eye - see).RotateAngleAxis(k, FVector::UpVector) * back, see, fov, Since == 0, Dt); Since += Dt; }
 	if (ship) {  /* nose to the pad, her feet above it, clear of its far rim whatever her length. The lens stands still, so a step in the list changes the ship and nothing else */
-		if (Shown_ != P->Worn) { Shown_ = P->Worn; Since = 0; } const FVector pad = AOreGameMode::Pad(), w = Lane(); const FBox b = Hull_Box(P); const double half = .5 * FMath::Max(b.GetSize().X, b.GetSize().Y), s = G->Clock, come = FMath::Pow(1 - FMath::Clamp(Since / 1.3, 0., 1.), 3.); const FVector hold = pad - w * (1750 + half * .95 + FMath::Max(0., half - 1900) * 1.6) + FVector(0, 0, 600 - b.Min.Z);
+		if (Shown_ != P->Worn) { Shown_ = P->Worn; Since = 0; if (Story::Say().Text.StartsWith(TEXT("That is the "))) Story::Hurry(); }  /* what Rosa was saying about the last boat is not about this one */ const FVector pad = AOreGameMode::Pad(), w = Lane(); const FBox b = Hull_Box(P); const double half = .5 * FMath::Max(b.GetSize().X, b.GetSize().Y), s = G->Clock, come = FMath::Pow(1 - FMath::Clamp(Since / 1.3, 0., 1.), 3.); const FVector hold = pad - w * (1750 + half * .95 + FMath::Max(0., half - 1900) * 1.6) + FVector(0, 0, 600 - b.Min.Z);
 		P->SetActorLocationAndRotation(hold + FVector(26 * FMath::PerlinNoise1D(s * .13), 26 * FMath::PerlinNoise1D(s * .11 + 40), 30 * FMath::PerlinNoise1D(s * .17 + 90)) + (FVector(0, 0, 380) - w * 1500) * come, FRotator(-1.5 - 2 * come + .7 * FMath::PerlinNoise1D(s * .15 + 7), 101 + FMath::PerlinNoise1D(s * .1 + 21), 1.2 * FMath::PerlinNoise1D(s * .12 + 63))); Lights(G, P, true); Since += Dt;
 		const bool ph = Wide(P); Aim_(P, pad + w * (ph ? 5200 : 4700) + FVector(0, 0, 760), pad - w * 3400 + FVector(0, 0, 900), ph ? 50 : 42, false, Dt);
 	}

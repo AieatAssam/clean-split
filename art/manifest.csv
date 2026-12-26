@@ -12,6 +12,8 @@ Film/SM_Dunes.uasset,art/blender/film.py,Blender,own work,draft
 Film/SM_Flake.uasset,art/blender/film.py,Blender,own work,draft
 Film/SM_Flyer.uasset,art/blender/film.py,Blender,own work,draft
 Film/SM_Globe.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_HaulCargo.uasset,art/blender/film.py,Blender,own work,draft
+Film/SM_HaulCargo2.uasset,art/blender/film.py,Blender,own work,draft
 Film/SM_Hauler.uasset,art/blender/film.py,Blender,own work,draft
 Film/SM_HoldGlass.uasset,art/blender/film.py,Blender,own work,draft
 Film/SM_HoldNeedle.uasset,art/blender/film.py,Blender,own work,draft
@@ -48,34 +50,33 @@ Film/SM_VoyageHull.uasset,art/blender/film.py,Blender,own work,draft
 Fonts/Barlow-Medium.ttf,github.com/jpt/barlow,Barlow typeface,SIL Open Font License 1.1,draft
 Fonts/Barlow-OFL.txt,github.com/jpt/barlow,Barlow typeface,SIL Open Font License 1.1,draft
 Fonts/Barlow-Regular.ttf,github.com/jpt/barlow,Barlow typeface,SIL Open Font License 1.1,draft
-Gunnel/M_Gunnel.uasset,tools/build_look.py,Unreal,own work,draft
-Gunnel/M_GunnelHard.uasset,tools/build_look.py,Unreal,own work,draft
-Gunnel/M_GunnelVisor.uasset,tools/build_look.py,Unreal,own work,draft
-Gunnel/M_Line.uasset,tools/build_look.py,Unreal,own work,draft
-Gunnel/M_LineDark.uasset,tools/build_look.py,Unreal,own work,draft
-Gunnel/M_LineKnot.uasset,tools/build_look.py,Unreal,own work,draft
-Gunnel/M_LineOrange.uasset,tools/build_look.py,Unreal,own work,draft
-Gunnel/M_LineSteel.uasset,tools/build_look.py,Unreal,own work,draft
-Gunnel/SK_Gunnel.uasset,tools/build_look.py,Unreal,own work,draft
-Gunnel/SK_Gunnel_Skeleton.uasset,tools/build_look.py,Unreal,own work,draft
-Gunnel/SM_LineBolt.uasset,tools/build_look.py,Unreal,own work,draft
-Gunnel/SM_LineEnd.uasset,tools/build_look.py,Unreal,own work,draft
-Gunnel/SM_LineFray.uasset,tools/build_look.py,Unreal,own work,draft
-Gunnel/SM_LineKnife.uasset,tools/build_look.py,Unreal,own work,draft
-Gunnel/SM_LineSnap.uasset,tools/build_look.py,Unreal,own work,draft
-Gunnel/SM_LineStrap.uasset,tools/build_look.py,Unreal,own work,draft
-Gunnel/SM_PilotSeated.uasset,tools/build_look.py,Unreal,own work,draft
-Gunnel/SM_PilotSeatedHead.uasset,tools/build_look.py,Unreal,own work,draft
-Gunnel/gunnel_color.uasset,tools/build_look.py,Unreal,own work,draft
-Gunnel/gunnel_hard_color.uasset,tools/build_look.py,Unreal,own work,draft
-Gunnel/gunnel_hard_normal.uasset,tools/build_look.py,Unreal,own work,draft
-Gunnel/gunnel_hard_rough.uasset,tools/build_look.py,Unreal,own work,draft
-Gunnel/gunnel_normal.uasset,tools/build_look.py,Unreal,own work,draft
-Gunnel/gunnel_rough.uasset,tools/build_look.py,Unreal,own work,draft
-Gunnel/line_color.uasset,tools/build_look.py,Unreal,own work,draft
-Gunnel/line_normal.uasset,tools/build_look.py,Unreal,own work,draft
-Gunnel/line_rough.uasset,tools/build_look.py,Unreal,own work,draft
-Gunnel/weave_normal.uasset,tools/build_look.py,Unreal,own work,draft
+Gunnel/M_Gunnel.uasset,tools/build_gunnel.py,Unreal,own work,draft
+Gunnel/M_GunnelHard.uasset,tools/build_gunnel.py,Unreal,own work,draft
+Gunnel/M_GunnelVisor.uasset,tools/build_gunnel.py,Unreal,own work,draft
+Gunnel/M_Line.uasset,tools/build_gunnel.py,Unreal,own work,draft
+Gunnel/M_LineDark.uasset,tools/build_gunnel.py,Unreal,own work,draft
+Gunnel/M_LineKnot.uasset,tools/build_gunnel.py,Unreal,own work,draft
+Gunnel/M_LineOrange.uasset,tools/build_gunnel.py,Unreal,own work,draft
+Gunnel/M_LineSteel.uasset,tools/build_gunnel.py,Unreal,own work,draft
+Gunnel/SK_Gunnel.uasset,art/blender/gunnel.py,Blender,own work,draft
+Gunnel/SK_Gunnel_Skeleton.uasset,art/blender/gunnel.py,Blender,own work,draft
+Gunnel/SM_LineBolt.uasset,art/blender/rope.py,Blender,own work,draft
+Gunnel/SM_LineEnd.uasset,art/blender/rope.py,Blender,own work,draft
+Gunnel/SM_LineFray.uasset,art/blender/rope.py,Blender,own work,draft
+Gunnel/SM_LineKnife.uasset,art/blender/rope.py,Blender,own work,draft
+Gunnel/SM_LineSnap.uasset,art/blender/rope.py,Blender,own work,draft
+Gunnel/SM_PilotSeated.uasset,art/blender/gunnel.py,Blender,own work,draft
+Gunnel/SM_PilotSeatedHead.uasset,art/blender/gunnel.py,Blender,own work,draft
+Gunnel/gunnel_color.uasset,art/blender/gunnel.py,Blender,own work,draft
+Gunnel/gunnel_hard_color.uasset,art/blender/gunnel.py,Blender,own work,draft
+Gunnel/gunnel_hard_normal.uasset,art/blender/gunnel.py,Blender,own work,draft
+Gunnel/gunnel_hard_rough.uasset,art/blender/gunnel.py,Blender,own work,draft
+Gunnel/gunnel_normal.uasset,art/blender/gunnel.py,Blender,own work,draft
+Gunnel/gunnel_rough.uasset,art/blender/gunnel.py,Blender,own work,draft
+Gunnel/line_color.uasset,art/blender/rope.py,Blender,own work,draft
+Gunnel/line_normal.uasset,art/blender/rope.py,Blender,own work,draft
+Gunnel/line_rough.uasset,art/blender/rope.py,Blender,own work,draft
+Gunnel/weave_normal.uasset,art/blender/rope.py,Blender,own work,draft
 Mannequin/Character/Mesh/SK_Mannequin.uasset,Unreal Engine 5.9 template content,"Epic Games; body under the 1903 pilot's clothes, never packaged",Unreal Engine EULA,draft
 Mannequin/Character/Mesh/SK_Mannequin_PhysicsAsset.uasset,Unreal Engine 5.9 template content,"Epic Games; body under the 1903 pilot's clothes, never packaged",Unreal Engine EULA,draft
 Mannequin/Character/Mesh/SK_Mannequin_Skeleton.uasset,Unreal Engine 5.9 template content,"Epic Games; body under the 1903 pilot's clothes, never packaged",Unreal Engine EULA,draft
@@ -300,6 +301,8 @@ Play/M_skin.uasset,tools/build_play.py,Unreal,own work,draft
 Play/M_skin_ice.uasset,tools/build_play.py,Unreal,own work,draft
 Play/M_stars.uasset,tools/build_play.py,Unreal,own work,draft
 Play/M_sun.uasset,tools/build_play.py,Unreal,own work,draft
+Play/RT_GlassA.uasset,tools/build_play.py,Unreal,own work,draft
+Play/RT_GlassB.uasset,tools/build_play.py,Unreal,own work,draft
 Play/SM_Ball.uasset,tools/build_play.py,Unreal,own work,draft
 Play/SM_Ceres.uasset,art/blender/ceres.py,"Dawn height model by DLR, via USGS (Ceres_Dawn_FC_HAMO_DTM_DLR_Global_60ppd_Oct2016.tif); tint from PIA20354, salts from PIA21906","Public data, credit NASA/JPL-Caltech/UCLA/MPS/DLR/IDA",draft
 Play/W_aluminium.uasset,tools/build_play.py,Unreal,own work,draft
@@ -382,6 +385,8 @@ Play/Y_leaf3.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_leafA.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_leafB.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_linen.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_lmblack.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_lmskin.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_mirror.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_moon.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_nail.uasset,tools/build_play.py,Unreal,own work,draft
@@ -392,6 +397,7 @@ Play/Y_pane.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_paving.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_plaster.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_print.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_propblur.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_radiator.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_red.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_red_.uasset,tools/build_play.py,Unreal,own work,draft
@@ -402,6 +408,11 @@ Play/Y_roofglass.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_room.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_rubber.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_rubble.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_sailfoil.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_saillamp.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_sailsolar.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_sailsteel.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_sailwhite.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_sand.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_sandpath.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_shirt.uasset,tools/build_play.py,Unreal,own work,draft
@@ -409,12 +420,15 @@ Play/Y_skin.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_slab.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_soil.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_solar.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_sputnik.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_sputrim.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_stair.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_steel.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_strap.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_suit.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_tankpaint.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_white.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_wire.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_wood.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_wool1.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_wool2.uasset,tools/build_play.py,Unreal,own work,draft
@@ -570,6 +584,7 @@ Textures/dust_normal.uasset,tools/make_film_maps.py,"Generated, numpy",own work,
 Textures/earth_clouds.uasset,"owner's own project aetherdrift, Art/make_cinematic_textures.py","Generated, numpy",own work,draft
 Textures/earth_land.uasset,tools/make_earth_maps.py,NASA Blue Marble; fine cloud from our own map,"Free to use, credit NASA Earth Observatory",draft
 Textures/earth_lights.uasset,"owner's own project aetherdrift, Art/make_cinematic_textures.py","Generated, numpy",own work,draft
+Textures/earth_puff.uasset,"owner's own project aetherdrift, Art/make_cinematic_textures.py","Generated, numpy",own work,draft
 Textures/earth_sky.uasset,tools/make_earth_maps.py,NASA Blue Marble; fine cloud from our own map,"Free to use, credit NASA Earth Observatory",draft
 Textures/earth_surface.uasset,"owner's own project aetherdrift, Art/make_cinematic_textures.py","Generated, numpy",own work,draft
 Textures/foil_color.uasset,art/blender/maps.py,Codex image + Blender,own work,draft
@@ -1220,10 +1235,13 @@ Yard/SM_WkPlateSet.uasset,art/blender/works.py,Blender,own work,draft
 Yard/SM_WkPlates.uasset,art/blender/works.py,Blender,own work,draft
 Yard/SM_WkRadar.uasset,art/blender/works.py,Blender,own work,draft
 Yard/SM_WkRelay.uasset,art/blender/works.py,Blender,own work,draft
+Yard/SM_WkRelayFoot.uasset,art/blender/works.py,Blender,own work,draft
 Yard/SM_WkRime.uasset,art/blender/works.py,Blender,own work,draft
 Yard/SM_WkRing.uasset,art/blender/works.py,Blender,own work,draft
 Yard/SM_WkSlip.uasset,art/blender/works.py,Blender,own work,draft
 Yard/SM_WkStack.uasset,art/blender/works.py,Blender,own work,draft
+Yard/SM_WkStack2.uasset,art/blender/works.py,Blender,own work,draft
+Yard/SM_WkStack3.uasset,art/blender/works.py,Blender,own work,draft
 Yard/SM_WkTools.uasset,art/blender/works.py,Blender,own work,draft
 Yard/SM_WkTower.uasset,art/blender/works.py,Blender,own work,draft
 Yard/SM_WkTrolley.uasset,art/blender/works.py,Blender,own work,draft

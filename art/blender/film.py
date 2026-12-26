@@ -1,7 +1,7 @@
 """Craft, sails and ground for the opening film, built with the yard's tools. One unit is a metre, noses point along +X.
 blender -b --factory-startup -P art/blender/film.py -- [sheet.png|-] [only,names]"""
 import pathlib, sys, numpy as np
-src = (pathlib.Path(__file__).parent/"yard.py").read_text(); head, tail = src.split("D = {}\n", 1); exec(head.replace("c.resolution_u = 4 if size > .3 else 2", "c.resolution_u = 6 if size > .1 else 3").replace("lamp=(1, .93, .82)", "cargo=(.3,.3,.3), rubber=(.018,.018,.019), worked=(.10,.095,.088), cityrock=(.13,.125,.12), bottle=(.20,.085,.045), worn=(.20,.195,.19), strap=(.05,.05,.052), glove=(.34,.31,.26), rime=(.8,.84,.88), pane=(1,.72,.40), leaf=(.055,.13,.03), soil=(.06,.045,.03), sandpath=(.34,.29,.22), red_=(.35,.05,.03), hazard=(.40,.23,.035), cast0=(.25,.235,.215), cast1=(.19,.175,.158), cast2=(.29,.262,.225), cast3=(.16,.155,.15), cast4=(.235,.180,.115), cast5=(.215,.140,.112), cast6=(.135,.150,.158), cast7=(.33,.315,.285), cast8=(.142,.150,.124), nail=(.42,.27,.215), palm=(.45,.275,.205), rib=(.33,.325,.31), roofglass=(.02,.02,.02), leaf2=(.07,.08,.035), leaf3=(.035,.055,.03), grass=(.058,.055,.034), claimice=(.12,.2,.24), plaster=(.24,.215,.18), stair=(.24,.215,.18), slab=(.17,.165,.155), tankpaint=(.10,.135,.125), rimed=(.55,.58,.6), brass=(.34,.24,.10), enamel=(.5,.48,.44), gaugewater=(.2,.35,.36), gaugeglass=(.3,.32,.32), linen=(.52,.50,.46), wool1=(.12,.085,.06), wool2=(.06,.068,.078), wool3=(.30,.19,.07), wool4=(.09,.13,.16), wool5=(.20,.07,.05), cloth_a=(.27,.075,.05), cloth_b=(.10,.15,.19), cloth_c=(.36,.25,.11), cloth_d=(.13,.14,.115), paving=(.30,.285,.26), chalk=(.42,.40,.37), cloth=(.66, .62, .54), wood=(.28, .15, .06), mirror=(.86, .87, .88), amber=(.62, .30, .08), print=(.15, .146, .14), blackfoil=(.05, .045, .04), suit=(.035, .033, .032), skin=(.42, .24, .16), hair=(.05, .03, .02), shirt=(.75, .73, .68), film=(.62, .60, .56), sand=(.42, .31, .20), moon=(.17, .165, .16), earth=(.1, .2, .4), lamp=(1, .93, .82)")); D = {}; PLAIN = {}
+src = (pathlib.Path(__file__).parent/"yard.py").read_text(); head, tail = src.split("D = {}\n", 1); exec(head.replace("c.resolution_u = 4 if size > .3 else 2", "c.resolution_u = 6 if size > .1 else 3").replace("lamp=(1, .93, .82)", "cargo=(.3,.3,.3), rubber=(.018,.018,.019), worked=(.10,.095,.088), cityrock=(.13,.125,.12), bottle=(.20,.085,.045), worn=(.20,.195,.19), strap=(.05,.05,.052), glove=(.34,.31,.26), rime=(.8,.84,.88), pane=(1,.72,.40), leaf=(.055,.13,.03), soil=(.06,.045,.03), sandpath=(.34,.29,.22), red_=(.35,.05,.03), hazard=(.40,.23,.035), cast0=(.25,.235,.215), cast1=(.19,.175,.158), cast2=(.29,.262,.225), cast3=(.16,.155,.15), cast4=(.235,.180,.115), cast5=(.215,.140,.112), cast6=(.135,.150,.158), cast7=(.33,.315,.285), cast8=(.142,.150,.124), nail=(.42,.27,.215), palm=(.45,.275,.205), rib=(.33,.325,.31), roofglass=(.02,.02,.02), leaf2=(.07,.08,.035), leaf3=(.035,.055,.03), grass=(.058,.055,.034), claimice=(.12,.2,.24), plaster=(.24,.215,.18), stair=(.24,.215,.18), slab=(.17,.165,.155), tankpaint=(.10,.135,.125), rimed=(.55,.58,.6), brass=(.34,.24,.10), enamel=(.5,.48,.44), gaugewater=(.2,.35,.36), gaugeglass=(.3,.32,.32), linen=(.52,.50,.46), wool1=(.12,.085,.06), wool2=(.06,.068,.078), wool3=(.30,.19,.07), wool4=(.09,.13,.16), wool5=(.20,.07,.05), cloth_a=(.27,.075,.05), cloth_b=(.10,.15,.19), cloth_c=(.36,.25,.11), cloth_d=(.13,.14,.115), paving=(.30,.285,.26), chalk=(.42,.40,.37), cloth=(.66, .62, .54), wood=(.28, .15, .06), sputnik=(.86, .87, .88), sputrim=(.80, .81, .82), lmskin=(.34, .34, .32), lmblack=(.02, .02, .022), wire=(.2, .2, .2), propblur=(.27, .15, .07), saillamp=(1, .93, .82), sailsteel=(.30, .29, .28), sailfoil=(.75, .60, .36), sailwhite=(.70, .68, .64), sailsolar=(.012, .016, .035), mirror=(.86, .87, .88), amber=(.62, .30, .08), print=(.15, .146, .14), blackfoil=(.05, .045, .04), suit=(.035, .033, .032), skin=(.42, .24, .16), hair=(.05, .03, .02), shirt=(.75, .73, .68), film=(.62, .60, .56), sand=(.42, .31, .20), moon=(.17, .165, .16), earth=(.1, .2, .4), lamp=(1, .93, .82)")); D = {}; PLAIN = {}
 def model(f): D[f.__name__] = f; return f
 def plain(f): PLAIN[f.__name__] = f; return f
 class B(B):  # film keeps the map it had when the sail was whole, however it is torn or curled
@@ -63,7 +63,7 @@ def Flyer(b):  # 1903: span 12.3 m, chord 2 m, elevator in front, twin pushers, 
         for e, f_ in zip(R_, R_[1:]):
             for j in range(n): f = b.bm.faces.new((e[j], e[(j+1) % n], f_[(j+1) % n], f_[j])); f.material_index = k; f.smooth = True
         for p, s_ in ((a, 1), (c, -1)): b.cyl(p-d*s_*.012, p+d*s_*.035, .024, "steel", n=10)
-    wire = lambda a, c, r=.0028: b.cyl(a, c, r, "steel", n=4); dz = lambda y: -.25*(y/6.15)**2; cam = lambda x: .085*math.sin(math.pi*min(1, max(0, (1-(x+1)/2))**.62)); top = lambda x, y: 1.88+dz(y)+cam(x)-.012; low = lambda x, y: dz(y)+cam(x)+.014
+    wire = lambda a, c, r=.0013: b.cyl(a, c, r, "wire", n=4, cap=False); dz = lambda y: -.25*(y/6.15)**2; cam = lambda x: .085*math.sin(math.pi*min(1, max(0, (1-(x+1)/2))**.62)); top = lambda x, y: 1.88+dz(y)+cam(x)-.012; low = lambda x, y: dz(y)+cam(x)+.014
     for z in (0, 1.88): wing(-1, 1, 6.15, z, .25, 32, .085)
     B_ = [-5.85, -4.35, -2.85, -1.42, 0, 1.42, 2.85, 4.35, 5.85]
     for x in (-.62, .93):
@@ -91,14 +91,18 @@ def Flyer(b):  # 1903: span 12.3 m, chord 2 m, elevator in front, twin pushers, 
     # screws turn on tubes braced between the wings, driven by chain in guide tubes
     for y in (-1.55, 1.55):
         b.cyl((-.62, y, .95), (-1.52, y, .95), .021, "steel", n=14); b.cyl((-1.46, y, .95), (-1.52, y, .95), .055, "steel", n=20); bent([(-.62, y-.30, low(-.62, y)), (-1.05, y, .95), (-.62, y+.30, low(-.62, y))], .011, "steel", 8, 5) if False else None
-        for s_ in (-1, 1): b.cyl((-.62, y+s_*.32, low(-.62, y)), (-1.16, y, .95), .012, "steel", n=8); b.cyl((-.62, y+s_*.32, top(-.62, y)), (-1.16, y, .95), .012, "steel", n=8)
+        for s_ in (-1, 1):
+            for z_ in (low(-.62, y), top(-.62, y)): p0 = V((-.62, y+s_*.32, z_)); b.cyl(p0, (-1.16, y, .95), .0085, "grey", n=8); ball(b, p0, .020, "grey", n=10); b.box(p0+V((.02, 0, 0)), (.07, .05, .012), "grey", .002)
+        b.cyl((-1.12, y, .95), (-1.20, y, .95), .034, "grey", n=16)
         b.cyl((-.98, y, .95), (-.995, y, .95), .145, "steel", n=36); [b.cyl((-.97, y+math.cos(a)*.10, .95+math.sin(a)*.10), (-1.005, y+math.cos(a)*.10, .95+math.sin(a)*.10), .028, "dark", n=10) for a in [i*math.tau/6 for i in range(6)]]
-        for o in (-1, 1): t = V((-.985, -.42, .24+o*.045)); e = V((-.985, y, .95+o*.143)); b.cyl(t, e, .0075, "steel", n=8); b.cyl(t.lerp(e, .12), t.lerp(e, .82), .012, "steel", n=8)
+        for o in (-1, 1): t = V((-.985, -.42, .23+o*.052)); e = V((-.985, y, .95+o*.143*(1 if y < 0 else -1))); b.cyl(t, e, .0050, "dark", n=8); b.cyl(t.lerp(e, .12), t.lerp(e, .84), .0085, "grey", n=10); [b.cyl(t.lerp(e, u_)-V((0, .012, 0)), t.lerp(e, u_)+V((0, .012, 0)), .0105, "grey", n=10) for u_ in (.12, .84)]
+        for i in range(23): a = i*math.tau/23; b.box((-.9875, y+math.cos(a)*.150, .95+math.sin(a)*.150), (.008, .016, .011), "steel", 0, Matrix.Rotation(a+math.pi/2, 3, "X").to_quaternion())
+        b.cyl((-1.52, y, .95), (-1.70, y, .95), .016, "steel", n=12); b.cyl((-1.615, y, .95), (-1.640, y, .95), .030, "steel", n=6)  # the shaft runs on through the screw's hub to a nut
     # the engine: four cylinders lying on their side in an aluminium crankcase, flywheel aft, a tall thin radiator on the strut
     ey = -.42; b.box((.12, ey, .20), (.62, .27, .22), "steel", .045); b.box((.12, ey-.02, .10), (.70, .32, .035), "wood", .008)
     for i in range(4):
         x = -.09+i*.14; b.cyl((x, ey-.12, .21), (x, ey-.40, .21), .056, "steel", n=22); [b.cyl((x, ey-.17-k*.055, .21), (x, ey-.178-k*.055, .21), .062, "dark", n=22) for k in range(4)]; b.cyl((x, ey-.40, .21), (x, ey-.45, .21), .034, "dark", n=16); b.cyl((x, ey-.425, .23), (x, ey-.425, .33), .013, "steel", n=10); b.cyl((x, ey-.425, .19), (x, ey-.425, .07), .017, "dark", n=10); ball(b, (x, ey-.425, .335), .016, "yellow", n=10)
-    b.cyl((-.16, ey-.425, .335), (.40, ey-.425, .335), .008, "steel", n=8); b.cyl((-.26, ey, .23), (-.31, ey, .23), .20, "steel", n=40); b.cyl((-.255, ey, .23), (-.262, ey, .23), .165, "dark", n=40); b.cyl((-.20, ey, .23), (-.985, ey, .23), .016, "steel", n=12); b.cyl((-.95, ey, .23), (-1.0, ey, .23), .055, "steel", n=20)
+    b.cyl((-.16, ey-.425, .335), (.40, ey-.425, .335), .008, "steel", n=8); b.cyl((-.26, ey, .23), (-.31, ey, .23), .20, "steel", n=40); b.cyl((-.255, ey, .23), (-.262, ey, .23), .165, "dark", n=40); b.cyl((-.20, ey, .23), (-.985, ey, .23), .016, "steel", n=12); b.cyl((-.95, ey, .23), (-1.0, ey, .23), .052, "steel", n=20); [b.box((-.985, ey+math.cos(i*math.tau/8)*.056, .23+math.sin(i*math.tau/8)*.056), (.008, .014, .010), "steel", 0, Matrix.Rotation(i*math.tau/8+math.pi/2, 3, "X").to_quaternion()) for i in range(8)]
     b.cyl((.16, ey+.02, .31), (.16, ey+.02, .37), .045, "steel", n=16); b.box((.30, ey+.05, .37), (.22, .16, .09), "steel", .02); bent([(.40, ey, .31), (.62, ey+.05, .40), (.87, ey+.10, .50)], .013, "steel"); bent([(.40, ey-.10, .16), (.64, ey, .12), (.87, ey+.10, .16)], .013, "steel")
     b.box((.885, ey+.10, .90), (.030, .13, 1.52), "steel", .010); [b.box((.885, ey+.10, .20+i*.072), (.038, .138, .010), "dark", 0) for i in range(20)]; b.cyl((.80, .92, 1.52), (.80, .92, 1.76), .055, "steel", n=20); bent([(.80, .92, 1.52), (.60, .3, 1.2), (.2, ey, .42)], .006, "steel")  # petrol can high on a strut
     # the cradle his hips move, and the lever for the elevator
@@ -107,63 +111,132 @@ def Flyer(b):  # 1903: span 12.3 m, chord 2 m, elevator in front, twin pushers, 
     for f, m in zip(Z["f"].tolist(), Z["m"].tolist()):
         try: q = b.bm.faces.new([vs[i] for i in f]); q.material_index = ks[m]; q.smooth = True
         except ValueError: pass
+@plain
+def Prop():  # one of the Flyer's screws, 2.6 m of spruce, turning about X some 340 times a minute. Film of that shows no blade, only two fans, dense at the hub and thin at the tips: red in the vertex colour is the share of the time the blade is there
+    b = Cargo(); b.cyl((-.062, 0, 0), (.062, 0, 0), .078, mat="wood", n=20); [b.cyl((s*.062, 0, 0), (s*.070, 0, 0), .060, (.6, .6, .6), mat="steel", n=20) for s in (-1, 1)]
+    for i in range(6): a = i*math.tau/6; b.cyl((.070, math.cos(a)*.043, math.sin(a)*.043), (.076, math.cos(a)*.043, math.sin(a)*.043), .006, (.6, .6, .6), mat="steel", n=6)
+    nr, na = 14, 96  # the eye and a film camera both see a thin disc, the blade's share of each turn, and the two blades smeared over a sixth of a turn
+    def at(i, j):
+        u = i/nr; r = .078+1.222*u; ch = (.05+.17*math.sin(min(1, u*1.25)*math.pi*.62))*(1-.25*max(0, u-.85)/.15); a = j*math.tau/na; d = min(abs((a-k_+math.pi) % math.tau-math.pi) for k_ in (math.pi/2, 3*math.pi/2)); disc = min(.30, 2*ch/(math.tau*r))*.75; blade = min(.55, ch/(r*.62))*math.exp(-(d/.30)**2)
+        return V((0, math.cos(a)*r, math.sin(a)*r)), min(.8, disc+blade)*(1 if i < nr else 0)*min(1, .35+u*4)
+    for i in range(nr):
+        for j in range(na): q = [at(i, j), at(i+1, j), at(i+1, j+1), at(i, j+1)]; b.face([p for p, _ in q], mat="propblur"); b.col[-4:] = [(o, o, o, 0) for _, o in q]
+    return b.done("SM_Prop")
 @model
-def Prop(b):  # one of the Flyer's screws, spins about X: 2.6 m, carved from spruce, twisted along the blade
-    b.cyl((-.06, 0, 0), (.06, 0, 0), .075, "wood", n=16); k = b.slot("wood")
-    for s in (-1, 1):
-        R_ = []
-        for i in range(13):
-            u = i/12; r = .05+1.25*u; ch = (.05+.17*math.sin(min(1, u*1.25)*math.pi*.62))*(1-.25*max(0, u-.85)/.15); tw = math.atan2(.52, r+.12); c = V((math.sin(tw), math.cos(tw)*s, 0)); q = V((math.cos(tw), -math.sin(tw)*s, 0)); R_.append([b.bm.verts.new(V((0, 0, s*r))+c*ch*.5*math.cos(a)+q*.018*math.sin(a)*(1.2-u*.6)) for a in [j*math.tau/10 for j in range(10)]])
-        for a, c in zip(R_, R_[1:]):
-            for j in range(10): f = b.bm.faces.new((a[j], a[(j+1) % 10], c[(j+1) % 10], c[j])); f.material_index = k; f.smooth = True
-        f = b.bm.faces.new(R_[-1]); f.material_index = k
-@model
-def Rail(b):  # the launching rail and the bench that held the wing up, as they were left on the sand
-    r = random.Random(17)
+def Rail(b):  # the launching rail and the bench that held the wing up, as they were left: every piece stands on the sand where the sand is (dune() is the beach itself) and has settled a little into it
+    r = random.Random(17); g = lambda x, y: float(dune(np.float64(x), np.float64(y)))
     for i in range(4): b.box((-13.6+i*4.6, 0, .13), (4.58, .10, .10), "wood", .006); b.box((-13.6+i*4.6, 0, .185), (4.58, .05, .012), "steel", 0)
-    for i in range(22): b.box((-15.6+i*.86, r.uniform(-.03, .03), .045), (.13, .62, .09), "wood", .008, Matrix.Rotation(r.uniform(-.06, .06), 3, "Z").to_quaternion())
-    b.box((-2.2, -5.0, .46), (.42, 1.05, .05), "wood", .006); [b.box((-2.2, -5.0+t*.40, .22), (.38, .045, .46), "wood", .005) for t in (-1, 1)]; b.box((-2.2, -5.0, .22), (.03, .8, .12), "wood", .004)
-    b.cyl((.6, -7.1, .05), (2.0, -6.6, .07), .02, "wood", n=8); b.box((2.15, -6.55, .06), (.30, .22, .012), "steel", .003, Matrix.Rotation(.34, 3, "Z").to_quaternion()); b.box((.4, -7.9, .15), (.44, .30, .28), "wood", .008, Matrix.Rotation(.5, 3, "Z").to_quaternion())
+    for i in range(22): x, y = -15.6+i*.86, r.uniform(-.03, .03); lo = min(g(x, y-.3), g(x, y), g(x, y+.3))-.03; b.box((x, y, (.09+lo)/2), (.13, .62, .09-lo), "wood", .008, Matrix.Rotation(r.uniform(-.06, .06), 3, "Z").to_quaternion())
+    z = min(g(-2.2, -5.0+t*.40) for t in (-1, 1))-.025; b.box((-2.2, -5.0, z+.46), (.42, 1.05, .05), "wood", .006); [b.box((-2.2, -5.0+t*.40, z+.19), (.38, .045, .52), "wood", .005) for t in (-1, 1)]; b.box((-2.2, -5.0, z+.22), (.03, .8, .12), "wood", .004)
+    b.cyl((.6, -7.1, g(.6, -7.1)+.012), (2.0, -6.6, g(2.0, -6.6)+.014), .02, "wood", n=8); b.box((2.15, -6.55, g(2.15, -6.55)+.002), (.30, .22, .012), "steel", .003, Matrix.Rotation(.34, 3, "Z").to_quaternion())
+    z = min(g(.4+dx, -7.9+dy) for dx in (-.2, .2) for dy in (-.15, .15))-.02; b.box((.4, -7.9, z+.15), (.44, .30, .30), "wood", .008, Matrix.Rotation(.5, 3, "Z").to_quaternion())
+    print("LOG rail ground", round(g(-2.2, -5.0), 3), round(g(.4, -7.9), 3), round(g(0, 0), 3))
 @model
-def Sputnik(b):  # polished aluminium, 58 cm, two halves bolted at a belt
-    ball(b, (0, 0, 0), .29, "mirror", n=128); b.cyl((-.006, 0, 0), (.006, 0, 0), .2925, "steel", n=128)
-    for i in range(36): a = i*math.tau/36; b.cyl((-.009, math.cos(a)*.2915, math.sin(a)*.2915), (.009, math.cos(a)*.2915, math.sin(a)*.2915), .0024, "steel", n=8)
+def Sputnik(b):  # PS-1, 58 cm: two polished half shells bolted through a flange with 36 bolts and a seal between; four whips, two of 2.4 m and two of 2.9 m, hinged to the front half and sprung back 35 degrees from the axis
+    k = b.slot("sputnik"); n, m = 192, 96; rows = []
+    for i in range(m+1): t = math.pi*i/m; rows.append([b.bm.verts.new((.29*math.cos(t), .29*math.sin(t)*math.cos(j*math.tau/n), .29*math.sin(t)*math.sin(j*math.tau/n))) for j in range(n)] if 0 < i < m else [b.bm.verts.new((.29*math.cos(t), 0, 0))])
+    for a, c in zip(rows, rows[1:]):
+        for j in range(n): J = (j+1) % n; f = b.bm.faces.new((a[0], c[j], c[J]) if len(a) == 1 else (a[j], c[0], a[J]) if len(c) == 1 else (a[j], c[j], c[J], a[J])); f.material_index = k; f.smooth = True
+    for s in (-1, 1): b.cyl((s*.0009, 0, 0), (s*.0062, 0, 0), .2990, "sputrim", n=128); b.cyl((s*.0062, 0, 0), (s*.0105, 0, 0), .2915, "sputrim", r2=.2885, n=128, cap=False)  # the two flanges, each with the fillet that runs it into its shell
+    b.cyl((-.0009, 0, 0), (.0009, 0, 0), .2975, "dark", n=128, cap=False)  # the seal
+    for i in range(36):
+        a = i*math.tau/36; o = V((0, math.cos(a), math.sin(a)))*.2950; b.cyl(V((.0062, 0, 0))+o, V((.0070, 0, 0))+o, .0040, "sputrim", n=14); b.cyl(V((.0070, 0, 0))+o, V((.0104, 0, 0))+o, .0032, "sputrim", n=6); b.cyl(V((-.0062, 0, 0))+o, V((-.0100, 0, 0))+o, .0034, "sputrim", n=6); b.cyl(V((-.0100, 0, 0))+o, V((-.0128, 0, 0))+o, .0024, "sputrim", n=8)
     for i in range(4):
-        a = math.pi/4+i*math.pi/2; o = V((0, math.cos(a), math.sin(a))); L = 2.9 if i % 2 else 2.4; p = V((.13, 0, 0))+o*.262; d = (V((-.82, 0, 0))+o*.57).normalized(); b.cyl(p-o*.012, p+o*.022, .030, "steel", n=24); b.cyl(p+o*.018-d*.03, p+o*.018+d*.16, .0165, "steel", r2=.011, n=20); b.cyl(p+o*.018+d*.15, p+o*.018+d*L, .0075, "mirror", r2=.0032, n=12)
+        a = math.pi/4+i*math.pi/2; o = V((0, math.cos(a), math.sin(a))); t = V((0, -math.sin(a), math.cos(a))); L = 2.9 if i % 2 else 2.4; nn = (V((.22, 0, 0))+o*.19).normalized(); p = nn*.29; d = (V((-.819, 0, 0))+o*.574).normalized(); e = (d-nn*d.dot(nn)).normalized(); Q = Matrix((e, t, nn)).transposed().to_quaternion()
+        b.cyl(p-nn*.006, p+nn*.006, .040, "sputrim", n=40); b.cyl(p+nn*.006, p+nn*.010, .031, "sputrim", n=40)  # the pad riveted to the shell
+        for q in range(8): c = p+nn*.006+(e*math.cos(q*math.tau/8+.39)+t*math.sin(q*math.tau/8+.39))*.0355; b.cyl(c, c+nn*.0022, .0030, "sputrim", n=8)
+        h = p+nn*.034-e*.004  # the hinge: two cheeks, a pin, and the knuckle of the socket between them
+        for s in (-1, 1): b.box(p+nn*.022-e*.004+t*s*.0185, (.040, .0045, .040), "sputrim", .0012, Q); b.cyl(h+t*s*.0208, h+t*s*.0245, .0062, "sputrim", n=6)
+        b.cyl(h-t*.0245, h+t*.0245, .0036, "sputrim", n=10); b.cyl(h-t*.0160, h+t*.0160, .0150, "sputrim", n=28); b.cyl(h, h+d*.050, .0150, "sputrim", n=28); b.cyl(h+d*.050, h+d*.058, .0185, "sputrim", n=28); b.cyl(h+d*.058, h+d*.175, .0150, "sputrim", r2=.0098, n=28); b.cyl(h+d*.175, h+d*.190, .0112, "sputrim", n=20)
+        b.cyl(p+nn*.010-e*.024, p+nn*.024-e*.017, .0042, "sputrim", n=8)  # the stop it sprang back against
+        r0 = .0070
+        for u0, u1, r1 in ((.19, .34*L, .0060), (.34*L, .68*L, .0046), (.68*L, L, .0030)): b.cyl(h+d*u0, h+d*u1, r0, "sputrim", r2=r1, n=14); b.cyl(h+d*(u1-.012), h+d*(u1+.010), r1+.0014, "sputrim", n=12) if u1 < L else ball(b, h+d*L, .0042, "sputrim", n=10); r0 = r1-.0006
+    nn = V((-.90, .30, .31)).normalized(); p = nn*.29; b.cyl(p-nn*.004, p+nn*.005, .021, "sputrim", n=28); b.cyl(p+nn*.005, p+nn*.012, .0125, "sputrim", n=6); b.cyl(p+nn*.012, p+nn*.014, .0060, "sputrim", n=12)  # the filling valve for the nitrogen, capped
+def skin(b, pts, mats, seed=0, amp=.016, size=.22):  # thin sheet riveted to a frame: flat panels, each its own finish, none of them quite flat
+    r = random.Random(seed); n0 = len(b.bm.verts); vs = [b.bm.verts.new(p) for p in pts]; bmesh.ops.convex_hull(b.bm, input=vs); [b.bm.verts.remove(v) for v in vs if v.is_valid and not v.link_faces]; vs = [v for v in vs if v.is_valid]; F = list({f for v in vs for f in v.link_faces})
+    bmesh.ops.dissolve_limit(b.bm, angle_limit=.03, verts=vs, edges=list({e for f in F for e in f.edges})); F = list({f for v in vs if v.is_valid for f in v.link_faces}); bmesh.ops.recalc_face_normals(b.bm, faces=F)
+    for f in F: f.material_index = b.slot(r.choice(mats))
+    F = bmesh.ops.triangulate(b.bm, faces=F)["faces"]; E = list({e for f in F for e in f.edges}); cuts = max(1, min(6, int(max(e.calc_length() for e in E)/size))); bmesh.ops.subdivide_edges(b.bm, edges=E, cuts=cuts, use_grid_fill=True)
+    b.bm.verts.ensure_lookup_table(); W = [b.bm.verts[i] for i in range(n0, len(b.bm.verts))]; b.bm.normal_update(); move = []
+    for v in W:
+        if not v.link_faces: continue
+        n0 = v.link_faces[0].normal
+        if all(f.normal.dot(n0) > .9995 for f in v.link_faces): p = v.co*2.1+V((seed*1.7, seed*.9, 0)); move.append((v, n0*amp*(noise.noise(p)*1.5+noise.noise(p*3.1)*.6+(r.random()-.5)*.35)))
+    for v, d in move: v.co += d
+    for v in W:
+        for f in v.link_faces: f.smooth = False
+    b.bm.verts.index_update()
+def blanket(b, pts, mats, seed, amp=.034, size=.075, lift=.014):  # one face of the descent stage: one or two big blankets, cut on a slant where they meet, taped along every edge and pinned down at studs
+    p, q, r_, s = map(V, pts); R_ = random.Random(seed); n = (q-p).cross(s-p).normalized(); at = lambda u, v: p.lerp(q, u).lerp(s.lerp(r_, u), v); two = R_.random() < .6; u0, u1 = R_.uniform(.30, .70), R_.uniform(.30, .70)
+    if R_.random() < .5: quads = [((0, 0), (u0, 0), (u1, 1), (0, 1)), ((u0, 0), (1, 0), (1, 1), (u1, 1))] if two else [((0, 0), (1, 0), (1, 1), (0, 1))]
+    else: quads = [((0, 0), (1, 0), (1, u0), (0, u1)), ((0, u1), (1, u0), (1, 1), (0, 1))] if two else [((0, 0), (1, 0), (1, 1), (0, 1))]
+    for i, Q_ in enumerate(quads):
+        o = n*lift*(i+R_.random()); c4 = [at(*uv)+o for uv in Q_]; crinkle(b, *c4, amp, mats[i % len(mats)], seed*7+i, size)
+        for a_, c_ in zip(c4, c4[1:]+c4[:1]):  # tape
+            m_ = (a_+c_)/2+n*.012; L_ = (c_-a_).length; x_ = (c_-a_).normalized(); b.box(m_, (L_, .05, .004), "amber", 0, Matrix((x_, n.cross(x_), n)).transposed().to_quaternion())
+    for i in range(1, 4):
+        for j in range(1, 3): b.cyl(at(i/4, j/3)+n*.004, at(i/4, j/3)+n*.034, .014, "steel", n=8)
 @model
-def Lander(b):  # Apollo's lunar module: nothing on it is round that did not have to be
+def Lander(b):  # Apollo's lunar module, 7 m tall and 9.4 m across the feet: an octagon of gold, amber and black blankets on four legs, and on it a cabin of thin grey and black sheet with two triangular windows canted down over a square hatch
     def oct_(r, z): return [(math.cos(i*math.pi/4+math.pi/8)*r, math.sin(i*math.pi/4+math.pi/8)*r, z) for i in range(8)]
-    lo, hi = oct_(2.24, 1.55), oct_(2.28, 3.16); M_ = ("amber", "foil", "amber", "blackfoil", "amber", "foil", "blackfoil", "amber")
-    for i in range(8):
-        j = (i+1) % 8; h1 = [tuple(V(lo[k]).lerp(V(hi[k]), .42)) for k in (i, j)]; crinkle(b, lo[i], lo[j], h1[1], h1[0], .05, M_[i], i+1); crinkle(b, h1[0], h1[1], hi[j], hi[i], .05, M_[(i*3+1) % 8], i+21)
-    hull(b, [(x*.99, y*.99, z) for x, y, _ in oct_(2.2, 0) for z in (1.56, 3.12)], ["dark"], 0, 0); crinkle(b, lo[0], lo[2], lo[4], lo[6], .03, "blackfoil", 60, .2); hull(b, [(x, y, z) for x, y, _ in oct_(2.34, 0) for z in (3.16, 3.24)], ["grey", "dark"], 5, .02)
-    b.cyl((0, 0, 1.7), (0, 0, .62), .34, "dark", r2=.74, n=40, cap=False); b.cyl((0, 0, .64), (0, 0, .60), .75, "steel", n=40, cap=False)
+    lo, hi = oct_(2.24, 1.55), oct_(2.28, 3.16)
+    for i in range(8):  # faces 0, 2, 4, 6 stand behind the legs
+        j = (i+1) % 8; blanket(b, (lo[i], lo[j], hi[j], hi[i]), (("amber", "foil"), ("blackfoil", "blackfoil"), ("foil", "amber"), ("amber", "blackfoil"), ("blackfoil", "foil"), ("blackfoil", "blackfoil"), ("foil", "foil"), ("amber", "amber"))[i], i+1)
+    hull(b, [(x*.985, y*.985, z) for x, y, _ in oct_(2.2, 0) for z in (1.57, 3.12)], ["dark"], 0, 0); crinkle(b, lo[0], lo[2], lo[4], lo[6], .03, "blackfoil", 60, .2)
+    for i in range(8): j = (i+1) % 8; crinkle(b, (0, 0, 3.20), V(hi[i])+V((0, 0, .03)), V(hi[j])+V((0, 0, .03)), (0, 0, 3.20), .02, ("foil", "blackfoil", "amber", "foil")[i % 4], 40+i, .22)
+    hull(b, [(x, y, z) for x, y, _ in oct_(2.33, 0) for z in (3.14, 3.19)], ["grey", "dark"], 5, 0)
+    b.cyl((0, 0, 1.7), (0, 0, .62), .34, "dark", r2=.74, n=40, cap=False); b.cyl((0, 0, .64), (0, 0, .60), .75, "steel", n=40, cap=False); b.cyl((0, 0, 1.36), (0, 0, 1.40), .46, "dark", n=24)
     for i in range(4):
-        a = i*math.pi/2; c, s = math.cos(a), math.sin(a); o = lambda r, z, t=0: (c*r-s*t, s*r+c*t, z); wrap(b, o(2.05, 2.98), o(3.55, 1.05), .115, "foil", 70+i); wrap(b, o(3.45, 1.18), o(4.22, .22), .085, "amber", 80+i); b.cyl(o(4.22, .28), o(4.24, .10), .10, "steel", n=16); b.cyl(o(4.24, .10), o(4.24, .02), .47, "foil", r2=.40, n=36); b.cyl(o(4.24, .13), o(4.24, .10), .30, "foil", r2=.47, n=36)
-        for t in (-1, 1): wrap(b, o(2.05, 1.72, t*1.0), o(3.50, 1.12, t*.05), .06, "blackfoil" if i % 2 else "foil", 90+i*2+t, 7); wrap(b, o(2.10, 3.0, t*.85), o(2.95, 1.86, t*.05), .045, "foil", 110+i*2+t, 6)
-        if i: b.cyl(o(4.24, .02), o(4.60, -.05), .012, "steel", n=6)
-    top_, foot_ = V((2.62, 0, 3.16)), V((4.36, 0, .13)); run = foot_-top_; out_ = V((-run.z, 0, run.x)).normalized(); out_ = out_ if out_.x > 0 else -out_
-    for k in (-.215, .215): b.cyl(top_+V((0, k, 0)), foot_+V((0, k, 0)), .019, "bare", n=12); b.cyl(foot_+V((0, k, 0)), foot_+V((.015, k, -.045)), .030, "steel", n=12)
-    for i in range(13): p = top_+run*((i+.6)/13); b.cyl(p+V((0, -.215, 0)), p+V((0, .215, 0)), .0135, "bare", n=10); b.box(p+out_*.012, (.045, .36, .006), "steel", .001, Matrix.Rotation(.0, 3, "Y").to_quaternion())
-    for u in (.12, .40, .66, .88):  # standoffs back to the strut
-        p = top_+run*u; [b.cyl(p+V((0, k, 0)), p-out_*.20+V((0, k*.25, -.02)), .011, "steel", n=8) for k in (-.215, .215)]
-    b.box((2.38, 0, 3.27), (1.15, .82, .04), "grey", .008); [b.cyl((1.85, t*.40, 3.30), (2.92, t*.40, 3.62), .014, "steel", n=6) or b.cyl((2.92, t*.40, 3.62), (2.92, t*.40, 3.28), .014, "steel", n=6) for t in (-1, 1)]
-    ring = [(math.cos(i*math.tau/12+.26)*1.17, 4.62+math.sin(i*math.tau/12+.26)*1.17) for i in range(12)]; hull(b, [(-.45, y, z) for y, z in ring]+[(1.05, y, z) for y, z in ring]+[(1.72, y, z) for y in (-.36, .36) for z in (3.42, 5.02)]+[(1.58, 0, 5.42)], ["grey", "white", "grey", "steel", "dark"], 7, .022)
-    hull(b, [(x, y, z) for x in (-1.45, -.35) for y, z in ((-1.42, 3.62), (-1.42, 5.02), (-.80, 5.62), (.80, 5.62), (1.42, 5.02), (1.42, 3.62), (.9, 3.36), (-.9, 3.36))], ["grey", "dark", "white"], 3, .022); hull(b, [(x, y, z) for x, k in ((-2.35, .86), (-1.55, 1)) for y, z in ((-1.32*k, 3.66), (-1.32*k, 5.20*k), (1.32*k, 5.20*k), (1.32*k, 3.66))], ["dark", "grey", "white"], 11, .022)
-    for side, c0, rr, sd in ((-1, (-.30, -1.62, 4.18), (1.02, .78, .80), 5), (1, (-.42, 1.88, 4.12), (.92, .92, .86), 8)):
-        r = random.Random(sd); hull(b, [V(c0)+V((math.cos(a)*math.cos(e)*rr[0], math.sin(a)*math.cos(e)*rr[1], math.sin(e)*rr[2])) for e in (-1.1, -.35, .35, 1.1) for a in [k*math.tau/8+.2 for k in range(8)]], ["grey", "steel", "dark", "white"], sd, .018); crinkle(b, (-1.2, side*1.25, 3.26), (.9, side*1.25, 3.26), (.8, side*(1.75 if side < 0 else 2.0), 3.46), (-1.1, side*(1.75 if side < 0 else 2.0), 3.46), .05, "amber", sd)
-    for y in (-1, 1):  # the two leaning triangular windows
-        T_ = [V((1.735, y*.40, 4.96)), V((1.20, y*1.02, 5.02)), V((1.60, y*.52, 4.34))]; nn = (T_[1]-T_[0]).cross(T_[2]-T_[0]).normalized(); nn = nn if nn.x > 0 else -nn; c = sum(T_, V())/3
-        for g_, off, mat in ((1.12, .035, "dark"), (.86, .055, "glass")):
-            vs = [b.bm.verts.new(c+(t-c)*g_+nn*off) for t in T_]; f = b.bm.faces.new(vs if (vs[1].co-vs[0].co).cross(vs[2].co-vs[0].co).dot(nn) > 0 else vs[::-1]); f.material_index = b.slot(mat); w = [b.bm.verts.new(v.co-nn*.05) for v in f.verts]
-            for q in range(3): z = b.bm.faces.new((f.verts[q], w[q], w[(q+1) % 3], f.verts[(q+1) % 3])); z.material_index = b.slot(mat)
-        b.cyl((1.66, y*.46, 3.7), (1.80, y*.46, 3.7), .012, "steel", n=6); b.cyl((1.66, y*.46, 4.25), (1.80, y*.46, 4.25), .012, "steel", n=6); b.cyl((1.80, y*.46, 3.7), (1.80, y*.46, 4.25), .012, "steel", n=6)
-    b.box((1.735, 0, 3.84), (.05, .80, .80), "steel", .03); b.box((1.76, 0, 3.84), (.04, .70, .70), "grey", .03); b.box((1.79, .20, 3.84), (.03, .05, .16), "steel", .005)
-    for x, y in ((1.02, 1.72), (1.02, -1.72), (-1.95, 1.72), (-1.95, -1.72)):
-        b.cyl((x*.7, y*.68, 4.45), (x, y, 4.62), .04, "steel", n=8); b.cyl((x*.7, y*.68, 4.95), (x, y, 4.66), .03, "steel", n=8); b.box((x, y, 4.64), (.17, .17, .22), "grey", .02)
-        for q in ((1 if x > 0 else -1, 0, 0), (0, 1 if y > 0 else -1, 0), (0, 0, 1), (0, 0, -1)): q = V(q); b.cyl(V((x, y, 4.64))+q*.08, V((x, y, 4.64))+q*.32, .028, "dark", r2=.085, n=18, cap=False)
-    b.cyl((-.1, 0, 5.58), (-.1, 0, 5.82), .44, "steel", n=28); b.cyl((-.1, 0, 5.82), (-.1, 0, 5.86), .40, "dark", n=28); hull(b, [(x, y, z) for x in (.35, 1.0) for y in (-.35, .35) for z in (5.38, 5.80-.2*(x > .5))], ["dark", "grey"], 9, .02); b.cyl((1.02, 0, 5.62), (1.12, 0, 5.95), .03, "steel", n=8)
-    dish(b, V((1.12, 0, 6.02)), V((.92, .1, .35)), .30, "white"); b.cyl((.55, 1.0, 5.35), (.55, 1.42, 6.02), .028, "steel", n=8); dish(b, V((.60, 1.45, 6.12)), V((-.25, -.35, .9)), .33, "white"); b.cyl((-1.5, -.9, 5.3), (-1.7, -1.25, 6.45), .012, "steel", n=6); b.cyl((.2, -1.05, 5.3), (.3, -1.3, 6.10), .010, "steel", n=6)
+        a = i*math.pi/2; c, s = math.cos(a), math.sin(a); o = lambda r, z, t=0: V((c*r-s*t, s*r+c*t, z)); top, knee, foot = o(2.96, 2.98), o(3.56, 1.60), o(4.22, .22)
+        for t in (-1, 1):  # the outrigger: four tubes from the corners of the face to the head of the leg
+            b.cyl(o(2.07, 3.10, t*.84), top, .032, "bare", n=10); b.cyl(o(2.07, 1.62, t*.84), top, .032, "bare", n=10); wrap(b, o(2.08, 1.72, t*.86), knee+o(0, 0, t*.05)-o(0, 0), .058, "blackfoil" if i % 2 else "foil", 90+i*2+t, 7); b.cyl(o(2.07, 3.10, t*.84), o(2.60, 2.30, t*.40), .018, "bare", n=8); b.cyl(o(2.60, 2.30, t*.40), knee, .022, "bare", n=8)
+        b.cyl(o(2.07, 3.10, -.84), o(2.07, 3.10, .84), .026, "bare", n=8); ball(b, top, .075, "steel", n=14)
+        wrap(b, top, knee.lerp(foot, .12), .112, "foil", 70+i); b.cyl(knee.lerp(foot, .10), knee.lerp(foot, .16), .125, "steel", n=20); wrap(b, knee.lerp(foot, .14), foot+V((0, 0, .08)), .078, "amber", 80+i); ball(b, foot+V((0, 0, .05)), .10, "steel", n=14)
+        k = b.slot("foil"); R_ = random.Random(300+i); P = [[b.bm.verts.new(o(4.22, 0)+V((math.cos(q*math.tau/22)*rr*(1+R_.uniform(-.03, .03)), math.sin(q*math.tau/22)*rr*(1+R_.uniform(-.03, .03)), zz+R_.uniform(-.008, .012)))) for q in range(22)] for rr, zz in ((.05, .10), (.24, .085), (.40, .10), (.47, .17), (.455, .10), (.40, .02), (.05, .015))]  # the pad: a dish under a wrinkled blanket
+        for A_, B_ in zip(P, P[1:]):
+            for q in range(22):
+                for tri in ((A_[q], A_[(q+1) % 22], B_[q]), (A_[(q+1) % 22], B_[(q+1) % 22], B_[q])): f = b.bm.faces.new(tri); f.material_index = k; f.smooth = False
+        if i: b.cyl(o(4.62, .05), o(5.05, .26), .008, "steel", n=6); b.cyl(o(5.05, .26), o(5.62, .95), .008, "steel", n=6)  # the feeler under each pad but the ladder's, bent aside as she settled
+        a2 = a+math.pi/4; c2, s2 = math.cos(a2), math.sin(a2); d = V((c2, s2, 0)); t2 = V((-s2, c2, 0)); m = d*2.52+V((0, 0, 3.86))  # under each thruster quad a bent sheet turns the plume away from the blankets
+        for q, (u_, w_) in enumerate(((-.20, .30), (0, .12), (.22, .02))): b.box(m+d*u_+V((0, 0, w_-.16)), (.30, .62, .012), "bare", 0, Matrix((d*math.cos(.85-q*.42)+V((0, 0, -math.sin(.85-q*.42))), t2, (d*math.sin(.85-q*.42)+V((0, 0, math.cos(.85-q*.42)))))).transposed().to_quaternion())
+        for t in (-1, 1): b.cyl(d*2.12+t2*t*.26+V((0, 0, 3.17)), m+t2*t*.26+V((0, 0, -.06)), .016, "bare", n=8); b.cyl(d*1.80+t2*t*.26+V((0, 0, 3.19)), m+t2*t*.26+d*.18+V((0, 0, -.14)), .012, "bare", n=8)
+    top_, foot_ = V((2.66, 0, 3.20)), V((4.30, 0, .14)); run = foot_-top_; out_ = V((-run.z, 0, run.x)).normalized(); out_ = out_ if out_.x > 0 else -out_
+    for k in (-.215, .215): b.cyl(top_+V((0, k, 0)), foot_+V((0, k, 0)), .019, "bare", n=12); b.cyl(foot_+V((0, k, 0)), foot_+V((.015, k, -.050)), .030, "steel", n=12)
+    for i in range(13): p = top_+run*((i+.6)/13); b.cyl(p+V((0, -.215, 0)), p+V((0, .215, 0)), .0135, "bare", n=10); b.box(p+out_*.012, (.045, .36, .006), "steel", .001)
+    for u in (.12, .40, .66, .88): p = top_+run*u; [b.cyl(p+V((0, k, 0)), p-out_*.17+V((0, k*.25, -.02)), .011, "steel", n=8) for k in (-.215, .215)]  # standoffs back to the strut
+    R_ = random.Random(69)
+    for i in range(64):  # thickest at the foot of the ladder, where they stood about, and a track away from it
+        u_ = max(0, (i-34)/29); c_ = V((4.75+u_*3.4+R_.uniform(-.12, .12), (-1)**i*.13+math.sin(u_*5)*.55-u_*.9+R_.uniform(-.08, .08), .125)) if i >= 34 else V((4.9+R_.uniform(-.5, 1.3), R_.uniform(-1.3, 1.3), .125)); a_ = math.sin(u_*5+.6)*.5-.35+R_.uniform(-.25, .25); Qp = Matrix.Rotation(a_, 3, "Z").to_quaternion()
+        for q in range(9): b.box(c_+Qp @ V(((q-4)*.036, 0, 0)), (.017, .105 if 0 < q < 8 else .08, .012), "dark", 0, Qp)
+    b.box((2.36, 0, 3.27), (1.16, .86, .035), "grey", .008); [b.box((1.84+q*.13, 0, 3.292), (.05, .80, .012), "steel", 0) for q in range(9)]  # the porch, ribbed for a boot
+    for t in (-1, 1): b.cyl((1.80, t*.43, 3.30), (1.80, t*.43, 3.66), .014, "bare", n=8); b.cyl((1.80, t*.43, 3.66), (2.86, t*.43, 3.66), .014, "bare", n=8); b.cyl((2.86, t*.43, 3.66), (2.92, t*.43, 3.28), .014, "bare", n=8)
+    # the cabin: a drum lying fore and aft, a chin under it with the hatch, and above the chin two flat faces that lean out over it
+    z0 = 4.65; ring = lambda x, n=16, r=1.17: [(x, math.sin(i*math.tau/n+math.tau/32)*r, z0+math.cos(i*math.tau/n+math.tau/32)*r) for i in range(n)]
+    W_ = lambda y: [V((1.47, y*.17, 5.20)), V((1.47, y*1.00, 5.16)), V((1.47, y*.30, 4.52))]
+    skin(b, ring(.20)+ring(1.10), ["lmskin", "lmskin", "lmblack", "lmskin", "steel"], 21); skin(b, ring(1.09)+ring(1.30), ["lmskin", "lmblack", "lmskin", "steel"], 24); skin(b, [(x, y*yy, z) for x in (1.29, 1.46) for y in (-1, 1) for yy, z in ((1.14, 4.46), (1.14, 5.24), (.66, 5.52), (.58, 4.26))], ["lmskin", "lmskin", "lmblack"], 22, .007)
+    for y in (-1, 1): skin(b, [(x, y*yy, z) for x in (.72, 1.40) for yy, z in ((1.10, 4.40), (1.10, 5.10), (1.34, 4.52), (1.34, 4.98))], ["lmblack", "lmskin"], 26+y, .007)  # the bulge of the cabin wall behind each window
+    skin(b, [(1.66, y*.47, z) for y in (-1, 1) for z in (3.47, 4.42)]+[(1.56, y*.58, z) for y in (-1, 1) for z in (3.38, 4.50)]+[(.80, y*.66, z) for y in (-1, 1) for z in (3.34, 4.52)], ["lmskin", "lmblack", "lmskin"], 23, .006)
+    for y in (-1, 1):  # windows: an inner and an outer pane in a deep frame, the long edge on top
+        T_ = W_(y); nn = (T_[1]-T_[0]).cross(T_[2]-T_[0]).normalized(); nn = nn if nn.x > 0 else -nn; c = (T_[0]+T_[1]+T_[2])/3
+        for g_, off, mat in ((.90, .004, "dark"), (.74, .012, "glass")):
+            vs = [b.bm.verts.new(c+(t-c)*g_+nn*off) for t in T_]; f = b.bm.faces.new(vs if (vs[1].co-vs[0].co).cross(vs[2].co-vs[0].co).dot(nn) > 0 else vs[::-1]); f.material_index = b.slot(mat)
+        for q in range(3): p0, p1 = c+(T_[q]-c)*.98+nn*.030, c+(T_[(q+1) % 3]-c)*.98+nn*.030; b.cyl(p0, p1, .032, "lmskin", n=6); p0, p1 = c+(T_[q]-c)*.86+nn*.010, c+(T_[(q+1) % 3]-c)*.86+nn*.010; b.cyl(p0, p1, .022, "lmblack", n=6)
+        b.cyl((1.67, y*.50, 3.62), (1.76, y*.50, 3.62), .012, "bare", n=6); b.cyl((1.67, y*.50, 4.30), (1.76, y*.50, 4.30), .012, "bare", n=6); b.cyl((1.76, y*.50, 3.62), (1.76, y*.50, 4.30), .012, "bare", n=8)  # a rail each side of the hatch
+    b.box((1.665, 0, 3.93), (.03, .90, .90), "lmblack", .012); b.box((1.682, 0, 3.93), (.02, .80, .80), "grey", .02); b.box((1.695, -.28, 3.93), (.02, .05, .20), "steel", .006); [b.cyl((1.69, .40, 3.93+q*.30), (1.70, .40, 3.99+q*.30), .014, "steel", n=8) for q in (-1, 1)]; b.cyl((1.70, 0, 4.26), (1.705, 0, 4.26), .05, "glass", n=14)
+    b.box((1.50, 0, 4.66), (.10, .16, .10), "dark", .02); b.cyl((1.54, 0, 4.66), (1.57, 0, 4.66), .040, "glass", n=12)  # the tracking light between the windows
+    skin(b, [(x, y, z) for x in (-1.45, .22) for y, z in ((-1.40, 3.62), (-1.40, 5.02), (-.80, 5.62), (.80, 5.62), (1.40, 5.02), (1.40, 3.62), (.9, 3.36), (-.9, 3.36))], ["lmblack", "lmskin", "lmblack", "steel"], 3); skin(b, [(x, y, z) for x, k in ((-2.30, .86), (-1.50, 1)) for y, z in ((-1.32*k, 3.66), (-1.32*k, 5.20*k), (1.32*k, 5.20*k), (1.32*k, 3.66))], ["lmblack", "steel", "lmskin"], 11)
+    for side, c0, h in ((-1, V((-.42, -1.58, 4.16)), (.74, .50, .66)), (1, V((-.50, 1.80, 4.12)), (.80, .66, .72))):  # the tanks under their covers; the fuel on the port side hangs further out
+        skin(b, [c0+V((sx*h[0]*kx, sy*h[1]*ky, sz*h[2]*kz)) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1) for kx, ky, kz in ((1, .50, .50), (.50, 1, .50), (.50, .50, 1), (.82, .82, .82))], ["lmblack", "lmskin", "lmblack", "steel", "lmskin"], 5+side, .007, .24)
+        crinkle(b, (-1.2, side*1.25, 3.26), (.9, side*1.25, 3.26), (.8, side*(1.75 if side < 0 else 2.0), 3.44), (-1.1, side*(1.75 if side < 0 else 2.0), 3.44), .05, "amber", 5+side)
+    for x, y in ((1.62, 1.70), (1.62, -1.70), (-1.62, 1.70), (-1.62, -1.70)):  # four thrusters to a quad, on a boom out from the corner
+        q = V((x, y, 4.84)); r0 = V((x*.52, y*.62, 4.60)); b.cyl(r0, q, .045, "bare", n=10); b.cyl(V((x*.52, y*.62, 5.12)), q, .028, "bare", n=8); b.cyl(V((x*.40, y*.70, 4.30)), q, .028, "bare", n=8); b.box(q, (.20, .20, .24), "lmskin", .02, Matrix.Rotation(math.pi/4, 3, "Z").to_quaternion())
+        for d in ((1 if x > 0 else -1, 0, 0), (0, 1 if y > 0 else -1, 0), (0, 0, 1), (0, 0, -1)): d = V(d); b.cyl(q+d*.09, q+d*.17, .034, "steel", n=14); b.cyl(q+d*.16, q+d*.36, .030, "dark", r2=.088, n=20, cap=False); b.cyl(q+d*.20, q+d*.22, .052, "dark", n=14)
+    b.cyl((-.1, 0, 5.58), (-.1, 0, 5.84), .44, "lmskin", n=32); b.cyl((-.1, 0, 5.84), (-.1, 0, 5.88), .40, "dark", n=32); [b.cyl((-.1+math.cos(q*math.tau/12)*.42, math.sin(q*math.tau/12)*.42, 5.84), (-.1+math.cos(q*math.tau/12)*.42, math.sin(q*math.tau/12)*.42, 5.86), .02, "steel", n=6) for q in range(12)]  # the tunnel she docked by
+    skin(b, [(x, y, z) for x in (.42, 1.02) for y in (-.33, .33) for z in (5.50, 5.84-.2*(x > .5))], ["lmblack", "lmskin"], 9, .004); b.cyl((1.0, 0, 5.66), (1.12, 0, 5.98), .035, "steel", n=8); b.box((1.12, 0, 6.0), (.16, .22, .14), "lmskin", .02)
+    dish(b, V((1.20, 0, 6.04)), V((.92, .1, .35)), .31, "white"); b.cyl((.50, -1.0, 5.35), (.52, -1.46, 6.0), .030, "bare", n=8); b.box((.52, -1.47, 6.03), (.12, .12, .12), "lmskin", .015); dish(b, V((.55, -1.50, 6.13)), V((-.25, .35, .9)), .33, "white")
+    for p0, p1 in (((-1.3, -.9, 5.3), (-1.42, -1.12, 6.36)), ((-.9, 1.0, 5.3), (-.84, 1.22, 6.30))): p0, p1 = V(p0), V(p1); b.cyl(p0, p0.lerp(p1, .25), .020, "bare", n=8); b.cyl(p0.lerp(p1, .25), p1, .008, "steel", n=6); b.cyl(p0.lerp(p1, .55), p0.lerp(p1, .58), .05, "steel", n=10)  # the two aerials for talking to the ship overhead
+    d = V((math.cos(math.pi/4), math.sin(math.pi/4), 0)); t2 = V((-d.y, d.x, 0)); Qm = Matrix((d*math.cos(.9)+V((0, 0, -math.sin(.9))), t2, d*math.sin(.9)+V((0, 0, math.cos(.9))))).transposed().to_quaternion()  # the stowage pallet swung down from the quadrant left of the ladder
+    c_ = d*2.50+V((0, 0, 1.92)); b.box(c_, (.86, .96, .12), "grey", .015, Qm); crinkle(b, *[c_+Qm @ V((sx*.44, sy*.49, .07)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))], .018, "foil", 77, .09); crinkle(b, *[c_+Qm @ V((sx*.44, sy*.49, -.07)) for sx, sy in ((-1, 1), (1, 1), (1, -1), (-1, -1))], .018, "blackfoil", 78, .09); [b.cyl(d*2.10+t2*t*.45+V((0, 0, 2.6)), c_+Qm @ V((.40, t*.45, 0)), .010, "steel", n=6) for t in (-1, 1)]
 def dish(b, c, d, r, mat):
     d = d.normalized(); q = d.to_track_quat("Z", "Y"); k = b.slot(mat); R_ = []
     for sgn in (0, .012):
@@ -176,7 +249,7 @@ def hexa(r, i): a = i*math.pi/3+math.pi/6; return V((math.cos(a)*r, math.sin(a)*
 def inhex(x, y, r): return all(x*math.cos(i*math.pi/3+math.pi/3)+y*math.sin(i*math.pi/3+math.pi/3) < r*math.cos(math.pi/6) for i in range(6))
 def belly(x, y):  # sunlight and tension pull each gore into a shallow cup
     a = (math.atan2(y, x)-math.pi/6) % (math.pi/3)/(math.pi/3); rim = max(.01, 49*math.cos(math.pi/6)/math.cos((a-.5)*math.pi/3)); t = min(1, math.hypot(x, y)/rim); return -1.5*math.sin(math.pi*t)*math.sin(math.pi*a)-.35*math.sin(math.pi*a)*t**4
-def hub(b): b.cyl((0, 0, .4), (0, 0, -7), .55, "steel", r2=.35, n=12); b.cyl((0, 0, -2.4), (0, 0, -3.6), 1.3, "foil", n=8); b.box((0, 0, -4.6), (1.5, 1.5, 1.2), "white", .1); b.box((0, 0, .7), (.35, .35, .35), "lamp", 0); [b.box((s*2.4, 0, -4.6), (2.8, 1.5, .06), "solar", 0) for s in (-1, 1)]
+def hub(b, pre=""): b.cyl((0, 0, .4), (0, 0, -7), .55, pre+"steel", r2=.35, n=12); b.cyl((0, 0, -2.4), (0, 0, -3.6), 1.3, pre+"foil", n=8); b.box((0, 0, -4.6), (1.5, 1.5, 1.2), pre+"white", .1); b.box((0, 0, .7), (.35, .35, .35), pre+"lamp", 0); [b.box((s*2.4, 0, -4.6), (2.8, 1.5, .06), pre+"solar", 0) for s in (-1, 1)]  # pre: the whole sail has its own finishes, which draw in to nothing when the sail is a few dots wide
 @model
 def Sail(b):  # one hundred metres across, thinner than paper, with a hub that steers it
     k = b.slot("film"); n = 9; b.flat = {}
@@ -189,8 +262,8 @@ def Sail(b):  # one hundred metres across, thinner than paper, with a hub that s
             for v in range(u+1):
                 f = b.bm.faces.new((g[u, v], g[u+1, v], g[u+1, v+1])); f.material_index = k; f.smooth = True
                 if v < u: f = b.bm.faces.new((g[u, v], g[u+1, v+1], g[u, v+1])); f.material_index = k; f.smooth = True
-        b.cyl((0, 0, -.25), hexa(49.2, i)+V((0, 0, -.25)), .16, "steel", n=5); b.cyl((0, 0, -6.5), hexa(49, i)+V((0, 0, -.3)), .035, "steel", n=3); c = hexa(49.2, i); b.cyl(c-V((0, 0, .5)), c+V((0, 0, .15)), .32, "steel", n=6)
-    hub(b)
+        b.cyl((0, 0, -.25), hexa(49.2, i)+V((0, 0, -.25)), .16, "sailsteel", n=5); b.cyl((0, 0, -6.5), hexa(49, i)+V((0, 0, -.3)), .035, "sailsteel", n=3); c = hexa(49.2, i); b.cyl(c-V((0, 0, .5)), c+V((0, 0, .15)), .32, "sailsteel", n=6)
+    hub(b, "sail")
 # the same sail after a hit: six pieces whose ragged edges fit back together exactly
 TEAR = None
 def tear():
@@ -353,12 +426,12 @@ def container(b, c, col, idx, door, r):  # c: the middle. door: which end has th
         p = o+along*(w*.27)+V((sx*.020, 0, .62)); b.box(p, (.006, .24, .16), (.42, .41, .39), .5); [b.box(p+V((sx*.004, 0, .045-.03*i)), (.002, .18-.03*(i % 2), .008), dark, 0) for i in range(4)]  # the approval plate
     corrugated(b, c+V((-hx+.10, -hy+.07, hz-.028)), (1, 0, 0), (0, 1, 0), (0, 0, 1), CL-.20, CW-.14, col, idx, r, depth=.016, pitch=.56)  # roof
     b.box(c+V((0, 0, -hz+.05)), (CL-.30, CW-.12, .04), dark, 0); [b.box(c+V((x, 0, -hz+.035)), (.10, CW-.14, .07), steel, .6) for x in np.arange(-hx+.6, hx-.5, 1.1)]
-def cargo_bays(b):  # as on the other freighter, less the two top bays where she rides
-    r = random.Random(11); idx = 0; last = None
+def cargo_bays(b, seed=11, skip=((3, 2), (1, 0), (4, 3), (4, 2))):  # as on the other freighter, less the two top bays where she rides; the convoys carry other loads with other gaps
+    r = random.Random(seed); idx = 0; last = None
     for i in range(5):
         for j, (y, z) in enumerate(((-5.4, 0), (5.4, 0), (0, 5.4), (0, -5.4))):
             x = -22+i*10
-            if (i, j) in ((3, 2), (1, 0), (4, 3), (4, 2)): continue
+            if (i, j) in skip: continue
             main = r.choice(PAINTS)
             for dy in (-1, 1):
                 for dz in (-1, 1):
@@ -441,6 +514,10 @@ def cradle(b):  # sea fastening: a grillage twist-locked to the keel, two saddle
         for p, d in ((a, V((1, 0, 0))), (e, V((0, 0, 1)))): b.cyl(p-d*.02, p+d*.10, rr*1.55, (.35, .34, .32), 1., n=10)
 @plain
 def VoyageCargo(): b = Cargo(); cargo_bays(b); cradle(b); return b.done("SM_VoyageCargo")
+@plain
+def HaulCargo(): b = Cargo(); cargo_bays(b, 5, ((1, 0),)); return b.done("SM_HaulCargo")
+@plain
+def HaulCargo2(): b = Cargo(); cargo_bays(b, 23, ((0, 3), (2, 1), (4, 2), (3, 0))); return b.done("SM_HaulCargo2")
 @model
 def VoyageHull(b): hauler(b, False)
 @model
@@ -524,12 +601,11 @@ def ground(name, size, n, fn, mat, core=None, p=7):  # fine cells in the middle 
 def vnoise(x, y, seed):
     r = np.random.default_rng(seed); G = r.random((256, 256)); i, j = np.floor(x).astype(int), np.floor(y).astype(int); u, v = x-i, y-j; u, v = u*u*(3-2*u), v*v*(3-2*v); g = lambda a, b: G[a % 256, b % 256]; return (g(i, j)*(1-u)+g(i+1, j)*u)*(1-v)+(g(i, j+1)*(1-u)+g(i+1, j+1)*u)*v
 def fbm(x, y, s, o=6): return sum((vnoise(x*2**k+17*k, y*2**k+9*k, s+k)-.5)*.5**k for k in range(o))
-@plain
-def Dunes():  # Kill Devil Hills: a hard flat beach, one big hill, a low line of others in the haze
-    def f(x, y):
-        r = np.hypot(x, y); flat = fbm(x/26, y/19, 3, 4)*.34+fbm(x/3.1, y/2.6, 5, 4)*.035; hill = 27*np.exp(-(((x-640)/170)**2+((y-480)/190)**2)**1.15)*(1+fbm(x/60, y/60, 8)*.5); low = np.maximum(0, fbm(x/110, y/170, 9)+.06)*8*np.clip((r-330)/260, 0, 1); near = .012*np.exp(-(y/1.1)**2)*fbm(x*3, y*3, 12, 3)*4*(np.abs(x) < 18)
+def dune(x, y):
+        r = np.hypot(x, y); flat = fbm(x/26, y/19, 3, 4)*.34+fbm(x/3.1, y/2.6, 5, 4)*.035; hill = 27*np.exp(-(((x-640)/170)**2+((y-480)/190)**2)**1.15)*(1+fbm(x/60, y/60, 8)*.5); low = np.maximum(0, fbm(x/110, y/170, 9)+.10)*15*np.clip((r-230)/240, 0, 1); near = .012*np.exp(-(y/1.1)**2)*fbm(x*3, y*3, 12, 3)*4*(np.abs(x) < 18)
         return flat*np.clip((np.abs(y)-.2)/2.5, .15, 1)+hill+low+near
-    return ground("Dunes", 2400, 900, f, "sand", 42)
+@plain
+def Dunes(): return ground("Dunes", 2400, 900, dune, "sand", 42)  # Kill Devil Hills: a hard flat beach, one big hill, a low line of others in the haze
 def craters(x, y, n, size, lo, hi, seed, hole):
     r = np.random.default_rng(seed); z = np.zeros_like(x)
     for _ in range(n):

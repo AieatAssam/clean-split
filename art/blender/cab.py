@@ -162,7 +162,7 @@ def cabin(x, floor, ys, wide, dash, eye=.0, crew=0, roof=None):
     """Fit out a cab. x: where the hips are, ys: the seats, wide: width of the dash, dash: its x and the height of its top edge. One pilot, in seat number crew."""
     dx, dz = dash; hip = floor+.46
     for y in ys: seat((x, y, hip), floor)
-    pilot(V((x-.005, ys[crew], hip+.015)))
+    if not (ROOT/"assets/game/gunnel/SM_PilotSeated.fbx").exists(): pilot(V((x-.005, ys[crew], hip+.015)))  # else the game seats its own figure (Glass.cpp), and the cab is baked empty
     box("dash_top", (dx+.07, 0, dz-.012), (.30, wide, .022), PADDING, .010, (0, .10, 0)); box("dash_face", (dx+.185, 0, dz-.17), (.022, wide*.98, .30), GREY, .008, (0, -.38, 0))  # a cloth-topped shelf that keeps the sun off the displays
     for z in (-.05, -.36): rod("dash_tube", (dx+.04, -wide*.47, dz+z), (dx+.04, wide*.47, dz+z), .016, ALU, seg=14)
     n = max(3, int(wide/.46)); w = wide*.94/n
@@ -173,7 +173,7 @@ def cabin(x, floor, ys, wide, dash, eye=.0, crew=0, roof=None):
     for i in range(int(wide/.045)):  # guarded switches in a row, two lit
         y = -wide*.46+i*.045; box("switch", (dx+.274, y, dz-.282), (.028, .008, .008), ALU, 0)
         if i % 9 == 4: box("switch_lamp", (dx+.262, y+.020, dz-.284), (.004, .009, .009), LAMP, 0)
-    for s in (-1, 1): beam("dash_leg", (dx+.02, s*wide*.36, floor), (dx+.02, s*wide*.36, dz-.36), .07, .10, GREY, .012, X_); hose("dash_loom", [(dx+.06, s*wide*.22, dz-.38), (dx+.10, s*wide*.24, dz-.55), (dx+.05, s*wide*.33, floor+.12), (dx+.35, s*wide*.40, floor+.05), (x+.6, s*wide*.42, floor+.05)], .018, CABLE)
+    for s in (-1, 1): beam("dash_leg", (dx+.02, s*wide*.36, floor), (dx+.02, s*wide*.36, dz-.36), .07, .10, GREY, .012, X_); at = lambda f: s*(min(wide*f, abs(ys[crew])-.30) if abs(ys[crew]) > .3 else wide*f); hose("dash_loom", [(dx+.06, at(.22), dz-.38), (dx+.10, at(.24), dz-.55), (dx+.05, at(.33), floor+.12), (dx+.35, at(.40), floor+.05), (x+.6, at(.42), floor+.05)], .018, CABLE)  # inboard of the pilot's boots
     if roof:  # breaker panel overhead, with a thin strip light over it
         box("overhead", (x-.18, 0, roof-.05), (.55, min(.9, wide*.6), .07), GREY, .015); [box("breaker", (x-.38+.055*i, -.30+.05*j, roof-.092), (.016, .020, .018), DARK, 0) for i in range(8) for j in range(13)]; box("strip_light", (x+.13, 0, roof-.087), (.022, .42, .008), LAMP, .002)
     for nm, at, rot, en, sx, sy, col in (("cab_light_roof", (x+.13, 0, (roof or dz+1.35)-.10), (0, 0, 0), 5.5, .03, .42, (1, .86, .68)), ("cab_light_dash", (dx+.24, 0, dz-.135), (0, -math.pi/2-.38, 0), 1.6, .20, wide*.9, (.80, .90, 1))):  # baked into the cab by wren_game.py

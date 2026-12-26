@@ -11,6 +11,7 @@ for f in sorted(q for q in C.rglob("*") if q.is_file() and not q.name.startswith
     elif f.parent.name == "Keeps" and ("KpFt" in n or "Kp_Ft" in n): src, tool = "art/blender/fit.py", "Blender"
     elif f.parent.name == "Keeps": src, tool = ("tools/build_keeps.py", "Unreal") if n.startswith("M_") else ("art/blender/keeps_mask.py" if n.startswith("T_KpMask") else "art/blender/keeps.py", "Blender")
     elif f.parent.name == "Yard": src, tool = "art/blender/works.py" if f.stem.startswith("SM_Wk") else "art/blender/yard.py", "Blender"
+    elif f.parent.name == "Gunnel": src, tool = ("tools/build_gunnel.py", "Unreal") if n.startswith("M_") else ("art/blender/rope.py" if n.startswith(("SM_Line", "line_", "weave")) else "art/blender/gunnel.py", "Blender")
     elif f.parent.name == "Film": src, tool = "art/blender/film.py", "Blender"
     elif f.parent.name == "Ui": src, tool = "tools/build_ui.py", "Rendered in Blender from the game's own models"
     elif f.parent.name == "Sound" and re.match(r"S_(Vo|[GRL]\d)", n): src, tool, lic = "assets/voice", "ElevenLabs speech", "ElevenLabs Starter plan, commercial use allowed"

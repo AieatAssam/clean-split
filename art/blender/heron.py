@@ -65,8 +65,8 @@ def wing(s):
     M = Matrix.Translation((2.2, s*1.1, H+.35))@Euler((-s*.80, 0, 0)).to_matrix().to_4x4()@Matrix.Rotation(-.30, 4, "Y"); L, Hh = 3.05, 5.2
     P = lambda x, z, y=0: M@V((x, y, z))
     for a in range(2):  # two leaves with a hinge line between
-        x0, x1 = -L+a*(L+.05), a*(L+.05)-.05; z0, z1 = .5, .5+Hh*(1-.16*(1-a)); cx, cz = (x0+x1)/2, (z0+z1)/2; o = box("rad_core", (0, 0, 0), (x1-x0, .04, z1-z0), RAD, .004); o.matrix_world = M@Matrix.Translation((cx, 0, cz)); n = 15
-        for j in range(n): o = box("rad_fin", (0, 0, 0), (.045, .09, z1-z0-.12), RAD, 0); o.matrix_world = M@Matrix.Translation((x0+.08+j*(x1-x0-.16)/(n-1), 0, cz))
+        x0, x1 = -L+a*(L+.05), a*(L+.05)-.05; z0, z1 = .5, .5+Hh*(1-.16*(1-a)); cx, cz = (x0+x1)/2, (z0+z1)/2; o = box("rad_core", (0, 0, 0), (x1-x0, .04, z1-z0), RAD, .004); o.matrix_world = M@Matrix.Translation((cx, 0, cz)); n = 4  # a flat panel with its coolant lines let in nearly flush: rows of deep fins drew as a flickering grid at any distance
+        for j in range(n): o = box("rad_fin", (0, 0, 0), (.07, .052, z1-z0-.12), RAD, .004); o.matrix_world = M@Matrix.Translation((x0+(x1-x0)*(j+.5)/n, 0, cz))
         for p, q in (((x0, z0), (x1, z0)), ((x0, z1), (x1, z1)), ((x0, z0), (x0, z1)), ((x1, z0), (x1, z1)), ((x0, cz), (x1, cz))): rod("rad_frame", P(*p), P(*q), .045, ALU)
         beam("wing_tip", P(x0, z1+.06), P(x1, z1+.06), .10, .16, SLATE, .02); [rod("rad_hinge", P(x, .5)-(M.to_3x3()@V((.2, 0, 0))), P(x, .5)+(M.to_3x3()@V((.2, 0, 0))), .085, STEEL) for x in (x0+.6, x1-.6)]
     for x in (-2.4, -.6, .6, 2.4): rod("rad_leg", P(x, .5), V((2.2+x, s*W, H)), .055, WHITE)

@@ -240,7 +240,7 @@ def leg(i, x, s, lean):
     # foot: piston, ball, sole with studs, four talons
     rod("shin_piston", Q(S-.9), ank, .25, ALU, seg=36); [rod("shin_guide", Q(S-.6, 0, e*.30), ank+ax*e*.30+Z_*.10, .055, STEEL) for e in (-1, 1)]
     lathe("foot", [(.22, 0), (.22, .92), (.30, 1.02), (.46, 1.02), (.54, .92), (.62, .56), (.80, .46), (1.02, .44), (1.02, 0)], GREY, 64, Z_, foot); lathe("ankle", [(-.12, .52), (.10, .52), (.16, .44), (.16, 0)], STEEL, 48, Z_, ank); lathe("foot_band", [(.31, 1.021), (.31, 1.035), (.45, 1.035), (.45, 1.021)], ORANGE, 64, Z_, foot)
-    for t in np.linspace(0, 2*math.pi, 10, endpoint=False): c = foot+V((.68*math.cos(t), .68*math.sin(t), 0)); rod("stud", c+Z_*.24, c-Z_*.06, .10, WORN, .02, 12)
+    for t in np.linspace(0, 2*math.pi, 10, endpoint=False): c = foot+V((.68*math.cos(t), .68*math.sin(t), 0)); rod("stud", c+Z_*.24, c-Z_*.16, .10, WORN, .02, 12)  # as deep as the talon tips: on a flat deck she stands on these
     for t in range(4):
         r = Matrix.Rotation(math.pi/4+t*math.pi/2, 3, "Z")@d; tn = Z_.cross(r); G = lambda a, z: foot+r*a+Z_*z; a0, a1, a2, a3 = G(.90, .50), G(1.62, .74), G(1.98, .34), G(1.86, -.16)
         [beam("talon_lug", G(.72, .50)+tn*e*.15, G(1.04, .50)+tn*e*.15, .07, .30, GREY, .012) for e in (-1, 1)]; rod("talon_pin", a0-tn*.24, a0+tn*.24, .075, STEEL); girder("talon", a0, a1, (.20, .26), (.20, .28), WHITE, tn, .02); girder("talon", a1-(a1-a0)*.08, a2, (.19, .28), (.17, .24), WORN, tn, .02); girder("talon_tip", a2+Z_*.05, a3, (.16, .23), (.05, .04), WORN, tn, .008); ram(G(.50, .98), G(1.42, .86), .075, .55, tn); beam("ram_lug", G(1.40, .66), G(1.42, .88), .10, .16, STEEL, .01, tn)

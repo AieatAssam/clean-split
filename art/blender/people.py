@@ -171,7 +171,17 @@ def ArmGrab(b):  # a closed bucket, hangs below the wrist along -Z
 @model
 def Barge(b):  # the lighter that takes sold ore away: an open box 7 by 3.4 m, lashed to the apron. Long side along Y
     b.box((0, 0, -.1), (3.4, 7.0, .2), "grey", .03); b.box((0, -3.75, .9), (2.2, .5, 1.5), "white", .08); b.box((0, 3.62, .5), (1.6, .3, .8), "grey", .05)
-    for k in (-1, 1): b.box((k*1.7, 0, .75), (.10, 7.0, 1.7), "orange", .02); b.box((0, k*3.5, .75), (3.4, .10, 1.7), "orange", .02); [b.box((k*1.78, -3.0+i*1.0, .75), (.08, .12, 1.7), "grey", .01) for i in range(7)]; [b.cyl((k*1.2, j*3.9, -.4), (k*1.2, j*4.2, -.4), .28, "steel", r2=.40, n=20) for j in (-1, 1)]; b.box((k*1.7, 0, 1.63), (.18, 7.1, .10), "steel", .02)
+    for k in (-1, 1): b.box((k*1.7, 0, .75), (.10, 7.0, 1.7), "orange", .02); b.box((0, k*3.5, .75), (3.4, .10, 1.7), "orange", .02); [b.box((k*1.78, -3.0+i*1.0, .75), (.08, .12, 1.7), "grey", .01) for i in range(7)]; b.box((k*1.7, 0, 1.63), (.18, 7.1, .10), "steel", .02)
+    for k in (-1, 1):
+        for j in (-1, 1): c = V((k*1.42, j*3.2, -.36)); b.box(c, (.34, .34, .30), "grey", .03); b.cyl(c+V((0, j*.17, 0)), c+V((0, j*.36, 0)), .06, "steel", r2=.12, n=12); b.cyl(c+V((k*.17, 0, 0)), c+V((k*.36, 0, 0)), .06, "steel", r2=.12, n=12); b.cyl(c+V((0, 0, -.15)), c+V((0, 0, -.32)), .06, "steel", r2=.12, n=12)  # gas jets to bring her in, small ones: three to a corner
+    # her berth: the deck's edge is 6.9 m from her middle on the -Y side. Two arms with a latch each hold her off it, a grating between them to walk aboard, a line from each quarter to a cleat
+    for k in (-1, 1):
+        b.box((k*1.05, -5.45, -.30), (.22, 3.1, .30), "grey", .03); b.box((k*1.05, -6.86, -.30), (.50, .10, .56), "steel", .01); [b.cyl((k*1.05+i*.16, -6.80, -.30+j*.18), (k*1.05+i*.16, -6.74, -.30+j*.18), .035, "dark", n=8) for i in (-1, 1) for j in (-1, 1)]
+        b.box((k*1.05, -3.95, -.26), (.40, .34, .40), "steel", .03); b.cyl((k*1.05-.26, -3.95, -.26), (k*1.05+.26, -3.95, -.26), .07, "bare", n=12); b.box((k*1.05, -3.95, -.02), (.16, .16, .10), "yellow", .02)
+        b.rail([(k*.72, -6.75), (k*.72, -4.15)], -.10); b.box((k*2.3, -6.72, .09), (.34, .30, .18), "steel", .03); b.cyl((k*2.3-.22, -6.72, .22), (k*2.3+.22, -6.72, .22), .05, "steel", n=10)
+        pts = [V((k*1.68, -3.42, 1.56)).lerp(V((k*2.3, -6.72, .24)), i/6)+V((0, 0, .10*math.sin(i/6*math.pi)*(1 if k > 0 else -.6))) for i in range(7)]
+        for p0, p1 in zip(pts, pts[1:]): b.cyl(p0, p1, .022, "dark", n=6, cap=False)
+    b.box((0, -5.45, -.115), (1.36, 2.7, .05), "deck", 0); [b.box((0, -6.6+i*.52, -.16), (1.9, .08, .06), "steel", 0) for i in range(6)]
 @model
 def Console(b):  # where the loader is driven from: two sticks and a screen. The driver stands on its -X side
     b.box((0, 0, .06), (.7, .9, .12), "grey", .03); b.cyl((.1, 0, .1), (.1, 0, .95), .09, "white", n=18); b.box((.06, 0, 1.02), (.30, .78, .16), "white", .03); b.box((.16, 0, 1.24), (.05, .52, .34), "dark", .012); b.box((.133, 0, 1.25), (.006, .46, .28), "glass", 0)
