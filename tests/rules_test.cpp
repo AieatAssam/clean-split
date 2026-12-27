@@ -16,6 +16,23 @@ static bool Open(int i) { const U x = U(i); return Unlocks[i].playable || x == U
 #include "goals.h"
 #include "life.h"
 int main() {
+ { State s;
+   CHECK(MetalRun(s) == 1);
+   s.sites[1].saved = false;
+   CHECK(MetalRun(s) == -1);
+   s.sites[1].saved = true;
+   s.sites[1].outpost = true;
+   CHECK(MetalRun(s) == -1);
+   auto& ore = s.store[int(Item::IronOre)];
+   ore = 2;
+   CHECK(SellCommon(s, true) == 0 && ore == 2);
+   ore = 7; s.store[int(Item::Ice)] = 2; s.split = true;
+   State quote = s;
+   const double paid = SellCommon(s, true);
+   CHECK(paid > 0 && paid == SellCommon(quote, true));
+   CHECK(ore == 4 && s.store[int(Item::Ice)] == 0);
+   CHECK(SellCommon(s, false) > 0 && ore == 0);
+ }
 	{ // cheapest way to own every item if you start by buying: no chain of buy, craft, sell may profit
 		std::array<double, NItems> c; for (int i = 0; i < NItems; i++) c[i] = Items[i].buyable ? Items[i].price * BuyMarkup : std::numeric_limits<double>::infinity();
 		for (int k = 0; k < 20; k++) for (auto& r : Recipes) { double t = 0; for (auto q : r.in) if (q.n > 0) t += c[int(q.item)] * q.n; c[int(r.out)] = std::min(c[int(r.out)], t / r.n); }

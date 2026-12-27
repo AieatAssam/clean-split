@@ -225,6 +225,27 @@ void Tick(State& s, double dt) {
 static double Parcel(const State& s, Item i) { return Fitted(s, 4, 2) && Items[int(i)].tier >= Tier::Rare ? 13. / 12 : 1; }
 double Price(const State& s, Item i) { return Items[int(i)].price * s.demand[int(i)] * Parcel(s, i); }
 void Earn(State& s, double v) { double cut = std::min(s.lien, v * LienShare), crew = s.split ? (v - cut) * CrewShare : 0; s.lien -= cut; s.shared += crew; s.cash += v - cut - crew; }
+// Recommend only charted, unworked metal in the home field. Never reveal a survey.
+int MetalRun(const State& s) {
+ int best = -1;
+ double distance = 0;
+ for (int i = 0; i < int(s.sites.size()); ++i) {
+  const auto& t = s.sites[i];
+  if (t.zone || !t.saved || t.rock != Rock::Metal || t.outpost || t.tonnes < 1) continue;
+  const double d = t.x*t.x + t.y*t.y + t.z*t.z;
+  if (best < 0 || d < distance) { best = i; distance = d; }
+ }
+ return best;
+}
+// Manual sales remain unrestricted. Quote and execute the very same basket.
+double SellCommon(State& s, bool reserveIron) {
+ const double before = s.cash;
+ for (int i = 1; i <= int(Item::Silicate); ++i) {
+  const double keep = reserveIron && Item(i) == Item::IronOre ? Unlocks[int(U::Smelting)].parts : 0;
+  if (s.store[i] > keep) Sell(s, Item(i), s.store[i] - keep);
+ }
+ return s.cash - before;
+}
 double Sell(State& s, Item i, double n) {
 	n = std::min(n, s.store[int(i)]); if (n <= 0) return 0; double d0 = s.demand[int(i)], k = std::log(2.) / (Items[int(i)].depth * (1 + .25 * Stage(s, 1)) * (Fitted(s, 4, 1) && Items[int(i)].tier == Tier::Common ? 1.2 : 1)), d1 = std::max(.2, d0 * std::exp(-k * n)), v = Items[int(i)].price * Parcel(s, i) * (d1 > .2 ? (d0 - d1) / k : .5 * (d0 + d1) * n);
 	s.supplied += n * Items[int(i)].price; s.store[int(i)] -= n; s.demand[int(i)] = d1; Earn(s, v); return v;

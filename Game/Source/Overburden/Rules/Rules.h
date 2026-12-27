@@ -79,6 +79,7 @@ const char* CanPlace(const State&, M, int x, int y, int turn); bool Place(State&
 bool SetRecipe(State&, int index, int recipe); bool RecipeAllowed(const State&, int recipe); double StoreCap(const State&); double Stored(const State&);
 void Tick(State&, double hours);
 // money
+int MetalRun(const State&); double SellCommon(State&, bool reserveIron);
 double StreakBonus(const State&); double Price(const State&, Item); double Sell(State&, Item, double n); bool Buy(State&, Item, double n); const char* CanBuy(const State&, Item, double N);
 const char* CanUnlock(const State&, U); bool Unlock(State&, U);
 void Earn(State&, double); bool Fill(State&, int contract); void Post(State&);
