@@ -325,7 +325,9 @@ static void Part(int who) {  // the line and the boat are two things again
 }
 static void To(int b) { B = b; T = Since = 0; Did = false; }
 static void Tell(const TCHAR* v, const TCHAR* t) { Story::Speak(Gun, t, v); }
-void Story::Bind(AOreGameMode* g, AOrePawn* p) { G = g; P = p; B = -1; Queue.Reset(); CurT = -1; ClaimOn = 0; Chain.Reset(); Forget(); Later.Reset(); Show = 0; }
+static bool Carry = false;
+static int Tows = 0;
+void Story::Bind(AOreGameMode* g, AOrePawn* p) { Carry = false; Tows = g->S.rescues; G = g; P = p; B = -1; Queue.Reset(); CurT = -1; ClaimOn = 0; Chain.Reset(); Forget(); Later.Reset(); Show = 0; }
 static int Script = -1;  // test: -OreGrip=let, hold or early plays the hand on the line
 static bool Away = false;  // near the Earth, on borrowed scenery
 void Story::Start(AOreGameMode* g, AOrePawn* p, bool again) {
@@ -358,7 +360,10 @@ bool Story::Next(FStep& s) {  // what the prompt says during the shift
 void Story::Push(float Dt, V3& vel) { if (B == 8 || B == 9) vel = V3::ZeroVector; if (B == 10) Drawn(Dt, vel); }
 bool Story::Far() { return Away; }
 static int JobMark() { switch (JobN) { case 9: case 10: return 6; case 15: return 11; case 18: case 19: return 14; default: return 0; } }  // which of Gunnel's marks the job is about
-static bool Carry = false; static int Tows = 0;  // a piece of the marked rock is aboard, or has just been landed
+void Story::Collected(int rock) {
+ if (B < 0 && G.IsValid() && (JobN == 15 || JobN == 19) && rock >= 0 && rock == Marked(G->S, JobMark()))
+  Carry = true;
+}
 static bool Dug(const State& S, int n) { const int k = Marked(S, n); return k >= 0 && S.sites[k].tonnes < (n == 6 ? 159 : n == 11 ? 179 : 33999); }
 static constexpr int Over = 100;
 // ---------------------------------------------------------------- her marked rocks, opened: number six, and number fourteen
@@ -434,7 +439,7 @@ void Story::Tick(float Dt) {
 	if (Stone::Calm && (B != 9 || Rush)) Stone::Calm = false;  // the jobs under way look at this as they go, and pick up speed
 	if (!G.IsValid() || !P.IsValid()) return; if (Film::Playing_()) { if (Does) { Talk(Dt); if (Chain.Num() && Quiet()) { const auto l = Chain[0]; Chain.RemoveAt(0); Speak(*Str(l.who), Str(l.text), *Str(l.id)); } } return; } Talk(Dt); T += Dt; Since += Dt; auto* p = P.Get(); auto* g = G.Get(); auto once = [&](double x) { return T >= x && T - Dt < x; };
 	if (B < 0) {  // Rosa's jobs
-		{ const int m = JobMark(), k = m ? Marked(g->S, m) : -1; if (k < 0 || g->S.rescues != Tows) Carry = false; else if (p->Mode == EMode::Flying) Carry = Load(g->S) > 0 && (Carry || (p->Near == k && Dug(g->S, m))); Tows = g->S.rescues; }
+		{ const int m = JobMark(), k = m ? Marked(g->S, m) : -1; if (k < 0 || g->S.rescues != Tows) Carry = false; else if (p->Mode == EMode::Flying) Carry = Carry && Load(g->S) > 0; Tows = g->S.rescues; }
 		auto& S = g->S; if (g->Title) return; if (Show) { Scene(Dt); if (Show) return; } ClaimTick(Dt); if (Later.Num() && !JobMark() && JobN != 11 && Quiet() && p->Mode == EMode::Flying) { const auto l = Later[0]; Later.RemoveAt(0); Speak(*l.Who, l.Text, *l.Voice); } if (JobN >= NJobs) return; static int spoke = -1; if (spoke != JobN) { spoke = JobN; T = 0; static const TCHAR* L[] = {TEXT("You are Gunnel's. I'm Rosa, I run the crew on Yard 3. There is a rubble pile with your name on it. Go and look at it before you touch it."), TEXT("That is the one. Four tonnes will do. Knock first. She will have told you that."), TEXT("That is plenty. Bring it in before it gets heavy to bring."), TEXT("Down in one piece. Sell the ore while they still want it. What is left after the lien is yours."), TEXT("Now spend some. A trim saw leaves the waste rock out there, where it belongs."), TEXT("Next thing is steel. Bring me four tonnes of nickel iron and I will talk to someone about a smelter."), TEXT("Set the smelter down so it touches the belt, and give it an array of its own. Tell it steel, and leave it alone."), TEXT("Stones coming in on the yard. It happens. A little damage, nothing we cannot mend. Watch the deck when they land."), TEXT("You asked about fourteen. She wrote that she would ask me. She never did. Light the beacon line, and we will both find out."),
 			TEXT("The beacons reach the Drift now. Her number six is on your chart. Sound it four times. She only got the one."), TEXT("Four knocks and nothing in the middle. And a cap on it. Stand off as far as the cutter reaches, open it beside the cap, and tell me what you see."), TEXT("Empty. Come home, and keep that off the open channel."), TEXT("That cap is Water and Power's. We will say nothing yet. Build a lead sail for the Awning meanwhile."), TEXT("Two boats went past the yard last shift with their lamps off. Skimmers. Put up a watch post, or leave them a decoy to steal."), TEXT("Now the repair dock. With that standing, a boat can go as far as the Shade and still be mended when it comes back."),
 			TEXT("Her eleven is in the Shade. No Sun out there at all. Go slow, use your lamps, and bring some of it home."), TEXT("Good metal. And frost on your cutter. There is ice behind that cap, and Water and Power keep telling us there is none left to find. The city stands on its own ice. Pump that, and the floor moves."), TEXT("Fourteen is in the Deep Field. Nobody hears you from out there until the relay is up. Build it first. Then go."), TEXT("The relay holds. Fourteen is on your chart. Whatever she heard out there, go and hear it for yourself."), TEXT("Full. All the way through. Open it beside the cap, and bring me a piece I can put on a table."), TEXT("Clean ice. Thirty years of water for this city, and they put a lid on it. Gunnel knew. Finish the mirror while I decide who hears this first.")}; static const TCHAR* V[] = {TEXT("R1"), TEXT("R2"), TEXT("R3"), TEXT("R4"), TEXT("R5"), TEXT("R6"), TEXT("R7"), TEXT("R8"), TEXT("R9"), TEXT("R10"), TEXT("R11"), TEXT("R12"), TEXT("R13"), TEXT("R14"), TEXT("R15"), TEXT("R16"), TEXT("R17"), TEXT("R19"), TEXT("R20"), TEXT("R21"), TEXT("R22")}; static_assert(UE_ARRAY_COUNT(L) == NJobs && UE_ARRAY_COUNT(V) == NJobs); Speak(Ros, L[JobN], V[JobN]); if (JobN == 0) { if (Opened == 2) Speak(Ros, TEXT("They sent me the recording. She had to cut it herself. I would have held on as well."), TEXT("R36")); else Speak(Ros, TEXT("They sent me the recording. You opened your hand when she told you. She never liked saying a thing twice."), TEXT("R35")); } if (FCString::Strstr(L[JobN], TEXT("Gunnel knew."))) g->Log(12);  /* her long freight home, after Rosa has seen that Gunnel knew */ if (JobN == 0) for (int i = 0; i < int(S.sites.size()); i++) if (S.sites[i].rock == Rock::Rubble && S.sites[i].zone == 0) { p->Target = i; S.sites[i].saved = true; break; } if (const int k = JobMark() ? Marked(S, JobMark()) : -1; k >= 0) { p->Target = k; S.sites[k].saved = true; } if (JobN == 16) Speak(Ros, TEXT("Leave a rig out on a rock you trust. It can earn while we think."), TEXT("R18")); Cash0 = S.supplied; Passed = S.struck + S.stopped; if (JobN == 7 && S.threat == Threat::None) { S.threat = Threat::Stream; S.threatSide = 1; S.threatSize = .5; S.threatAt = S.hours + 28 * HoursPerSecond; } }
@@ -552,12 +557,34 @@ void Story::Tick(float Dt) {
 int Story::Destination() {
  if (!G.IsValid() || B >= 0) return -1;
  if (JobMark()) return Marked(G->S, JobMark());
+ if (JobN == 16 && Has(G->S, U::Outposts)) return RigRun(G->S);
  if (JobN == 5 && G->S.store[int(Item::IronOre)] < Unlocks[int(U::Smelting)].parts) return MetalRun(G->S);
  return -1;
 }
 int Story::At() { return JobN; } void Story::Set(int j) { JobN = j; } void Story::Resume(int j) { if (j == 99) for (j = 8; j < 9 && G.IsValid() && G->S.phase > 0; j++); JobN = j; } bool Story::CanLaunch() { return true; } bool Story::Flights() { return true; }
 FString Story::JobName() { static const TCHAR* N[] = {TEXT("Go and look"), TEXT("Four tonnes"), TEXT("Bring it in"), TEXT("Sell the ore"), TEXT("Fit the trim saw"), TEXT("Steel of our own"), TEXT("Set the smelter down"), TEXT("Stones on the yard"), TEXT("The beacon line"), TEXT("Number six"), TEXT("Beside the cap"), TEXT("Keep it quiet"), TEXT("The first lead sail"), TEXT("Lamps off"), TEXT("The repair dock"), TEXT("Number eleven"), TEXT("A rig of your own"), TEXT("The relay"), TEXT("Number fourteen"), TEXT("A piece of it"), TEXT("Daylight for the city")}; return JobN < NJobs ? N[JobN] : TEXT("Yard 3"); }
 FString Story::Job() {
+ if (G.IsValid() && JobN == 13) {
+  const auto& s = G->S;
+  if (Has(s, U::WatchPost)) return TEXT("Place a watch post on the deck to halve losses in raids.");
+  if (Has(s, U::Decoys)) return TEXT("Place a decoy crate on the deck. Restock it after a raid.");
+  if (!Has(s, U::Netting)) return TEXT("Buy Debris nets under Defence to unlock both ways to stop the skimmers.");
+  return TEXT("Choose a decoy to absorb one raid or a watch post to halve losses in every raid.");
+ }
+ if (G.IsValid() && JobN == 16) {
+  const auto& s = G->S;
+  if (!Has(s, U::Outposts)) {
+   if (!Has(s, U::Assembling)) return TEXT("Buy Assembly under Factory. The outpost rig needs a motor.");
+   if (!Has(s, U::Netting)) return TEXT("Buy Debris nets under Defence before fitting Outposts.");
+   if (Rank(s, Rock::Monolith) < 1) return TEXT("Mine a monolith to reach rank 1 before buying Outposts.");
+   return TEXT("Buy Outposts under Defence for 40,000 cr and three frames.");
+  }
+  if (s.cash < RigCost || s.store[int(Item::Frame)] < 3 || s.store[int(Item::Motor)] < 1)
+   return TEXT("Keep 30,000 cr, three frames and one motor in the yard for the rig.");
+  return TEXT("Fly to the highlighted rock. Take four soundings, then leave a rig to mine while you work on the relay.");
+ }
+ if (JobN == 17) return TEXT("Deliver the relay parts under Charter. The signal will reach number fourteen in the Deep Field.");
+ if (JobN == 20) return TEXT("Rosa has the ice sample. Deliver the mirror segment under Charter, then choose who gets the water from fourteen.");
  if (G.IsValid() && JobN == 5) {
   const auto& s = G->S;
   if (s.store[int(Item::IronOre)] >= 4)
@@ -565,12 +592,12 @@ FString Story::Job() {
   if (Destination() >= 0) return TEXT("Mine the metal-rich rock in the Shoals. Bring back extra ore for the first pour.");
  }
   static const TCHAR* N[] = {TEXT("Launch and fly to the marked rubble pile."), TEXT("Sound the rock, split it, and catch four tonnes."), TEXT("Fly home and dock."), TEXT("Your ore is stacked at the market. Sell the common ore."), TEXT("The saw cuts most of the waste off before it reaches your hold. It is in the workshop."), TEXT("Smelting needs four tonnes of nickel-iron ore and 9,000 cr. The chart shows which rocks carry metal."), TEXT("Place a smelter against the belt. Select steel and add a solar array for the extra 55 kW."), TEXT("Check the deck after impact. Select a damaged machine to repair it."), TEXT("The beacon line lights the road to the Drift. Gunnel's number six is out there. Deliver what the line needs, on the charter page."),
-	TEXT("Gunnel wrote a six beside one rock in the Drift, a good way past the Shoals. Fly there and sound it four times."), TEXT("Split a piece off the rock, close to the steel cap."), TEXT("Somebody emptied number six from the inside and shut the lid on it. Fly home and dock."), TEXT("Open the Awning to check which parts you need. Deliver them and launch the first sail."), TEXT("Skimmers take ore from yards that nobody watches. In the workshop, fit debris nets and then watch posts, and set one on the deck."), TEXT("Water and Power fly in the Shade, and so did Gunnel. A boat needs a dock to come back to from there. Deliver what the repair dock needs, on the charter page."),
-	TEXT("Number eleven sits in the shadow of a dead moonlet. Your lamps come up by themselves. Split a piece off it and bring it home."), TEXT("An outpost works a rock while you are elsewhere. Sound one four times, then leave a rig there. It takes three frames, a motor and 30,000 cr."), TEXT("Number fourteen lies past the last place that can hear a call for help. Deliver what the relay station needs, on the charter page."), TEXT("Sound number fourteen four times. Listen for ice behind the cap."), TEXT("Split a piece off beside the cap and bring it home to Rosa."), TEXT("Deliver the first mirror segment under Charter. Then meet Rosa to sign the water claim.")}; return JobN < NJobs ? N[JobN] : TEXT(""); }
+	TEXT("Gunnel wrote a six beside one rock in the Drift, a good way past the Shoals. Fly there and sound it four times."), TEXT("Split a piece off the rock, close to the steel cap."), TEXT("Somebody emptied number six from the inside and shut the lid on it. Fly home and dock."), TEXT("Keep the cap off the radio. Deliver polymer, steel and circuits under Awning, then launch the sail."), TEXT("Fit a watch post or a decoy crate on the deck."), TEXT("Water and Power fly in the Shade, and so did Gunnel. A boat needs a dock to come back to from there. Deliver what the repair dock needs, on the charter page."),
+	TEXT("Number eleven sits in the shadow of a dead moonlet. Your lamps come up by themselves. Split a piece off it and bring it home."), TEXT("Set up an outpost on a surveyed rock."), TEXT("Number fourteen lies past the last place that can hear a call for help. Deliver what the relay station needs, on the charter page."), TEXT("Sound number fourteen four times. Listen for ice behind the cap."), TEXT("Split a piece off beside the cap and bring it home to Rosa."), TEXT("Deliver the first mirror segment under Charter. Then meet Rosa to sign the water claim.")}; return JobN < NJobs ? N[JobN] : TEXT(""); }
 double Story::JobPay() { static const double N[] = {0, 0, 2000, 3000, 4500, 27000, 7500, 4000, 0, 6000, 0, 12000, 0, 15000, 0, 40000, 25000, 0, 0, 90000, 0}; static_assert(UE_ARRAY_COUNT(N) == NJobs); return JobN < NJobs ? N[JobN] : 0; }
 bool Story::Homeward() { return G.IsValid() && B < 0 && (JobN == 11 || ((JobN == 15 || JobN == 19) && Carry)); }
 bool Story::FourKnocks() { return B < 0 && (JobN == 9 || JobN == 18 || JobN == 16); }
 FString Story::Hint() { if (!G.IsValid() || B >= 0) return FString(); switch (JobN) { case 8: case 14: case 17: case 20: case Over: return Str(Lead(G->S)); case 12: return Str(Lead(G->S, true)); default: return FString(); } }
 bool Story::JobCount(double& a, double& b, FString& u) { if (!G.IsValid()) return false; const auto& S = G->S; if (JobN == 9 || JobN == 18) { const int k = Marked(S, JobMark()); a = k < 0 ? 0 : S.sites[k].heard; b = 4; u = TEXT("Soundings"); return true; } if (JobN == 1) { a = Load(S); b = 4; u = TEXT("In the hold"); return true; } if (JobN == 5) { a = S.store[int(Item::IronOre)]; b = 4; u = TEXT("Nickel-iron ore"); return true; } if (JobN == 4) { a = S.cash; b = 6000; u = TEXT("Money"); return true; } return false; }
 bool Story::Allow(int page) { if (B >= 0) return false; const int j = JobN; switch (page) { case PMarket: return j >= 3; case PShop: return j >= 4; case PYard: return j >= 5; case PCharter: return j >= 8; case PAwning: return j > 8 && G.IsValid() && G->S.phase > 0; case PWorks: return G.IsValid() && Has(G->S, U::Works); default: return true; } }
-int Story::Points() { switch (JobN) { case 3: return PMarket; case 4: return PShop; case 5: return G.IsValid() && G->S.store[int(Item::IronOre)] >= 4 ? (G->S.cash >= 9000 ? PShop : PMarket) : PChart; case 6: case 7: return PYard; case 8: case 14: case 17: case 20: return PCharter; case 9: case 10: case 15: case 18: case 19: return PChart; case 12: return PAwning; case 13: return G.IsValid() && (Has(G->S, U::WatchPost) || Has(G->S, U::Decoys)) ? PYard : PShop; default: return -1; } }
+int Story::Points() { switch (JobN) { case 3: return PMarket; case 4: return PShop; case 5: return G.IsValid() && G->S.store[int(Item::IronOre)] >= 4 ? (G->S.cash >= 9000 ? PShop : PMarket) : PChart; case 16: return G.IsValid() && Has(G->S, U::Outposts) ? PChart : PShop; case 6: case 7: return PYard; case 8: case 14: case 17: case 20: return PCharter; case 9: case 10: case 15: case 18: case 19: return PChart; case 12: return PAwning; case 13: return G.IsValid() && (Has(G->S, U::WatchPost) || Has(G->S, U::Decoys)) ? PYard : PShop; default: return -1; } }

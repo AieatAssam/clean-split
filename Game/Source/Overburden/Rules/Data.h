@@ -129,8 +129,8 @@ constexpr int NPhases = 4;
 constexpr std::array<PhaseDef, NPhases> Phases{{  // each phase opens the next region, the way a settlement extends its survey
  {"Beacon line", {{{Item::Water, 10}, {Item::Steel, 5}, {Item::Frame, 2}, None}}, 20000, "Lights the way to the Drift."},
  {"Repair dock", {{{Item::Circuit, 8}, {Item::Motor, 4}, {Item::Block, 40}, {Item::Nitrate, 4}}}, 80000, "Opens the Shade."},
- {"Relay station", {{{Item::Alloy, 20}, {Item::Magnet, 12}, {Item::Drone, 4}, {Item::Copper, 20}}}, 300000, "Reaches the Deep Field."},
- {"Ceres Mirror, first segment", {{{Item::Core, 8}, {Item::CutHead, 6}, {Item::Alloy, 60}, {Item::Glass, 200}}}, 1200000, "Lights the first square in the crater city."},
+ {"Relay station", {{{Item::Alloy, 14}, {Item::Magnet, 8}, {Item::Drone, 3}, {Item::Copper, 14}}}, 300000, "Reaches the Deep Field."},
+ {"Ceres Mirror, first segment", {{{Item::Core, 6}, {Item::CutHead, 4}, {Item::Alloy, 48}, {Item::Glass, 140}}}, 1200000, "Lights the first square in the crater city."},
 }};
 // The Awning: this yard builds the forty-eight lead sails of Section 19. A lead sail steers; the plain sails that follow it are made at the Awning.
 constexpr int NSails = 48; constexpr double SailPay = .8;  // share of list price; the price never falls, unlike the market
@@ -214,9 +214,9 @@ constexpr std::array<UnlockDef, NUnlocks> Unlocks{{
  {"Bumper walls", Branch::Defence, true, 7000, Item::Steel, 4, Rock::Rubble, 0, No, No, "Thin sacrificial plates. Cheap to lose."},
  {"Dust fences", Branch::Defence, true, 16000, Item::Copper, 2, Rock::Rubble, 0, u(U::Netting), No, "Charged wire that keeps panels clean."},
  {"Watch posts", Branch::Defence, true, 20000, Item::Circuit, 1, Rock::Rubble, 0, u(U::Netting), No, "See trouble sooner. Light it up when it comes."},
- {"Decoy crates", Branch::Defence, true, 18000, Item::Frame, 2, Rock::Rubble, 0, u(U::WatchPost), No, "Let the skimmers steal something worthless."},
+ {"Decoy crates", Branch::Defence, true, 12000, Item::Frame, 2, Rock::Rubble, 0, u(U::Netting), No, "Let the skimmers steal something worthless."},
  {"Storm vault", Branch::Defence, true, 46000, Item::Circuit, 6, Rock::Rubble, 0, u(U::WatchPost), No, "Ride out a solar storm without shutting down."},
- {"Outposts", Branch::Defence, true, 64000, Item::Frame, 6, Rock::Monolith, 2, u(U::Assembling), u(U::Netting), "Leave a rig working on a rock you have sounded."},
+ {"Outposts", Branch::Defence, true, 40000, Item::Frame, 3, Rock::Monolith, 1, u(U::Assembling), u(U::Netting), "Leave a rig working on a rock you have sounded."},
  {"Outpost armour", Branch::Defence, true, 80000, Item::Alloy, 6, Rock::Metal, 2, u(U::Outposts), No, "Outposts take twice as many shields."},
  {"Outpost haulers", Branch::Automation, true, 120000, Item::Drone, 2, Rock::Rubble, 0, u(U::Outposts), u(U::HaulDrones), "Outposts ship ore home by themselves."},
  {"Deep ear", Branch::Ship, true, 90000, Item::Magnet, 3, Rock::Hollow, 3, u(U::FourPoint), No, "Scans show the rarity of a vein from two kilometres."},

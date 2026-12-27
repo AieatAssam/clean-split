@@ -79,10 +79,10 @@ const char* CanPlace(const State&, M, int x, int y, int turn); bool Place(State&
 bool SetRecipe(State&, int index, int recipe); bool RecipeAllowed(const State&, int recipe); double StoreCap(const State&); double Stored(const State&);
 void Tick(State&, double hours);
 // money
-int MetalRun(const State&); double SellCommon(State&, bool reserveIron);
+int RigRun(const State&); int MetalRun(const State&); double SaleNet(const State&, Item, double); double CommonNet(const State&, bool reserveIron); double SellCommon(State&, bool reserveIron);
 double StreakBonus(const State&); double Price(const State&, Item); double Sell(State&, Item, double n); bool Buy(State&, Item, double n); const char* CanBuy(const State&, Item, double N);
 const char* CanUnlock(const State&, U); bool Unlock(State&, U);
-void Earn(State&, double); bool Fill(State&, int contract); void Post(State&);
+double TakeHome(const State&, double gross); void Earn(State&, double); bool Fill(State&, int contract); void Post(State&);
 bool Assign(State&, int job, int delta);
 // field, charter, outposts, trouble
 void MakeField(State&, int zone); double Dist(const Site&); void Refresh(State&);  // Refresh: adds new rocks where old ones are spent

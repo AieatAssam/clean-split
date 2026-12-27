@@ -16,6 +16,79 @@ static bool Open(int i) { const U x = U(i); return Unlocks[i].playable || x == U
 #include "goals.h"
 #include "life.h"
 int main() {
+ { // Quotes update as demand recovers, even with the same balance and cargo.
+   State s;
+   s.split = true;
+   s.lien = 230;
+   s.store[int(Item::IronOre)] = 11;
+   s.store[int(Item::Silicate)] = 8;
+   const double full = CommonNet(s, true);
+   s.demand[int(Item::Silicate)] = .38;
+   const double now = CommonNet(s, true);
+   CHECK(now < full);
+   CHECK(std::abs(SellCommon(s, true) - now) < 1e-7);
+   CHECK(s.store[int(Item::IronOre)] == 4);
+   const double manual = SaleNet(s, Item::IronOre, 8), before = s.cash;
+   Sell(s, Item::IronOre, 8);
+   CHECK(std::abs(s.cash - before - manual) < 1e-7);
+ }
+ { // Cross the market floor once in bulk and again in small parcels.
+   State bulk;
+   bulk.store[int(Item::Steel)] = 300;
+   bulk.split = true;
+   State lots = bulk;
+   const double gross = Sell(bulk, Item::Steel, 300);
+   double sum = 0;
+   for (int i = 0; i < 60; ++i) sum += Sell(lots, Item::Steel, 5);
+   CHECK(std::abs(gross - sum) < 1e-6);
+   CHECK(std::abs(bulk.cash - lots.cash) < 1e-6);
+   CHECK(std::abs(bulk.shared - lots.shared) < 1e-6);
+   CHECK(bulk.demand[int(Item::Steel)] == .2);
+ }
+ for (bool split : {false, true}) for (double debt : {0., 150., 160000.}) {
+   State s;
+   s.split = split;
+   s.lien = debt;
+   const double gross = 10000, before = s.cash, crew = s.shared;
+   const double quote = TakeHome(s, gross);
+   CHECK(quote == (gross - std::min(2000., debt)) * (split ? .8 : 1.));
+   Earn(s, gross);
+   CHECK(s.cash - before == quote);
+   CHECK(quote + (s.shared - crew) + (debt - s.lien) == gross);
+ }
+ { // Either defence can be the first one bought after nets.
+   State s;
+   s.cash = 12000;
+   s.store[int(Item::Frame)] = 2;
+   CHECK(!Unlock(s, U::Decoys));
+   s.has[int(U::Netting)] = true;
+   CHECK(Unlock(s, U::Decoys) && Allowed(s, M::Decoy) && !Has(s, U::WatchPost));
+ }
+ {
+   State s;
+   s.sites.resize(2);
+   s.sites[0].heard = 4;
+   s.sites[1] = s.sites[0];
+   s.sites[1].tonnes += 40;
+   CHECK(RigRun(s) == 1);
+   s.sites[1].mark = 11;
+   CHECK(RigRun(s) == 0);
+   s.sites[0].sold = 0;
+   CHECK(RigRun(s) == -1);
+   s.sites[1].mark = 0;
+   s.has[int(U::Outposts)] = true;
+   s.cash = RigCost;
+   s.store[int(Item::Frame)] = 3;
+   s.store[int(Item::Motor)] = 1;
+   CHECK(Settle(s, RigRun(s)) && RigRun(s) == -1);
+ }
+ for (int phase : {2, 3}) {
+   State s, restored;
+   s.phase = phase;
+   s.given = phase == 2 ? std::array<double, 4>{20, 12, 4, 20} : std::array<double, 4>{8, 6, 60, 200};
+   CHECK(LoadState(restored, Save(s)) && PhaseReady(restored));
+   CHECK(Advance(restored) && !Advance(restored));
+ }
  { // The delivery preview can quote each slot independently only if no cargo is counted twice.
    auto checkBill = [](const std::array<Stack, 4>& bill) {
      std::array<bool, NItems> used{};

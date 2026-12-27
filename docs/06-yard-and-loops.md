@@ -125,18 +125,20 @@ In the tests a wall on the right side stops every strike of a stream that otherw
 
 | Bot | Credits an hour | Lien cleared | Last region | First big hull | Works all built |
 |---|---|---|---|---|---|
-| Careful, builds factories | 91,700 | 20 h | 80 h | 84 h | 198 h |
-| Careful, never builds | 28,700 | 23 h | 131 h | never | never |
-| Careless, builds factories | 83,100 | 25 h | 103 h | 103 h | 228 h |
+| Careful, builds factories | 91,390 | 21 h | 69 h | 71 h | 184 h |
+| Careful, never builds | 39,651 | 24 h | 93 h | never | never |
+| Careless, builds factories | 79,799 | 25 h | 100 h | 100 h | 224 h |
 | Leaves the yard running | 0 | never | never | never | never |
+
+The first mirror segment took 108.4 hours for the factory bot, 196.2 for the hand miner and 140.9 for the careless builder. The hand miner now delivers purchased parts in batches and commits them to the charter before reserving anything for upgrades. These runs exercise the economy independently of Rosa’s jobs and rewards.
 
 Minutes between new things, nine in ten within and the longest in any yard. New means an unlock, a material, a region, a drawing, a stage of the Works, a named rock first tried or beaten, a find, a caller, a caller settled, or a build finished. Ranks, deeds and repeat sails do not count. These are the highest of four runs of 44 yards for each bot, and none of those yards was used to tune anything.
 
 | Bot | 1 to 10 h | 10 to 60 h | 60 to 120 h | 120 to 200 h | 200 to 300 h |
 |---|---|---|---|---|---|
-| Careful, builds factories | 54, 84 | 68, 97 | 70, 116 | 75, 118 | 81, 133 |
-| Careful, never builds | 76, 83 | 76, 101 | 78, 115 | 80, 121 | 84, 161 |
-| Careless, builds factories | 71, 89 | 78, 102 | 86, 132 | 95, 121 | 77, 118 |
+| Careful, builds factories | 51, 83 | 67, 85 | 70, 103 | 73, 107 | 82, 130 |
+| Careful, never builds | 75, 83 | 76, 95 | 75, 107 | 80, 116 | 82, 118 |
+| Careless, builds factories | 63, 88 | 78, 102 | 85, 118 | 94, 110 | 78, 108 |
 
 - **These figures have finds, callers and builds switched on**, as the game has them.
 - **The test fails** if any yard of any of the three waits more than 3 hours at any time up to hour 300, if one wait in ten of a careful bot is over 90 minutes, if any yard has fewer than two new things between minutes 24 and 42, or if Smelting or the first ship comes clearly later than in the same yards without finds and callers. It checks 11 tuning yards and 44 others. `pace wide SEED YARDS` runs it on any others.

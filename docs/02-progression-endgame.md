@@ -16,7 +16,17 @@ Prices are set so that each hull costs a known number of typical sorties. Income
 | 4 | Albatross | 140 m | 1,200 t | 3,000,000 | 500,000 | 48 | 75 min | 45.5 h | Swarms, a factory that flies, other hulls dock with it |
 | 5 | Roc | 600 m | 40,000 t | 24,000,000 | 3,000,000 | - | 90 min | 105.5 h | Swallows whole asteroids, moves small ones |
 
-The lien is 160,000 cr, taken as 20% of profit after fuel and repairs. Net income through tiers 1 and 2 is 648,000, so the lien collects 162,000 and clears just as you choose a specialist hull.
+Yard 3 owes 160,000 cr. Each payment puts 20% toward that debt until it clears. If the crew has a share, they take 20% of what remains. A 10,000 cr sale leaves 6,400 cr while both deductions apply, or 8,000 cr once the debt clears. Fuel and repairs are separate expenses.
+
+### Campaign balance in 0.32
+
+- After the first sail, Debris nets opens both responses to skimmers. A decoy costs 12,000 cr and two frames to unlock, then 3,500 cr to place. It absorbs a single raid. A watch post costs 20,000 cr and a circuit to unlock, then 9,000 cr to place. It halves losses on repeated raids.
+- The sample for Rosa must come from the right rock. A player or drone can collect it. Visiting a previously mined site with unrelated ore no longer satisfies the job.
+- Outposts needs Assembly, Debris nets, monolith rank 1, three frames and 40,000 cr. Installing the first rig costs another three frames, one motor and 30,000 cr. The chart prefers a fully sounded site and breaks ties by remaining tonnage.
+- The relay takes 14 t of chrome steel, eight magnets, three drones and 14 t of copper. The first mirror segment needs six control cores, four diamond cutters, 48 t of chrome steel and 140 t of glass. Existing deliveries count toward the new orders.
+- The Market sells manufactured goods at 2.6 times list price. Players can buy parts for the charter while keeping their own yard small. Raw rare ores still require mining. A sale moves the price down to a floor of 20% of list. Selling in smaller lots at the same instant earns the same total.
+
+See [the measured pacing runs](06-yard-and-loops.md) for completion times. The bots skip the story, so their times exclude Rosa’s payments and the time spent collecting her evidence.
 
 These are **fastest-path mining hours**. They assume all profit is saved and leave out refits, failed sorties, docking and story, so real play will run longer.
 

@@ -224,7 +224,16 @@ void Tick(State& s, double dt) {
 // ---------------------------------------------------------------- money
 static double Parcel(const State& s, Item i) { return Fitted(s, 4, 2) && Items[int(i)].tier >= Tier::Rare ? 13. / 12 : 1; }
 double Price(const State& s, Item i) { return Items[int(i)].price * s.demand[int(i)] * Parcel(s, i); }
-void Earn(State& s, double v) { double cut = std::min(s.lien, v * LienShare), crew = s.split ? (v - cut) * CrewShare : 0; s.lien -= cut; s.shared += crew; s.cash += v - cut - crew; }
+double TakeHome(const State& s, double gross) {
+ const double afterDebt = gross - std::min(s.lien, gross * LienShare);
+ return afterDebt - (s.split ? afterDebt * CrewShare : 0);
+}
+void Earn(State& s, double v) {
+ const double cut = std::min(s.lien, v * LienShare);
+ s.cash += TakeHome(s, v);
+ s.shared += s.split ? (v - cut) * CrewShare : 0;
+ s.lien -= cut;
+}
 // Recommend only charted, unworked metal in the home field. Never reveal a survey.
 int MetalRun(const State& s) {
  int best = -1;
@@ -237,18 +246,50 @@ int MetalRun(const State& s) {
  }
  return best;
 }
-// Manual sales remain unrestricted. Quote and execute the very same basket.
-double SellCommon(State& s, bool reserveIron) {
- const double before = s.cash;
- for (int i = 1; i <= int(Item::Silicate); ++i) {
-  const double keep = reserveIron && Item(i) == Item::IronOre ? Unlocks[int(U::Smelting)].parts : 0;
-  if (s.store[i] > keep) Sell(s, Item(i), s.store[i] - keep);
- }
- return s.cash - before;
+struct Sale { double gross, demand; };
+static Sale OfferFor(const State& s, Item i, double n) {
+ n = std::min(n, s.store[int(i)]);
+ if (n <= 0) return {0, s.demand[int(i)]};
+ const double d0 = s.demand[int(i)], floorPrice = .2;
+ const double depth = Items[int(i)].depth * (1 + .25 * Stage(s, 1)) *
+     (Fitted(s, 4, 1) && Items[int(i)].tier == Tier::Common ? 1.2 : 1);
+ const double k = std::log(2.) / depth;
+ // Integrate only until demand bottoms out. Sell the rest at the floor,
+ // so dividing the same cargo into parcels cannot change the proceeds.
+ const double falling = std::min(n, std::log(std::max(d0, floorPrice) / floorPrice) / k);
+ const double d1 = std::max(floorPrice, d0 * std::exp(-k * n));
+ const double units = -d0 * std::expm1(-k * falling) / k + floorPrice * (n - falling);
+ return {Items[int(i)].price * Parcel(s, i) * units, d1};
+}
+double SaleNet(const State& s, Item i, double n) {
+ return TakeHome(s, OfferFor(s, i, n).gross);
 }
 double Sell(State& s, Item i, double n) {
-	n = std::min(n, s.store[int(i)]); if (n <= 0) return 0; double d0 = s.demand[int(i)], k = std::log(2.) / (Items[int(i)].depth * (1 + .25 * Stage(s, 1)) * (Fitted(s, 4, 1) && Items[int(i)].tier == Tier::Common ? 1.2 : 1)), d1 = std::max(.2, d0 * std::exp(-k * n)), v = Items[int(i)].price * Parcel(s, i) * (d1 > .2 ? (d0 - d1) / k : .5 * (d0 + d1) * n);
-	s.supplied += n * Items[int(i)].price; s.store[int(i)] -= n; s.demand[int(i)] = d1; Earn(s, v); return v;
+ n = std::min(n, s.store[int(i)]);
+ if (n <= 0) return 0;
+ const auto sale = OfferFor(s, i, n);
+ s.supplied += n * Items[int(i)].price;
+ s.store[int(i)] -= n;
+ s.demand[int(i)] = sale.demand;
+ Earn(s, sale.gross);
+ return sale.gross;
+}
+// Manual sales remain unrestricted. Quote and execute the same basket.
+static double CommonLot(const State& s, Item i, bool reserveIron) {
+ const double keep = reserveIron && i == Item::IronOre ? Unlocks[int(U::Smelting)].parts : 0;
+ return std::max(0., s.store[int(i)] - keep);
+}
+double CommonNet(const State& s, bool reserveIron) {
+ double gross = 0;
+ for (int i = 1; i <= int(Item::Silicate); ++i)
+  gross += OfferFor(s, Item(i), CommonLot(s, Item(i), reserveIron)).gross;
+ return TakeHome(s, gross);
+}
+double SellCommon(State& s, bool reserveIron) {
+ const double before = s.cash;
+ for (int i = 1; i <= int(Item::Silicate); ++i)
+  Sell(s, Item(i), CommonLot(s, Item(i), reserveIron));
+ return s.cash - before;
 }
 const char* CanBuy(const State& s, Item i, double n) { if (!Items[int(i)].buyable) return "Not for sale"; if (i < Item::Frame && Stored(s) + n > StoreCap(s) + 1e-6) return "No room in store"; return s.cash < Items[int(i)].price * BuyMarkup * n ? "Not enough money" : nullptr; }
 bool Buy(State& s, Item i, double n) { double c = Items[int(i)].price * BuyMarkup * n; if (CanBuy(s, i, n)) return false; s.cash -= c; s.store[int(i)] += n; return true; }
@@ -324,6 +365,18 @@ Impact Impact_(const State& s) {
 	m.section = (s.sails + m.sail) / NSails; m.awning = .31 + .33 * m.section; m.warming = .9 - .7 * m.section; return m;
 }
 bool Salvage(State& s, int w, bool first) { if (w < 0 || w >= int(s.wrecks.size()) || s.wrecks[w].done) return false; auto& k = s.wrecks[w]; k.done = true; int r = first ? k.a : k.b; if (s.drawings[r]) r = first ? k.b : k.a; if (s.drawings[r]) { Earn(s, 8000); return true; } /* only scrap in this one, which is nothing new */ s.drawings[r] = true; Fresh(s); s.news.push_back({std::string("Drawing recovered: ") + Recipes[r].alt, s.hours}); return true; }
+// Prefer a surveyed deposit, then ore remaining. Skip claims the first rig cannot work.
+int RigRun(const State& s) {
+ int best = -1;
+ for (int i = 0; i < int(s.sites.size()); ++i) {
+  const auto& t = s.sites[i];
+  if (t.zone > s.phase || t.outpost || t.mark || t.named >= 0 || t.sold >= 0 || t.tonnes < 4) continue;
+  if (Rocks[int(t.rock)].spin > 0 && !Has(s, U::SpinMatch)) continue;
+  if (best < 0 || (t.heard >= 4) > (s.sites[best].heard >= 4) ||
+      ((t.heard >= 4) == (s.sites[best].heard >= 4) && t.tonnes > s.sites[best].tonnes)) best = i;
+ }
+ return best;
+}
 const char* CanSettle(const State& s, int i) {
 	if (!Has(s, U::Outposts)) return "Outposts not unlocked"; if (i < 0 || i >= int(s.sites.size())) return "No rock"; const auto& t = s.sites[i]; if (t.outpost) return "Already settled"; if (t.mark) return "Rosa wants this one left as it is"; if (t.named >= 0) return "Nobody puts a rig on a named rock"; if (t.sold >= 0) return "You sold this one"; if (t.heard < 4) return "Sound it four times first"; if (int(s.outposts.size()) >= MaxOutposts) return "All six outposts are in use";
 	if (s.cash < RigCost) return "Not enough credits"; if (s.store[int(Item::Frame)] < 3) return "Needs 3 frames"; if (s.store[int(Item::Motor)] < 1) return "Needs a motor"; return nullptr;
