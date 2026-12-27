@@ -65,10 +65,29 @@ void UEarlyShips::Tick(float Dt) {
 		if (want.Num()) Held = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(want));
 		return;
 	}
-	Warm();
+ // The trip to Ceres used to pull the film set off disk between two frames.
+ // Keep this separate from Held: film meshes must never become workshop stands.
+ const bool approachingFilm = Story::On() || Story::At() == 12 || (SScreen::Open && SScreen::Tab == PAwning);
+ if (!Voyage && approachingFilm && Held && Held->HasLoadCompleted()) {
+  IAssetRegistry& registry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get();
+  TArray<FSoftObjectPath> paths;
+  for (const TCHAR* folder : {TEXT("/Game/Film"), TEXT("/Game/Play")}) {
+   TArray<FAssetData> files;
+   registry.GetAssetsByPath(FName(folder), files);
+   for (const auto& file : files) {
+    const auto name = file.AssetName.ToString();
+    if ((name.StartsWith(TEXT("SM_")) && file.PackagePath == FName(TEXT("/Game/Film"))) ||
+        name.StartsWith(TEXT("Y_")) || name == TEXT("M_air") || name == TEXT("M_planet"))
+     paths.Add(file.GetSoftObjectPath());
+   }
+  }
+  if (paths.Num()) Voyage = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(paths));
+ }
+ if (Voyage && !approachingFilm) Voyage.Reset();
+ Warm();
 	/* while the workshop is open the ships' pictures are asked for in full, so that the one stepped to is not blurred at first */
 	if ((Ask -= Dt) <= 0 && Held && Held->HasLoadCompleted() && SScreen::Open && SScreen::Tab == PShop) { Ask = 2;
 		TArray<UObject*> in; Held->GetLoadedAssets(in); for (UObject* o : in) if (auto* m = Cast<UStaticMesh>(o)) if (m->GetName().StartsWith(TEXT("SM_")) && !m->GetName().StartsWith(TEXT("SM_Kp"))) for (const auto& q : m->GetStaticMaterials()) if (q.MaterialInterface) { TArray<UTexture*> used; q.MaterialInterface->GetUsedTextures(used); for (UTexture* t : used) if (auto* t2 = Cast<UTexture2D>(t)) t2->SetForceMipLevelsToBeResident(6); } }
 	if (Since > 0 && Held && Held->HasLoadCompleted()) { UE_LOG(LogTemp, Display, TEXT("OREPLAY early: all in after %.1f s"), FPlatformTime::Seconds() - Since); Since = 0; }
 }
-void UEarlyShips::Deinitialize() { if (Held) Held->ReleaseHandle(); Held.Reset(); Super::Deinitialize(); }
+void UEarlyShips::Deinitialize() { Voyage.Reset(); if (Held) Held->ReleaseHandle(); Held.Reset(); Super::Deinitialize(); }

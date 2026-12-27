@@ -4,13 +4,13 @@ namespace ob::words {
 struct HullText { const char* name; const char* shop; const char* use; const char* id; const char* rosa; };  // order: Hull_ from Auk on. shop: the row. use: the page with the ship turning on it
 constexpr HullText Hulls_[5] = {
  {"Auk", "Clamps on to a monolith and splits it with wedges.",
-  "She has five wedges and one hammer, so four of the wedges are always waiting. Drive them level and a whole block comes away. Let one run ahead and the rock goes where it likes.",
+  "Keep all five wedges level to extract a whole block. A deep wedge sends the fracture off course.",
   "R30", "That is the Auk. Five wedges and one hammer. Keep them level. You will hear her groan when one gets ahead."},
  {"Tern", "Long range. Sells surveys as well as ore.",
-  "She is quick on the long legs, and one knock tells her what the Wren gets from two. You can sell what she hears, and then somebody else has to dig it. Do not buy her for the hold.",
+  "Each sounding counts twice. Sell surveys at the market or keep the vein and mine it with a larger ship.",
   "R31", "That is the Tern. She goes further than anybody will come to fetch you. I have put a week of food in the locker."},
  {"Pelican", "Bags the vapour that other ships lose.",
-  "She holds a bag over the cut. What would have pushed you off the rock goes into a tank, and she burns it on the way home. If the rock bursts, so does the bag.",
+  "Capture vapour during a cut to refuel. A burst ruptures the bag.",
   "R32", "The Pelican. The bag fills fastest just before the ice lets go. Everybody waits for a bit more, and then I buy another bag."},
  {"Albatross", "A factory that flies. Your other ships dock with her.",
   "She carries a deck of machines, and berths for the smaller hulls. She does not go up to a rock. She waits near it, and you go across in something that can turn round.",

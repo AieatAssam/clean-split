@@ -9,7 +9,7 @@ Prices are set so that each hull costs a known number of typical sorties. Income
 | Tier | Hull | Length | Ore hold | Price | Typical net per sortie | Sorties to next | Sortie length | Reached at | New thing you can do |
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | Wren | 18 m | 12 t | inherited | 9,000 | 12 | 35 min | 0 h | Laser, gripper, thumper |
-| 2 | Heron (playable) | 30 m | 36 t | 60,000 and 4 frames | not measured alone | not measured | not measured | about 26 h | Two arms on one rock: both in the marks frees a slab three times the size |
+| 2 | Heron (playable) | 30 m | 36 t | 40,000 and 2 frames | not measured alone | not measured | not measured | about 21 h | Two arms on one rock: both in the marks frees a slab three times the size |
 | 3 | Auk (playable) | 46 m | 84 t | 200,000 and goods | not measured alone | not measured | not measured | about 72 h (first one) | Clamps on, splits monoliths with hydraulic wedges |
 | 3 | Tern (playable) | 38 m | 36 t | 200,000 and goods | not measured alone | not measured | not measured | about 72 h (first one) | Long range, deep sounding, sells surveys as well as ore |
 | 3 | Pelican (playable) | 37 m | 72 t | 200,000 and goods | not measured alone | not measured | not measured | about 72 h (first one) | Bags vapour, makes its own propellant from ice |

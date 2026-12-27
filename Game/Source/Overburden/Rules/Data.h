@@ -127,10 +127,10 @@ constexpr std::array<RecipeDef, NRecipes> Recipes{{
 struct PhaseDef { const char* name; std::array<Stack, 4> need; double reward; const char* what; };
 constexpr int NPhases = 4;
 constexpr std::array<PhaseDef, NPhases> Phases{{  // each phase opens the next region, the way a settlement extends its survey
- {"Beacon line", {{{Item::Water, 20}, {Item::Steel, 10}, {Item::Frame, 4}, None}}, 20000, "Lights the way to the Drift."},
- {"Repair dock", {{{Item::Circuit, 12}, {Item::Motor, 6}, {Item::Block, 80}, {Item::Nitrate, 6}}}, 80000, "Opens the Shade."},
+ {"Beacon line", {{{Item::Water, 10}, {Item::Steel, 5}, {Item::Frame, 2}, None}}, 20000, "Lights the way to the Drift."},
+ {"Repair dock", {{{Item::Circuit, 8}, {Item::Motor, 4}, {Item::Block, 40}, {Item::Nitrate, 4}}}, 80000, "Opens the Shade."},
  {"Relay station", {{{Item::Alloy, 20}, {Item::Magnet, 12}, {Item::Drone, 4}, {Item::Copper, 20}}}, 300000, "Reaches the Deep Field."},
- {"Ceres Mirror, first segment", {{{Item::Core, 8}, {Item::CutHead, 6}, {Item::Alloy, 60}, {Item::Glass, 200}}}, 1200000, "Daylight for the crater city begins here."},
+ {"Ceres Mirror, first segment", {{{Item::Core, 8}, {Item::CutHead, 6}, {Item::Alloy, 60}, {Item::Glass, 200}}}, 1200000, "Lights the first square in the crater city."},
 }};
 // The Awning: this yard builds the forty-eight lead sails of Section 19. A lead sail steers; the plain sails that follow it are made at the Awning.
 constexpr int NSails = 48; constexpr double SailPay = .8;  // share of list price; the price never falls, unlike the market
@@ -141,7 +141,7 @@ constexpr std::array<Stack, 4> SailNeed(int k) {
 }
 struct Dispatch { int sails; const char* text; };
 constexpr Dispatch Dispatches[] = {
- {1, "From the Awning works: your first lead sail has cleared Ceres. Nine hundred plain sails are forming up behind it."},
+ {1, "Awning control: first sail received. We logged it under Yard 3. The last one from your berth was signed G. Niemi."},
  {2, "From a grain office in Punjab: wheat went in on the old date this year. Last year it was too hot by March."},
  {4, "From the port of Rotterdam: the outer gate closed for nine storms this winter. The year before it was fourteen."},
  {7, "From a clinic in Karachi: we turned the cold room back into a store room. Nobody came in with heat stroke this week."},
@@ -221,7 +221,7 @@ constexpr std::array<UnlockDef, NUnlocks> Unlocks{{
  {"Outpost haulers", Branch::Automation, true, 120000, Item::Drone, 2, Rock::Rubble, 0, u(U::Outposts), u(U::HaulDrones), "Outposts ship ore home by themselves."},
  {"Deep ear", Branch::Ship, true, 90000, Item::Magnet, 3, Rock::Hollow, 3, u(U::FourPoint), No, "Scans show the rarity of a vein from two kilometres."},
  {"Diamond head", Branch::Ship, true, 160000, Item::CutHead, 1, Rock::Monolith, 6, u(U::PairedBeam), No, "Strain window half as wide again in every rock."},
- {"Heron", Branch::Fleet, true, 60000, Item::Frame, 4, Rock::Rubble, 0, u(U::Fabrication), No, "A second ship, 30 metres long. Let go with both arms in the marks and she frees a slab three times the size."},
+ {"Heron", Branch::Fleet, true, 40000, Item::Frame, 2, Rock::Rubble, 0, u(U::Fabrication), No, "A second ship, 30 metres long. Let go with both arms in the marks and she frees a slab three times the size."},
  {"Long slip", Branch::Fleet, AukReady || TernReady || PelicanReady, 50000, Item::Motor, 6, Rock::Rubble, 0, u(U::Heron), No, "A berth for a bigger ship: an Auk, a Tern or a Pelican."},
  {"Albatross", Branch::Fleet, AlbatrossReady, 3000000, Item::Motor, 40, Rock::Rubble, 0, u(U::Specialist), No, "A factory that flies."},
  {"Roc", Branch::Fleet, RocReady, 12000000, Item::Drone, 30, Rock::Rubble, 0, u(U::Albatross), No, "Swallows whole asteroids."},

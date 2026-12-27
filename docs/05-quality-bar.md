@@ -2,7 +2,9 @@
 
 **Aim:** work that is specific, correct and finished. This is about quality, not hiding how it was made. If AI-made content ships to players, we disclose it where the store asks.
 
-**Fail one line and the asset, screen or text goes back.** `python3 tools/slop_check.py` covers the lines marked *auto*. A person checks the rest.
+**Fail one line and the asset, screen or text goes back.** `python3 tools/slop_check.py` covers the lines marked *auto*. A person checks the rest. The checker reads quoted strings in the game’s C++ source, including the rule tables. It ignores comments. Run `python3 -m unittest discover -s tests` after changing its patterns.
+
+For each screen, ask what the player can decide from the text. A delivery page should show the cargo, shortfall and payout. Remove sentences that repeat the heading or describe the button below. In a scene, keep details that tell us what happened or what the speaker cares about. Check subtitles against the recording before editing spoken lines.
 
 ## Assets and textures
 

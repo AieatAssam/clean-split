@@ -2,7 +2,8 @@
 python3 tools/slop_check.py [--release] [--content DIR] [--text PATH ...] [--texture FILE ...]"""
 import argparse, csv, hashlib, pathlib, re, subprocess, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-TEXT_EXT = {".md", ".js", ".html", ".csv", ".json", ".txt", ".po", ".ini"}
+CPP_EXT = {".cpp", ".h", ".inl"}
+TEXT_EXT = CPP_EXT | {".md", ".js", ".html", ".csv", ".json", ".txt", ".po", ".ini"}
 NAMES = r"\b(elara|voss|aris thorne|elias vance|whispering woods|eldora|erebus|meridian|okoro|castellane|harrow|lindqvist|aramis|varga)\b"
 STOCK = [r"\bdelv\w+", r"\btapestry", r"\btestament to", r"\bstands as\b", r"\bserves as\b", r"\bpivotal", r"\bvibrant", r"\bindelible",
          r"\bunderscor\w+", r"\bshowcas\w+", r"\bbreathtaking", r"\bseamless(ly)? blend", r"\bever-evolving", r"\bwhispers? of\b", r"\bechoes of\b",
@@ -12,11 +13,30 @@ def texts(paths):
     for p in map(pathlib.Path, paths):
         for f in ([p] if p.is_file() else sorted(p.rglob("*"))):
             if f.is_file() and f.suffix in TEXT_EXT: yield f
+# Ignore comments and implementation names. Rule tables use plain literals,
+# while Slate and story scenes use TEXT("..."). Keep the source line number.
+CPP_TOKEN = re.compile(r'//[^\n]*|/\*.*?\*/|"((?:\\.|[^"\\])*)"', re.S)
+FILLER = re.compile(r"\b(?:it is worth noting that|as you can see|needless to say|in order to|at the end of the day|in the world of|the fact of the matter is)\b", re.I)
+
+def source_lines(f):
+    text = f.read_text(errors="ignore")
+    if f.suffix not in CPP_EXT:
+        yield from enumerate(text.splitlines(), 1)
+        return
+    line, pos = 1, 0
+    for token in CPP_TOKEN.finditer(text):
+        line += text.count("\n", pos, token.start())
+        pos = token.start()
+        if token[1]:
+            yield line, token[1]
+
 def check_text(paths):
     bad = []
     for f in texts(paths):
         hits = []
-        for i, line in enumerate(f.read_text(errors="ignore").splitlines(), 1):
+        for i, line in source_lines(f):
+            if f.suffix in CPP_EXT and (m := FILLER.search(line)):
+                bad.append(f"{f}:{i} check filler '{m[0]}'")
             for m in re.finditer(NAMES, line, re.I): bad.append(f"{f}:{i} stock name '{m[0]}'")
             hits += [f"{i} '{m[0]}'" for r in STOCK for m in re.finditer(r, line, re.I)]
         if len(hits) >= CLUSTER: bad.append(f"{f} cluster of stock phrases: {', '.join(hits)}")
@@ -52,7 +72,7 @@ def check_texture(f, n=256):
 if __name__ == "__main__":
     a = argparse.ArgumentParser(); a.add_argument("--release", action="store_true"); a.add_argument("--content", type=pathlib.Path, default=ROOT/"Game/Content")
     a.add_argument("--text", nargs="*"); a.add_argument("--texture", nargs="*", default=[]); o = a.parse_args()
-    t = o.text if o.text is not None else [str(ROOT/p) for p in ("README.md", "docs/01-game-design.md", "docs/02-progression-endgame.md", "docs/03-art-tech-roadmap.md", "docs/06-yard-and-loops.md", "Game/Source/Overburden/Rules/Data.h", "Game/Source/Overburden/Screen.cpp", "Game/Source/Overburden/Ore.cpp", "bible/index.html", "bible/data.js", "bible/mocks.js")]
+    t = o.text if o.text is not None else [str(ROOT/p) for p in ("README.md", "docs/01-game-design.md", "docs/02-progression-endgame.md", "docs/03-art-tech-roadmap.md", "docs/06-yard-and-loops.md", "Game/Source/Overburden", "bible/index.html", "bible/data.js", "bible/mocks.js")]
     bad = check_text(t) + check_content(o.content, o.release)
     for f in o.texture: bad += check_texture(f)
     print("\n".join(bad) or "pass"); print("content folder:", "checked" if o.content.is_dir() else "none yet, nothing to check"); sys.exit(bool(bad))

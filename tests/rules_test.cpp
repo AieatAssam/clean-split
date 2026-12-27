@@ -16,6 +16,27 @@ static bool Open(int i) { const U x = U(i); return Unlocks[i].playable || x == U
 #include "goals.h"
 #include "life.h"
 int main() {
+ { // The delivery preview can quote each slot independently only if no cargo is counted twice.
+   auto checkBill = [](const std::array<Stack, 4>& bill) {
+     std::array<bool, NItems> used{};
+     for (auto q : bill) if (q.n > 0) {
+       CHECK(!used[int(q.item)]);
+       used[int(q.item)] = true;
+     }
+   };
+   for (const auto& phase : Phases) checkBill(phase.need);
+   for (int i = 0; i < NSails; ++i) checkBill(SailNeed(i));
+ }
+ { // A save with the previous beacon order already delivered must still advance exactly once.
+   State old, resumed;
+   old.given = {20, 10, 4, 0};
+   CHECK(LoadState(resumed, Save(old)));
+   CHECK(PhaseReady(resumed));
+   CHECK(Impact_(resumed).beacons == 1);
+   CHECK(Advance(resumed));
+   CHECK(resumed.phase == 1 && !Advance(resumed));
+ }
+
  { State s;
    CHECK(MetalRun(s) == 1);
    s.sites[1].saved = false;

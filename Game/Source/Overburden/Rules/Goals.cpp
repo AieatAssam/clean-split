@@ -106,7 +106,7 @@ std::string OneMore(const State& s) {
 	for (int i = 0; i < NUnlocks; i++) { const auto& d = Unlocks[i]; const double miss = std::ceil(d.parts - s.store[int(d.part)] - 1e-6); if (!Allows(s, U(i)) || s.has[size_t(i)] || (d.branch != Branch::Ship && d.branch != Branch::Fleet) || miss <= 0 || !Items[int(d.part)].buyable || Rank(s, d.rock) < d.rank) continue; const double cost = d.credits + miss * Items[int(d.part)].price * BuyMarkup; if (cost > s.cash && cost <= s.cash + Net(s) * Sure * .8) say(d.credits * .9, "One more load pays for " + Title(U(i)) + ", with the " + Of(d.part, miss) + " bought in."); }
 	for (Deed m : {Deed::Forty, Deed::Hundred, Deed::Thousand, Deed::FiveThousand}) if (double a, w; !s.deeds[int(m)] && Counted(s, int(m), a, w) && w - a <= cuts * .9) say(w * 60, Count_(w - a) + " more clean splits make " + (m == Deed::Forty ? "forty." : m == Deed::Hundred ? "a hundred." : m == Deed::Thousand ? "a thousand." : "five thousand."));
 	if (s.lien > 0 && s.lien < LienShare * Worth(s) * .9) say(1e6, "One more load clears what Gunnel owed.");
-	if (best.empty()) for (int r = 0; r < NRocks; r++) if (const int k = Rank(s, Rock(r)); k < 10 && Rank(t, Rock(r)) > k) { best = "One more load teaches you the next thing about " + Low(Rocks[r].name) + (r == int(Rock::Rubble) ? "s." : " rock."); break; }
+	if (best.empty()) for (int r = 0; r < NRocks; r++) if (const int k = Rank(s, Rock(r)); k < 10 && Rank(t, Rock(r)) > k) { best = "One more load brings " + Low(Rocks[r].name) + (r == int(Rock::Rubble) ? "s" : " rock") + " to rank " + std::to_string(k + 1) + "."; break; }
 	return best;
 }
 std::vector<Made_> SinceDock(const State& s) {
