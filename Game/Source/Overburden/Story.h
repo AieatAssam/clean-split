@@ -12,5 +12,6 @@ namespace Story {
 	int Claim(); void OpenClaim(bool First = false); void CloseClaim(); bool Waiting(); bool Asked(); void SignClaim(int Who); void Hurry(); bool Talking();  // Waiting: the form lies there unsigned. Asked: Rosa has said her piece and the names may show. Hurry: on to the next line
 	int Opener(); void Opener(int Who);  // who parted the line on the first shift: 1 the player, 2 Gunnel. It goes into the save
 	int Grip(); bool LineTo(FVector& To); double LineOut(); double Lamps();  // the line in the gripper, first shift. Grip: -1 there is none, 0 the jaws are open, 1 shut on it. LineTo: where it runs to. LineOut: metres of it, or less than nothing
+	bool MayCut();  // whether a knock starts to work out a cut. Not when she stands at the anchor: that rock goes where the scene wants it
 	int Beat(); bool Far();  // Far: the sky is still the one near the Earth
 }

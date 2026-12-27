@@ -23,8 +23,9 @@ static int32 OldLip = 0; static FAutoConsoleVariableRef OldLipVar(TEXT("ob.OldLi
 #else
 static constexpr int32 OldCut = 0, OldLip = 0;
 #endif
-Stone::Brisk::Brisk() : T(IsInGameThread() ? nullptr : FRunnableThread::GetRunnableThread()), Was(T ? T->GetThreadPriority() : TPri_Normal) { if (T && Was != TPri_Normal) T->SetThreadPriority(TPri_Normal); }
-void Stone::Brisk::Up() { const auto* job = LowLevelTasks::FTask::GetActiveTask(); if (auto* t = job && job->IsBackgroundTask() ? FRunnableThread::GetRunnableThread() : nullptr; t && t->GetThreadPriority() != TPri_Normal) t->SetThreadPriority(TPri_Normal); }  // from inside the engine's own loops, which borrow other workers. The scheduler sets them back itself after each task
+std::atomic<bool> Stone::Calm{false};
+Stone::Brisk::Brisk() : T(IsInGameThread() || Calm ? nullptr : FRunnableThread::GetRunnableThread()), Was(T ? T->GetThreadPriority() : TPri_Normal) { if (T && Was != TPri_Normal) T->SetThreadPriority(TPri_Normal); }
+void Stone::Brisk::Up() { if (Calm) return; const auto* job = LowLevelTasks::FTask::GetActiveTask(); if (auto* t = job && job->IsBackgroundTask() ? FRunnableThread::GetRunnableThread() : nullptr; t && t->GetThreadPriority() != TPri_Normal) t->SetThreadPriority(TPri_Normal); }  // from inside the engine's own loops, which borrow other workers. The scheduler sets them back itself after each task
 Stone::Brisk::~Brisk() { if (T && Was != TPri_Normal) T->SetThreadPriority(Was); }
 // One field for every face, so the two sides of a break always match. M_rock_*_play draws the crack with the same sums: change both or neither.
 static V3 Swirl(const V3& q) { return V3(FMath::Sin(q.Y * 1.9 + 1.3 * FMath::Sin(q.Z * 1.3 + .7)), FMath::Sin(q.Z * 2.1 + 1.2 * FMath::Sin(q.X * 1.7 + 2.1)), FMath::Sin(q.X * 1.8 + 1.4 * FMath::Sin(q.Y * 1.5 + 4.))); }

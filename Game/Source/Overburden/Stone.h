@@ -27,6 +27,7 @@ namespace Stone {
 	struct Crumbs { TArray<Bit> Bits; int Lumps = 0; }; Crumbs Crumble(const Ptr& Piece, double R, const FVector& Grip, int Lumps, double Small, uint32 Seed);  // a caught piece breaks in the claw: small lumps next to the grip first, then the large rest. All cut out of the piece itself
 	// Rock is worked out behind the picture. The loops inside a cut take the rank of the task that runs them: started from a plain thread they took the foreground workers, and the renderer stood waiting for those, up to a quarter of a second.
 	struct Brisk { LowLevelTasks::FOversubscriptionScope More; FRunnableThread* T; EThreadPriority Was; Brisk(); ~Brisk(); static void Up(); };  // such a task sits on a slow core, and a cut took five times as long: for as long as it works at one, its thread goes at the common pace, and another worker may stand in for it
+	extern std::atomic<bool> Calm;  // nobody waits for the cut being worked out: it stays on the slow cores, so that the picture keeps its pace
 	template <class F> auto Quiet(F&& f, LowLevelTasks::ETaskPriority rank = LowLevelTasks::ETaskPriority::BackgroundHigh) { using R = decltype(f()); auto p = MakeShared<TPromise<R>, ESPMode::ThreadSafe>(); TFuture<R> out = p->GetFuture(); UE::Tasks::Launch(TEXT("Stone"), [p, f = Forward<F>(f)]() mutable { const Brisk pace; p->SetValue(f()); }, rank); return out; }
 	double Within(const Cut& C, const FVector& P);  // under 1: this point comes away with the cut
 }
