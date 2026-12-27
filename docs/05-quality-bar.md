@@ -87,3 +87,9 @@ Chosen side by side on 25 December 2026. The values live in `tools/build_play.py
 4. Someone who has not seen the game plays it and is asked, "What looks or feels cheap?"
 
 No check can promise that nobody will ever call something slop. These catch the known causes before players do.
+
+### Voyage frame timing, Mac 0.30
+
+Run `FROM=8 TO=100 NOSHOT=1 RES=1280x720 tools/play.sh hands` without a fixed frame rate or another running game instance. Check both the pilot summary and the engine's `OREPAUSE` events. The pilot samples only part of the sequence.
+
+The development run at ad0d0bd passed with 6,041 sampled frames, an 8.5 ms median and a 9.3 ms 99th percentile. No pause was logged on the ownership papers. The render thread still took 322 ms on a 338 ms frame at voyage start and 305 ms on arrival under the fade. Recheck both transitions in the shipping app before closing the stall issue.
