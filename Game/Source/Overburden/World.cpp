@@ -43,6 +43,7 @@
 #include "Rules/Rules.h"
 using V3 = FVector; using ISM = UInstancedStaticMeshComponent; using TF = FTransform;
 static TWeakObjectPtr<AOreGameMode> G; static ISM *Yards, *Glow, *Buoys, *Glints, *Mirror, *MirrorFace, *Big, *Small, *Fire; static UStaticMeshComponent *Dock, *Moored, *Relay, *Sail, *Cargo[6], *Cradle, *Latch[4], *Feed; static UMaterialInstanceDynamic* City; static ob::Impact Now; static double Clock = 0; static int SectionN = -1, MirrorN = -1, BuoyN = -1; static float CityWas = -1;
+static UStaticMeshComponent *SailDeck, *SailRail[2], *SailReel;
 static const V3 Berth(-13500, -34000, 3200);
 static ISM* Many(const TCHAR* mesh, const TCHAR* mat = nullptr) { auto* c = NewObject<ISM>(G->Stage); c->SetStaticMesh(G->Mesh(mesh)); if (mat) c->SetMaterial(0, LoadObject<UMaterialInterface>(nullptr, mat)); c->SetMobility(EComponentMobility::Movable); c->SetCollisionEnabled(ECollisionEnabled::NoCollision); c->SetCastShadow(false); c->SetupAttachment(G->Stage->GetRootComponent()); c->RegisterComponent(); G->Stage->AddInstanceComponent(c); return c; }
 static UStaticMeshComponent* One(const TCHAR* mesh, const TF& t) { auto* c = G->Put(G->Mesh(mesh), t, false); c->SetVisibility(false); return c; }
@@ -69,7 +70,7 @@ static void Shadowed(V3 cam) {  // the Shade is dark because something stands in
 	 FillL->SetIntensity(FillBase * FMath::Lerp(2.2f, 1.f, Sunny));
 }
 static bool Bare(); static void Neighbours(); static bool Stale = false; void World::Refresh() { Stale = true; }
-static void Place(ISM*& c, const TArray<TF>& t, TArray<TF>& was) { if (c->GetInstanceCount() != t.Num() || Stale) { auto* old = c; c = NewObject<ISM>(G->Stage); c->SetStaticMesh(old->GetStaticMesh()); for (int i = 0; i < old->GetNumMaterials(); i++) c->SetMaterial(i, old->GetMaterial(i)); c->SetMobility(EComponentMobility::Movable); c->SetCollisionEnabled(ECollisionEnabled::NoCollision); c->SetCastShadow(old->CastShadow); c->SetHiddenInGame(old->bHiddenInGame); c->bCastHiddenShadow = old->bCastHiddenShadow; c->SetVisibility(old->GetVisibleFlag()); c->SetupAttachment(G->Stage->GetRootComponent()); c->RegisterComponent(); G->Stage->AddInstanceComponent(c); G->Stage->RemoveInstanceComponent(old); old->DestroyComponent(); c->SetHasPerInstancePrevTransforms(true); if (t.Num()) c->AddInstances(t, false, true); was.Reset(); } c->SetWorldLocation(V3(0, 0, c->GetComponentLocation().Z > .005 ? 0 : .01)); if (t.Num()) c->BatchUpdateInstancesTransforms(0, t, was.Num() == t.Num() ? was : t, true, false, was.Num() != t.Num()); was = t; }  // see Fill_ and Fresh in Film.cpp: the nudge, and why a new one each time the number changes
+static void Place(ISM*& c, const TArray<TF>& t, TArray<TF>& was) { if (c->GetInstanceCount() != t.Num() || was.Num() != t.Num() || Stale) { auto* old = c; c = NewObject<ISM>(G->Stage); c->SetStaticMesh(old->GetStaticMesh()); for (int i = 0; i < old->GetNumMaterials(); i++) c->SetMaterial(i, old->GetMaterial(i)); c->SetMobility(EComponentMobility::Movable); c->SetCollisionEnabled(ECollisionEnabled::NoCollision); c->SetCastShadow(old->CastShadow); c->SetHiddenInGame(old->bHiddenInGame); c->bCastHiddenShadow = old->bCastHiddenShadow; c->SetVisibility(old->GetVisibleFlag()); c->SetupAttachment(G->Stage->GetRootComponent()); c->RegisterComponent(); G->Stage->AddInstanceComponent(c); G->Stage->RemoveInstanceComponent(old); old->DestroyComponent(); c->SetHasPerInstancePrevTransforms(true); if (t.Num()) c->AddInstances(t, false, true); was.Reset(); } c->SetWorldLocation(V3(0, 0, c->GetComponentLocation().Z > .005 ? 0 : .01)); if (t.Num()) c->BatchUpdateInstancesTransforms(0, t, was.Num() == t.Num() ? was : t, true, false, was.Num() != t.Num()); was = t; }  // see Fill_ and Fresh in Film.cpp: the nudge, and why a new one each time the number changes
 // ---- the yard at work: a crew with jobs, the loader, what is in store, and the lights you steer by
 static bool Bare() { static const bool b = FParse::Param(FCommandLine::Get(), TEXT("OreBare")); return b; }  // -OreBare leaves all of this out, to measure what it costs
 struct FTint { float R, G, B, A; };
@@ -84,6 +85,7 @@ static const V3 ArmAt(-7500, -900, 0), BargeAt(-8330, -1720, 0), MastAt(-7500, -
 static double Soft(double a, double b, double x) { return FMath::SmoothStep(a, b, x); }
 static double Drift(double t, double seed) { return FMath::PerlinNoise1D(float(t + seed * 17.31)); }
 #include "Crew.inl"
+static const V3 SailStation = Berth + V3(0, 5600, 820);
 static FBody Stand(const V3& at, double yaw, double seed, const FQuat& tilt = FQuat::Identity, int key = -1, int role = 0) { FBody b; b.Be(key < 0 ? int(seed) : key, role); b.At = at; b.Yaw = yaw; b.Tilt = tilt; const double w = Drift(Clock * .035, seed + 11) > 0 ? 1 : -1, e = Drift(Clock * .05, seed + 13); b.Hip = V3(1.5 + Drift(Clock * .11, seed) * 3, FMath::Clamp(Drift(Clock * .035, seed + 11) * 14, -5., 5.) + Drift(Clock * .09, seed + 3) * 2, 93.4); b.Roll = FMath::Clamp(Drift(Clock * .035, seed + 11) * 9, -3.5, 3.5); b.Twist = Drift(Clock * .07, seed + 6) * 14; b.Lean = 7;  /* the pack is heavy, so they lean into it and rest on one leg at a time */ b.Foot[0] = b.To(V3(-10, -20, 0)); b.Foot[1] = b.To(V3(14, 19, 0)); b.Turn = Drift(Clock * .13, seed + 5) * 55; b.Nod = 8 + Drift(Clock * .1, seed + 8) * 14; const double up = FMath::SmoothStep(.12, .3, e); b.Grip[0] = FMath::Lerp(V3(15, -32, 71), V3(23, -13, 113), up); b.Grip[1] = V3(9, 33, 69);  /* now and then a hand goes up to the box on the chest */ return b; }  // boots stay put, the weight shifts, the head looks about
 static void Hold(FBody& b, int k, const V3& at, const V3& bar) { b.Hold[k] = true; b.Grip[k] = at; b.Bar[k] = (bar | b.Q().GetRightVector()) < 0 ? -bar : bar; }
 static void Line(const V3& a, const V3& b, double slack) {  // a tether: nothing pulls it down here, so it wanders
@@ -129,6 +131,26 @@ static void Crew(AOrePawn* p) {
 		else if (q.Act == Raise::Lead) { Rested(b, leg, 0); const double up = Soft(-.25, .15, FMath::Sin(Clock * .35 + seed)); b.Grip[1 - leg] = FMath::Lerp(V3(30, -s * 46, 118), V3(24 + 10 * FMath::Sin(Clock * 2.6), -s * 38, 158), up); b.Fist[1 - leg] = .05; b.Nod = -8; b.Turn = -s * 16; }  /* brings a load in: an arm out, then beckoning */
 		else Rested(b, leg, i % 3);
 		Pose(b);
+	}
+	// The operator holds the tension controls. The fitter checks the deck coupling.
+	if (SailDeck->IsVisible()) {
+		const double check = Drift(Clock * .12, 73);
+		FBody op = Stand(SailStation + V3(-185, -130, 0), -66, 73, FQuat::Identity, 671, 0);
+		const TF console(op.Q(), op.To(V3(46, 14, 0)));
+		post.Add(console);
+		Rested(op, 0, 0);
+		Hold(op, 1, console.TransformPosition(V3(-14, 0, 108)), console.GetUnitAxis(EAxis::Y));
+		op.Lean = 7;
+		op.Nod = 5 + 20 * check;
+		op.Turn = -18 + 13 * check;
+		Pose(op);
+		Tied(op, SailStation + V3(-255, -52, 3), 26);
+
+		FBody tech = Stand(SailStation + V3(153, 40, 0), -122, 74, FQuat::Identity, 672, 2);
+		Kneel(tech, 1);
+		fit.Add(Fitting(tech));
+		Pose(tech);
+		Tied(tech, SailStation + V3(256, 130, 3), 25);
 	}
 	Dismiss(); Lay(FitC, fit, WasFit); Lay(PostC, post, WasPost); Lay(SwitchC, sw, WasSw); Lay(BarC, bar, WasBar); Lay(WheelC, wheel, WasWheel); Lay(Rope, RopeT, WasRope);
 }
@@ -434,6 +456,10 @@ void World::Start(AOreGameMode* g, UStaticMeshComponent* ceres) {
 	Cradle = G->Put(G->Mesh(TEXT("/Game/Yard/SM_PadBase")), TF(FRotator(0, 125, 0), AOreGameMode::Pad())); G->Put(G->Mesh(TEXT("/Game/Yard/SM_PadShoe")), TF(FRotator(0, 125, 0), AOreGameMode::Pad()), false);  /* the Auk's forward feet stand 19 m from the middle of a pad that is 15 m to its rim: two plates on arms take them */ for (auto*& c : Latch) c = G->Put(G->Mesh(TEXT("/Game/Yard/SM_PadLatch")), TF(AOreGameMode::Pad()), false); Feed = G->Put(G->Mesh(TEXT("/Game/Yard/SM_PadFeed")), TF(AOreGameMode::Pad()), false); for (auto* c : {Latch[0], Latch[1], Latch[2], Latch[3], Feed}) c->SetMobility(EComponentMobility::Movable); G->Put(G->Mesh(TEXT("/Game/Film/SM_Link")), TF(AOreGameMode::Pad())); const TF st[] = {TF(FRotator(0, 0, 0), V3(-4700, 5250, 0)), TF(FRotator(0, 180, 0), V3(4700, 5250, 0)), TF(FRotator(0, 180, 0), V3(-4300, 5700, 0)), TF(FRotator(0, 3, 0), V3(4300, 5760, 0)), TF(FRotator(0, 88, 0), V3(-3500, 5380, 0)), TF(FRotator(0, -91, 0), V3(5500, 5420, 0))}; for (int i = 0; i < 6; i++) Cargo[i] = G->Put(G->Mesh(TEXT("/Game/Film/SM_Stores")), st[i]);  // the pile beside the airlocks grows with what you ship
 	SunL = FillL = nullptr; for (TActorIterator<ADirectionalLight> it(G->GetWorld()); it; ++it) { auto* l = Cast<UDirectionalLightComponent>(it->GetLightComponent()); if (!SunL || l->Intensity > SunL->Intensity) { FillL = SunL; SunL = l; } else FillL = l; } if (SunL && FillL) { SunBase = SunL->Intensity; FillBase = FillL->Intensity; } else SunL = nullptr;
 	Moonlet = One(TEXT("/Game/Meshes/rock_big"), TF(FRotator(40, 100, 20), Body, V3(BodyR * 1.12 / G->Mesh(TEXT("/Game/Meshes/rock_big"))->GetBounds().SphereRadius))); Moonlet->SetCastShadow(false); Moonlet->SetVisibility(true); Moonlet->SetLightingChannels(false, true, false); { auto* m = UMaterialInstanceDynamic::Create(LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Play/M_rock_big_play")), G->Stage); m->SetScalarParameterValue(TEXT("Grain"), 130.f); m->SetVectorParameterValue(TEXT("FarSun"), FLinearColor(float(ToSun.X), float(ToSun.Y), float(ToSun.Z))); Moonlet->SetMaterial(0, m); } Halo = One(ball, TF(FRotator::ZeroRotator, Body + ToSun * 13.4e5, V3(12.7e5 / G->Mesh(ball)->GetBounds().BoxExtent.X))); Halo->SetMaterial(0, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Play/M_halo"))); ceres->SetLightingChannels(true, true, false); Yards->SetLightingChannels(true, true, false); Boulders();
+	SailDeck = One(TEXT("/Game/Yard/SM_Deck"), TF(SailStation));
+	for (int i = 0; i < 2; ++i)
+		SailRail[i] = One(TEXT("/Game/Yard/SM_DkRail"), TF(FRotator(0, 90, 0), SailStation + V3(i ? 274 : -274, 0, 0)));
+	SailReel = One(TEXT("/Game/Yard/SM_DkReel"), TF(FRotator(0, -10, 0), SailStation + V3(-211, 146, 0), V3(.48)));
 	Sail = One(TEXT("/Game/Film/SM_Sail"), TF(FRotationMatrix::MakeFromZ(V3(.42, .60, .68)).Rotator(), Berth)); Build();
 }
 static int32 YardLights = 7; static FAutoConsoleVariableRef YardLightsVar(TEXT("ob.YardLights"), YardLights, TEXT("Fewer shadow maps while the ship is at the yard: 1 the Sun in three steps, 2 the light off the planet in one, 4 smaller maps"));
@@ -490,7 +516,9 @@ void World::Tick(double Dt) { Veil_(); ShadeTest(Dt); if (G.IsValid()) { auto* p
 	if (float c = float(.36 + .64 * m.city); FMath::Abs(c - CityWas) > .002f) { CityWas = CityWas < 0 ? c : FMath::FInterpTo(CityWas, c, float(Dt), .6f); City->SetScalarParameterValue(TEXT("City"), CityWas); }
 	for (int i = 2; i < 6; i++) Cargo[i]->SetVisibility(m.traffic >= (i - 1) * 2);
 	Dock->SetVisibility(m.dock >= 1); Moored->SetVisibility(m.dock >= 1); Relay->SetVisibility(m.relay >= 1);  /* until then Raise::Site draws as much of them as has been paid for */ Relay->SetWorldRotation(FRotator(0, 30 + Clock * .6, 0));
-	Sail->SetVisibility(m.sail > .01); double open = .10 + .90 * m.sail; Sail->SetWorldScale3D(V3(open, open, 1));
+	const bool rigging = S.phase > 0 && S.sails < ob::NSails;
+	for (auto* part : {SailDeck, SailRail[0], SailRail[1], SailReel}) part->SetVisibility(rigging);
+	Sail->SetVisibility(rigging); double open = .10 + .90 * m.sail; Sail->SetWorldScale3D(V3(open, open, 1));
 	if (int n = int(m.beacons * 14 + .001); n != BuoyN) {  // a road of lights from the pad out towards the Drift
 		BuoyN = n; V3 d, side; for (int i = 0; i < n; i++) { const V3 p = Raise::Road(i, d, side); /* each keeps its wings square to the Sun and has settled a little differently */ const FQuat q = FRotationMatrix::MakeFromZX((V3(.52, .24, .82) + V3(FMath::Sin(i * 2.4) * .16, FMath::Cos(i * 1.7) * .16, 0)).GetSafeNormal(), side + d * .5 * FMath::Sin(i * 1.3)).ToQuat() * FQuat(V3::UpVector, i * 2.39996 + .5 * FMath::Sin(i * 3.1));  /* no two hang the same way round */ a.Add(TF(q, p)); } Buoys->ClearInstances(); Buoys->AddInstances(a, false, true); a.Reset();
 	}
@@ -507,4 +535,4 @@ void World::Tick(double Dt) { Veil_(); ShadeTest(Dt); if (G.IsValid()) { auto* p
 	Kept(b); Place(Big, a, WasA); Place(Small, b, WasB); Place(Fire, f, WasF); Place(Glow, gl, WasH); static const bool Lag = FParse::Param(FCommandLine::Get(), TEXT("OreLag")); const double t0 = FPlatformTime::Seconds(); Works(Dt); Stale = false;
 	if (Lag) { static double sum = 0, top = 0; static int n = 0; const double ms = (FPlatformTime::Seconds() - t0) * 1000; sum += ms; top = FMath::Max(top, ms); n++; auto* q = Cast<AOrePawn>(UGameplayStatics::GetPlayerPawn(G.Get(), 0)); if (ms > 2 || Dt > .022) UE_LOG(LogTemp, Display, TEXT("YARDLAG frame %.1f ms, yard code %.2f ms, mode %d, leg %.2f"), Dt * 1000, ms, q ? int(q->Mode) : -1, q ? q->Leg : 0.); if (n % 600 == 0) { UE_LOG(LogTemp, Display, TEXT("YARDLAG mean %.3f ms, top %.2f"), sum / n, top); top = 0; } }
 }
-void World::Show(bool on) { if (G.IsValid() && Buoys) { for (ISM* c : Kin) if (c) c->SetVisibility(on); for (auto& z : Field) for (ISM* c : z) if (c) c->SetVisibility(on); if (Moonlet) { Moonlet->SetVisibility(on); if (!on) Halo->SetVisibility(false); } for (ISM* c : {Glow, Yards, Buoys, Glints, Mirror, MirrorFace, Big, Small, Fire}) c->SetVisibility(on); if (!on) for (auto* c : {Dock, Moored, Relay, Sail}) c->SetVisibility(false); Hide(on); } }
+void World::Show(bool on) { if (G.IsValid() && Buoys) { for (ISM* c : Kin) if (c) c->SetVisibility(on); for (auto& z : Field) for (ISM* c : z) if (c) c->SetVisibility(on); if (Moonlet) { Moonlet->SetVisibility(on); if (!on) Halo->SetVisibility(false); } for (ISM* c : {Glow, Yards, Buoys, Glints, Mirror, MirrorFace, Big, Small, Fire}) c->SetVisibility(on); if (!on) for (auto* c : {Dock, Moored, Relay, Sail, SailDeck, SailRail[0], SailRail[1], SailReel}) c->SetVisibility(false); Hide(on); } }
