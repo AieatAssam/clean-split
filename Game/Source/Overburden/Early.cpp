@@ -7,7 +7,51 @@
 #include "Engine/StreamableManager.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
+#include "Story.h"
+#include "Components/StaticMeshComponent.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "UnrealClient.h"
+#include "RenderTimer.h"
+#include "RHI.h"
+#include "DynamicRHI.h"
+#if !UE_BUILD_SHIPPING || defined(ORE_TIMING)  /* a test harness: it is not in the app that is played */
+/* -OreSwapTest: after a minute, every ship brought out twice with the Workshop open, and what each frame cost written where pk.sh reads it. With -OreSwapShots the twelve frames from each change are saved as well (timings from such a run are no good) */
+static void SwapTest(UWorld* World, float Dt) {
+	static const bool on = FParse::Param(FCommandLine::Get(), TEXT("OreSwapTest")); if (!on) return;
+	auto* g = World->GetAuthGameMode<AOreGameMode>(); auto* pc = World->GetFirstPlayerController(); auto* p = pc ? Cast<AOrePawn>(pc->GetPawn()) : nullptr; if (!g || !p || !g->Stage) return;
+	static const bool shots = FParse::Param(FCommandLine::Get(), TEXT("OreSwapShots")); static double born = 0, last = 0; static int step = -1, frame = 0, left = 0; static TArray<FString> out; static FString dir; static float worst = 0; static int slow = 0, bare = 0;
+	const double now = FPlatformTime::Seconds(); if (born == 0) { born = last = now; FString tag; FParse::Value(FCommandLine::Get(), TEXT("OreTag="), tag); dir = FPaths::ProjectSavedDir() / TEXT("OreShots") / (TEXT("swap_") + tag); if (g->Fresh) { g->Intro = -1; Story::Start(g, p, false); Story::Skip(); Story::Set(99); } return; }
+	const double ms = (now - last) * 1000; last = now; if (now - born < 60 || step == -2) return;
+	static const int Order[] = {1, 2, 3, 4, 0, 1, 2, 3, 4, 0}; static double at = 0;
+	if (step >= 0) { int parts = 0, gone = 0, warm = 0, held = 0; TArray<UStaticMeshComponent*> all; p->GetComponents(all); for (auto* c : all) if (c->GetStaticMesh() && c->IsRegistered() && c->IsVisible()) { parts++; if (!c->SceneProxy) gone++; if (c->IsPSOPrecaching()) warm++; if (!c->SceneProxy && !c->IsRenderStateDirty()) held++; } bare += held > 0; worst = FMath::Max(worst, float(ms)); slow += ms > 50;
+		if (frame < 40 || ms > 25 || held) out.Add(FString::Printf(TEXT("SWAP %d ship %d frame %d: %.1f ms game %.1f render %.1f gpu %.1f, parts %d, not drawn %d, compiling %d, left out %d"), step, p->Worn, frame, ms, FPlatformTime::ToMilliseconds(GGameThreadTime), FPlatformTime::ToMilliseconds(GRenderThreadTime), FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()), parts, gone, warm, held));
+		frame++; if (shots && left > 0) { left--; FScreenshotRequest::RequestScreenshot(dir / FString::Printf(TEXT("%02d_%d_%02d.png"), step, Order[step], 13 - left), true, false); } }
+	SScreen::Open = true; SScreen::Tab = PShop;
+	if ((step < 0 && now - born >= 60) || (step >= 0 && now - at > 5)) {
+		if (step >= 0) out.Add(FString::Printf(TEXT("swaptest %d->ship %d: worst %.0f ms, frames over 50 ms %d, frames with a part left out %d, frames %d"), step, Order[step], worst, slow, bare, frame));
+		if (++step >= int(UE_ARRAY_COUNT(Order))) { out.Add(TEXT("swaptest done, 0 failed")); FFileHelper::SaveStringToFile(FString::Join(out, TEXT("\n")) + TEXT("\n"), *(dir / TEXT("play.txt"))); FPlatformMisc::RequestExit(false); step = -2; return; }
+		g->S.ship = Order[step]; at = now; frame = 0; left = 12; worst = 0; slow = bare = 0; }
+}
+#endif
+/* one stand-in per mesh, never registered and never drawn, set up as the pawn's own parts are: asking for its pipelines is all it is for */
+void UEarlyShips::Warm() {
+	auto* pc = GetWorld()->GetFirstPlayerController(); auto* p = pc ? Cast<AOrePawn>(pc->GetPawn()) : nullptr; if (!p || !Held || !Held->HasLoadCompleted()) return;
+	static const TCHAR* Hulls_[] = {TEXT("SM_Wren_"), TEXT("SM_Heron_"), TEXT("SM_Auk_"), TEXT("SM_Tern_"), TEXT("SM_Pelican_")};
+	if (ToDo.IsEmpty() && Next == 0) { TArray<UObject*> in; Held->GetLoadedAssets(in); for (UObject* o : in) if (auto* m = Cast<UStaticMesh>(o)) ToDo.Add(m); }
+	for (int n = 0; n < 6 && Next < ToDo.Num(); n++, Next++) { UStaticMesh* m = ToDo[Next]; int hull = -1; const FString name = m->GetName(); for (int i = 0; i < 5; i++) if (name.StartsWith(Hulls_[i])) hull = i;
+		auto* c = NewObject<UStaticMeshComponent>(p); c->SetMobility(EComponentMobility::Movable); c->SetCollisionEnabled(ECollisionEnabled::NoCollision); c->bCastInsetShadow = false; c->SetStaticMesh(m); c->PrecachePSOs(); Stands.Add(c); Of.Add(hull); }
+}
+bool UEarlyShips::Ready(int Hull) {
+	static const bool off = FParse::Param(FCommandLine::Get(), TEXT("OreNoEarly")); if (off) return true;
+	const double now = FPlatformTime::Seconds(); if (Waiting != Hull) { Waiting = Hull; Waited = now; }
+	bool ready = Held && Held->HasLoadCompleted() && Next > 0 && Next >= ToDo.Num(); for (int i = 0; ready && i < Stands.Num(); i++) if ((Of[i] == Hull || Of[i] < 0) && Stands[i]->IsPSOPrecaching()) ready = false;
+	if (!ready && now - Waited < 2) return false; Waiting = -1; return true;
+}
 void UEarlyShips::Tick(float Dt) {
+#if !UE_BUILD_SHIPPING || defined(ORE_TIMING)
+	SwapTest(GetWorld(), Dt);
+#endif
 	if (!Asked) {
 		if (!GetWorld()->GetAuthGameMode<AOreGameMode>()) return; Asked = true;
 		static const bool off = FParse::Param(FCommandLine::Get(), TEXT("OreNoEarly")); if (off) return;
@@ -21,6 +65,7 @@ void UEarlyShips::Tick(float Dt) {
 		if (want.Num()) Held = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(want));
 		return;
 	}
+	Warm();
 	/* while the workshop is open the ships' pictures are asked for in full, so that the one stepped to is not blurred at first */
 	if ((Ask -= Dt) <= 0 && Held && Held->HasLoadCompleted() && SScreen::Open && SScreen::Tab == PShop) { Ask = 2;
 		TArray<UObject*> in; Held->GetLoadedAssets(in); for (UObject* o : in) if (auto* m = Cast<UStaticMesh>(o)) if (m->GetName().StartsWith(TEXT("SM_")) && !m->GetName().StartsWith(TEXT("SM_Kp"))) for (const auto& q : m->GetStaticMaterials()) if (q.MaterialInterface) { TArray<UTexture*> used; q.MaterialInterface->GetUsedTextures(used); for (UTexture* t : used) if (auto* t2 = Cast<UTexture2D>(t)) t2->SetForceMipLevelsToBeResident(6); } }

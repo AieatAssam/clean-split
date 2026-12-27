@@ -63,6 +63,7 @@ Gunnel/M_Crew.uasset,tools/build_crew.py,Unreal,own work,draft
 Gunnel/M_Gunnel.uasset,tools/build_gunnel.py,Unreal,own work,draft
 Gunnel/M_GunnelHard.uasset,tools/build_gunnel.py,Unreal,own work,draft
 Gunnel/M_GunnelVisor.uasset,tools/build_gunnel.py,Unreal,own work,draft
+Gunnel/M_Ice.uasset,tools/build_gunnel.py,Unreal,own work,draft
 Gunnel/M_Jet.uasset,tools/build_gunnel.py,Unreal,own work,draft
 Gunnel/M_Line.uasset,tools/build_gunnel.py,Unreal,own work,draft
 Gunnel/M_LineDark.uasset,tools/build_gunnel.py,Unreal,own work,draft
@@ -419,6 +420,7 @@ Play/Y_ct_steel.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_ct_teal.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_dark.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_deck.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_dial.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_enamel.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_film.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_filmloose.uasset,tools/build_play.py,Unreal,own work,draft
@@ -454,6 +456,8 @@ Play/Y_palm.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_pane.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_paving.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_plaster.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_plate.uasset,tools/build_play.py,Unreal,own work,draft
+Play/Y_plate2.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_plume.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_print.uasset,tools/build_play.py,Unreal,own work,draft
 Play/Y_propblur.uasset,tools/build_play.py,Unreal,own work,draft

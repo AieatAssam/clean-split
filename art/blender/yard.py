@@ -151,7 +151,7 @@ def Silo(b):
 def Solar(b):
     b.cyl((0, 0, 0), (0, 0, 3.0), .34, "grey"); b.cyl((0, 0, 0), (0, 0, .25), .9, "steel"); b.box((0, 0, 3.2), (1.0, .9, .8), "white", .06); rot = Matrix.Rotation(math.radians(24), 3, "X").to_quaternion(); b.cyl((-8.2, 0, 3.6), (8.2, 0, 3.6), .15, "steel", n=14)
     for i in range(-3, 3):
-        cx = (i+.5)*2.75; b.box((cx, 0, 3.72), (2.62, 5.0, .07), "steel", .01, rot)
+        cx = (i+.5)*2.75; b.box((cx, 0, 3.72), (2.62, 5.0, .07), "grey", .01, rot)
         for u in range(3):
             for v in range(6): p = rot @ V((-.84+u*.84, -2.05+v*.82, .055)); b.box((cx+p.x, p.y, 3.72+p.z), (.79, .77, .03), "solar", 0, rot)
         p = rot @ V((0, 0, -.12)); b.box((cx, p.y, 3.72+p.z), (.12, 4.8, .16), "grey", .02, rot)

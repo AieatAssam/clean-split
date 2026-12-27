@@ -1,4 +1,4 @@
-"""Ceres as NASA's Dawn measured it. Relief: Dawn framing camera height model, 60 points a degree (NASA/JPL-Caltech/UCLA/MPS/DLR/IDA, USGS). Tint: PIA20354. Salts in Occator: PIA21906.
+"""Ceres as NASA's Dawn measured it. Relief: Dawn framing camera height model, 60 points a degree (NASA/JPL-Caltech/UCLA/MPS/DLR/IDA, USGS). Tint: PIA20354. Small craters, bright ground and the salts in Occator: PIA21906.
 The raw files stay out of the repository; fetch them into assets/src/ceres, see art/manifest.csv.
 python3 art/blender/ceres.py            writes the maps to assets/game/play
 blender -b --factory-startup -P art/blender/ceres.py   writes SM_Ceres.fbx beside them"""
@@ -30,8 +30,12 @@ def bil(a, x, y):  # a map read between its points: x wraps, y does not
     return (a[y0, x0]*(1-fx)+a[y0, x1]*fx)*(1-fy)+(a[y0+1, x0]*(1-fx)+a[y0+1, x1]*fx)*fy
 def grid(w, h): return (np.arange(w)+.5)/w*2*np.pi, (.5-(np.arange(h)+.5)/h)*np.pi
 ss = lambda x, a, b: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a), 0, 1))
+def finer(w, h):  # what ground() adds to the height model, in metres, on a map of the whole globe; nothing where the mosaic does not reach
+    f = box(ground()[2], 1); W = len(f); B = mosaic().astype(np.float32); lo, la = grid(w, h); out = np.zeros((h, w), np.float32)
+    for a0 in range(0, h, 256): c = np.cos(la[a0:a0+256])[:, None]; V = np.stack([c*np.cos(lo), c*np.sin(lo), np.repeat(np.sin(la[a0:a0+256])[:, None], w, 1)], -1).astype(np.float32) @ B; out[a0:a0+256] = bil(f, W/2*(1+V[..., 0])-.5, np.clip(W/2*(1-V[..., 1])-.5, 0, W-1.001))*ss(V[..., 2], .22, .42)*1000*BOLD
+    return out
 def relief(w=8192, h=4096):
-    H = heights(w, h); lo, la = grid(w, h); R = KM*1000; e = (np.roll(H, -1, 1)-np.roll(H, 1, 1))/(4*np.pi/w*R*np.maximum(np.cos(la), .02))[:, None]; s = np.gradient(H, axis=0)/(np.pi/h*R)
+    H = heights(w, h)+finer(w, h); lo, la = grid(w, h); R = KM*1000; e = (np.roll(H, -1, 1)-np.roll(H, 1, 1))/(4*np.pi/w*R*np.maximum(np.cos(la), .02))[:, None]; s = np.gradient(H, axis=0)/(np.pi/h*R)
     n = np.stack([-e, s, np.ones_like(e)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); png("ceres_normal.png", n*127.5+127.5); return H
 def horizon(w=4096, h=2048):  # how high the ground stands towards eight points of the compass: 0 is 6 degrees under level, 255 is 50 over it
     H = heights(w, h)/1000; lo, la = grid(w, h); LA = la[:, None]; top = []; steps = np.concatenate([np.arange(1, 9), 8*1.24**np.arange(1, 17)])*np.pi/h
@@ -49,11 +53,10 @@ def colour(H, w=8192, h=4096):
     # that product is colour-stretched to show differences. To the eye Ceres is a neutral, very dark grey (albedo .09), its broad tones faint: keep only a trace of the hue
     blue = d[..., 2]-d[..., 0]; base = np.array([1.015, 1., .975]); fresh = np.clip(blue-.08, 0, .4)
     wide = box((lum*g4).astype(np.float32), 22)/np.maximum(box(g4.repeat(4000, 1).astype(np.float32), 22), .05); tone = np.clip(wide/np.median(wide[500:1500])-1, -.3, .3).astype(np.float32); X = ((np.arange(w)+.5)/w*4000-.5)[None, :]+np.zeros((h, 1)); tone = bil(tone, X, Y)*good[:, :1]
-    lap = (box(H, 10)-H)/1000.; small = np.clip(-lap*.06, -.05, .06)  # fresh crests a touch brighter, hollows a touch darker: softened rims
     P3 = np.stack([np.cos(la)[:, None]*np.cos(lo), np.cos(la)[:, None]*np.sin(lo), np.repeat(np.sin(la)[:, None], w, 1)], -1).astype(np.float32); floor = ss(P3 @ spot(19.8, 239.3).astype(np.float32), np.cos(np.radians(8.5)), np.cos(np.radians(5.5)))[..., None]  # Occator: a grey floor
-    a = .0465*(1+fresh*.20*(1-floor[..., 0])+tone*.55+small)[..., None]*(base+d*.14*(1-floor))
+    a = .0465*(1+fresh*.20*(1-floor[..., 0])+tone*.55)[..., None]*(base+d*.14*(1-floor))
     P = np.stack([np.cos(la)[:, None]*np.cos(lo), np.cos(la)[:, None]*np.sin(lo), np.repeat(np.sin(la)[:, None], w, 1)], -1).astype(np.float32); C = spot(20, 239); E = np.array([-np.sin(np.radians(239)), np.cos(np.radians(239)), 0]); N = np.cross(C, E); o = picture("PIA21906.jpg", 13000, 13000, 1)[..., 0].astype(np.float32)
-    o = o.reshape(3250, 4, 3250, 4).mean((1, 3)); near = P @ C > np.cos(np.radians(6)); x, y = P @ E, P @ N; v = bil(o, 1625*(1+x)-.5, 1625*(1-y)-.5); salt = np.where(near, np.clip((v-128)/127, 0, 1)**1.1, 0)
+    o = o.reshape(3250, 4, 3250, 4).mean((1, 3)); near = P @ C > np.cos(np.radians(6)); x, y = (P @ mosaic().astype(np.float32)).transpose(2, 0, 1)[:2]; v = bil(o, 1625*(1+x)-.5, 1625*(1-y)-.5); salt = np.where(near, np.clip((v-128)/127, 0, 1)**1.1, 0)
     l2 = lum/np.maximum(box(lum, 60), 1e-3); s2 = bil(l2.astype(np.float32), X, Y); young = sum(ss(P @ spot(a_, o_), np.cos(np.radians(r_)), np.cos(np.radians(r_*.6))) for a_, o_, r_ in ((5.7, 10.8, 2.6), (42.2, 359.6, 1.7), (-39.4, 173.4, 2.0), (-10.4, 316., 1.5), (.7, 310.6, 1.2)))  # Haulani, Oxo, Kupalo, Ahuna Mons, Xevioso: the other places with bright ground
     far = ss(s2, 1.35, 2.6)*np.minimum(young, 1); print("salt", (salt > .5).sum(), "elsewhere", (far > .5).sum()); s = np.clip(salt+far*.38, 0, 1)[..., None]
     a = a*(1-s)+s*np.array([.36, .355, .34]); print("mean linear", a.mean((0, 1))); q = np.clip(a, 0, 1); png("ceres_color.png", np.where(q <= .0031308, q*12.92, 1.055*q**(1/2.4)-.055)*255+np.random.default_rng(3).random((h, w, 1))-.5)
@@ -69,61 +72,60 @@ def lights(w=4096, h=2048):  # who lives outside the city: small works on crater
     png("ceres_lights.png", L.reshape(h, w)*255)
 def vnoise(N, cells, rng):  # smooth random field over the cap, about 0 to 1
     g = rng.random((cells+2, cells+2)).astype(np.float32); x = np.linspace(0, cells, N, dtype=np.float32); i = np.minimum(x.astype(int), cells); f = x-i; f = f*f*(3-2*f); r = g[:, i]*(1-f)+g[:, i+1]*f; return r[i]*(1-f[:, None])+r[i+1]*f[:, None]
+ROLL = np.array([[.999857, -.005715, .015904], [.005712, .999984, .0002], [-.015905, -.000109, .999874]])  # PIA21906 is not centred quite where the nominal 20 N, 239 E puts it: fitted against the height model, to under a pixel of 145 m
+def mosaic(): Cm = spot(20, 239); E = np.array([-np.sin(np.radians(239)), np.cos(np.radians(239)), 0]); return np.stack([E, np.cross(Cm, E), Cm], 1) @ ROLL  # the mosaic's right, up and towards the eye, on Ceres
+KEPT = []; BOLD = 1.7  # the small craters stand 1.7 times as deep as measured. Dawn's published pictures are stretched in contrast at least that much, and they are what Ceres looks like to anyone who has seen it; the large forms keep their true height
+def ground(W=6500):
+    """Ground finer than the height model, measured and not invented. PIA21906 is Dawn's low-orbit mosaic of the whole face round Occator, 72 m a pixel, seen from straight above its middle. Its shading holds every small crater the
+    height model smooths away. Tile by tile the Sun of the mosaic is found by fitting its light and dark to the model's own slopes; then the shading is turned back into height along that Sun (photoclinometry). The model keeps the waves longer than 4 km,
+    the shading gives the shorter ones, and what is left over after the slopes are explained is brightness of the ground itself. Returns the mosaic, the model's heights and what the shading adds to them, in km, the brightness (0 is the mean) and the fine shading itself, all W square in the mosaic's own frame."""
+    if KEPT: return KEPT[0]
+    I = picture("PIA21906.jpg", 13000, 13000, 1)[..., 0].reshape(W, 2, W, 2).astype(np.uint16).sum((1, 3)).astype(np.float32)/4; Cm = spot(20, 239); E = np.array([-np.sin(np.radians(239)), np.cos(np.radians(239)), 0]); B = np.stack([E, np.cross(Cm, E), Cm], 1) @ ROLL; A = dtm(); H = np.zeros((W, W), np.float32); ax = (np.arange(W)+.5)/(W/2)-1
+    for a0 in range(0, W, 250):
+        px, py = np.meshgrid(ax, -ax[a0:a0+250]); r2 = px*px+py*py; P = np.stack([px, py, np.sqrt(np.maximum(1-r2, 0))], -1) @ B.T; x = (np.arctan2(P[..., 1], P[..., 0]) % (2*np.pi))*(21600/(2*np.pi))-.5; y = np.clip((.5-np.arcsin(np.clip(P[..., 2], -1, 1))/np.pi)*10800-.5, 0, 10798.999); x0 = np.floor(x).astype(int); y0 = y.astype(int); fx = x-x0; fy = y-y0; x0 %= 21600; x1 = (x0+1) % 21600
+        H[a0:a0+250] = np.where(r2 < 1, ((A[y0, x0]*(1-fx)+A[y0, x1]*fx)*(1-fy)+(A[y0+1, x0]*(1-fx)+A[y0+1, x1]*fx)*fy)/1000, 0)
+    X, Y = np.meshgrid(ax, -ax); far = X*X+Y*Y; del X, Y; G = I/np.maximum(box(I, 24), 4)-1; Hb = box(H, 3); Hb -= box(Hb, 24); gy, gx = np.gradient(Hb); gy = -gy; Gs = box(G, 3); ok = (far < .985**2) & (I < 150) & (I > 8); n = W//250-1; fit = np.zeros((n, n, 2), np.float32); wt = np.zeros((n, n), np.float32)
+    for j in range(n):  # the Sun of each tile: brightness = fit . slope of the model, both at the scales the model holds
+        for i in range(n):
+            s = np.s_[j*250:j*250+500, i*250:i*250+500]; m = ok[s]
+            if m.sum() < 125000: continue
+            a = np.stack([gx[s][m], gy[s][m]], 1); v = np.linalg.lstsq(a.T @ a, a.T @ Gs[s][m], rcond=None)[0]
+            if np.corrcoef(a @ v, Gs[s][m])[0, 1] > .6: fit[j, i] = v; wt[j, i] = 1
+    del Hb, Gs, ok
+    for _ in range(40):  # tiles without a fit take their neighbours'
+        pv = np.pad(fit*wt[..., None], ((1, 1), (1, 1), (0, 0))); pw = np.pad(wt, 1); sv = pv[:-2, 1:-1]+pv[2:, 1:-1]+pv[1:-1, :-2]+pv[1:-1, 2:]; sw = pw[:-2, 1:-1]+pw[2:, 1:-1]+pw[1:-1, :-2]+pw[1:-1, 2:]; e = (wt == 0) & (sw > 0); fit[e] = sv[e]/sw[e][:, None]; wt[e] = 1e-3
+    print("mosaic Sun fitted in", int((wt == 1).sum()), "tiles of", n*n, flush=True); gi = np.clip((np.arange(W)-250)/250, 0, n-1.001); i0 = gi.astype(int); f = (gi-i0).astype(np.float32); wide = lambda v: (lambda r: r[i0]*(1-f[:, None])+r[i0+1]*f[:, None])(v[:, i0]*(1-f)+v[:, i0+1]*f)
+    salt = box((I > 150).astype(np.float32), 4) > .02; disc = far < .992**2; G[salt] = 0; G *= disc; gy, gx = np.gradient(box(H, 2)); alb = np.clip(box((G-wide(fit[..., 0])*gx+wide(fit[..., 1])*gy)*disc, 8), -.2, .6); del gx, gy; G = (G-alb)*disc; G[salt] = 0; lit = G-box(G, 6)  # the mosaic's own light and shade on everything under 3.5 km
+    T = 512; ky = np.fft.fftfreq(T)*2*np.pi; kx = np.fft.rfftfreq(T)*2*np.pi; KX, KY = np.meshgrid(kx, ky); k2 = np.sin(KX)**2+np.sin(KY)**2; short = 1-np.exp(-(np.hypot(KX, KY)/(2*np.pi/30))**2); win = np.outer(np.hanning(T+1)[:T], np.hanning(T+1)[:T]).astype(np.float32); out = np.zeros((W+T, W+T), np.float32); G = np.pad(G, ((256, T), (256, T))); Hp = np.pad(H, ((256, T), (256, T)), mode="edge")
+    for j in range(0, W+1, 256):
+        for i in range(0, W+1, 256):
+            g = G[j:j+T, i:i+T]
+            if not g.any(): continue
+            a = fit[int(np.clip((j-250)/250+.5, 0, n-1)), int(np.clip((i-250)/250+.5, 0, n-1))]; L = 1j*(a[0]*np.sin(KX)-a[1]*np.sin(KY)); hd = Hp[j:j+T, i:i+T]
+            out[j:j+T, i:i+T] += np.fft.irfft2((np.fft.rfft2(g)*np.conj(L)/(np.abs(L)**2+(a @ a)*(.03*k2+(2*np.pi/60)**2)+1e-9)*np.exp(-((a[1]*KX+a[0]*KY)**2/(a @ a))/(2*np.pi/4)**2)-np.fft.rfft2(hd-hd.mean()))*short, s=(T, T)).astype(np.float32)*win
+    KEPT.append((I, H, out[256:256+W, 256:256+W]*disc, alb.astype(np.float32), lit)); return KEPT[0]
 def cap(N=4096, T=.47):
     """Finer ground for the one face the yard sees. Ceres stands still before the camera there, so this map is projected as seen from the yard (9e6 off, 3.8e6 in radius): its texels are even on screen and nothing stretches towards the limb.
-    The large forms (craters with their flat floors, slumped walls and peaks, chains and grooves) are the height model at its 60 points a degree, walls a little sharpened. Stamped on it are craters that are not real Ceres features: a steep size law from under 1 km,
-    most of them worn, a few fresh with a bright blanket, gathered in clusters and chains, scarce on smooth plains and inside Occator, and some thousands of 3.5 to 24 km with simpler profiles, because the model keeps those sizes soft. R, G: slopes as in ceres_normal. B: brightness, .5 is unchanged. A: Occator's salts, 255 is none."""
+    All of it is measured: the height model for the large forms, and Dawn's low-orbit mosaic (ground()) for everything smaller, down to craters of 300 m, and for the brightness of the ground. Nothing is stamped on. The yard looks down on Kirnis and the Samhain and Uhola chains,
+    with Occator high in the view. Past the mosaic's edge, on the night side, the height model stands alone. R, G: slopes as in ceres_normal. B: brightness, .5 is unchanged. A: Occator's salts, 255 is none."""
     A = dtm(); unit = lambda v: v/np.linalg.norm(v); Dg = unit(np.array([.15, -.96, -.24])); ex = unit(np.cross([0, 0, 1.], Dg)); ey = np.cross(Dg, ex); k = 9/3.8; C = Dg*k; M = turned(); flip = np.array([1, -1, 1.]); f32 = lambda v: np.array(v, np.float32)
     u = (np.arange(N, dtype=np.float32)+.5)/N*2-1; d = f32(Dg)+f32(T)*(u[None, :, None]*f32(ex)+u[:, None, None]*f32(ey)); d /= np.linalg.norm(d, axis=-1, keepdims=True); bb = d @ f32(C); disc = bb*bb-np.float32(k*k-1); on = disc > 0; q = d*(bb-np.sqrt(np.maximum(disc, 0)))[..., None]-f32(C); del d, bb, disc
-    q /= np.linalg.norm(q, axis=-1, keepdims=True); P = (q*f32(flip)) @ f32(M); del q; Q = P*np.float32(KM); texel = 2*T*(k-1)/N*KM
+    q /= np.linalg.norm(q, axis=-1, keepdims=True); P = (q*f32(flip)) @ f32(M); del q; Q = P*np.float32(KM)
     lon = np.arctan2(P[..., 1], P[..., 0]); x = (lon % np.float32(2*np.pi))*np.float32(21600/(2*np.pi))-.5; y = np.clip((.5-np.arcsin(np.clip(P[..., 2], -1, 1))/np.float32(np.pi))*10800-.5, 0, 10798.999); H = np.zeros((N, N), np.float32)
     for a0 in range(0, N, 256):
         xx, yy = x[a0:a0+256].astype(np.float64), y[a0:a0+256].astype(np.float64); x0 = np.floor(xx).astype(int); y0 = yy.astype(int); fx = xx-x0; fy = yy-y0; x0 %= 21600; x1 = (x0+1) % 21600; H[a0:a0+256] = ((A[y0, x0]*(1-fx)+A[y0, x1]*fx)*(1-fy)+(A[y0+1, x0]*(1-fx)+A[y0+1, x1]*fx)*fy)/1000
-    del x, y; H = box(H, 3); H += np.float32(.75)*(H-box(H, 24))  # km; walls and rims a little crisper than the model's own smoothing leaves them
-    rough = box(np.abs(H-box(H, 16)), 40); rough /= np.percentile(rough[on], 60); rng = np.random.default_rng(7); tint = np.ones((N, N), np.float32); S = np.zeros((N, N), np.float32); view = (Dg*flip) @ M
-    occ = OCCATOR; away = np.degrees(np.arccos(np.clip(P @ f32(occ), -1, 1))); dens = np.clip(rough-.35, .05, 1.8)**1.4*(.12+1.6*ss(vnoise(N, 9, rng), .35, .75))*(.35+1.3*vnoise(N, 37, rng)); dens *= (.06+.94*ss(away, 5.6, 7.5))*(.45+.55*ss(away, 7.5, 12)); dens = (dens/np.percentile(dens[on], 97)).astype(np.float32); del rough
-    # the Dawn mosaic about Occator: real ejecta and old bright and dark ground, without its broad light
-    o = picture("PIA21906.jpg", 13000, 13000, 1)[..., 0].astype(np.float32).reshape(3250, 4, 3250, 4).mean((1, 3)); Cm = spot(20, 239); E = np.array([-np.sin(np.radians(239)), np.cos(np.radians(239)), 0]); Nn = np.cross(Cm, E)
-    at = lambda m, p: bil(m, 1625*(1+p @ f32(E))-.5, 1625*(1-p @ f32(Nn))-.5); face = ss(P @ f32(Cm), .45, .7)
-    hp = np.clip(o/np.maximum(box(o, 36), 8)-1, -.22, .3).astype(np.float32); tint += np.float32(.5)*at(hp, P)*face*ss(away, 4.5, 7)
+    del x, y; H = box(H, 3); I, Hm, fine, alb, lit = ground(); del fine; W = len(I); Cm = spot(20, 239); E = np.array([-np.sin(np.radians(239)), np.cos(np.radians(239)), 0]); B = f32(np.stack([E, np.cross(Cm, E), Cm], 1) @ ROLL); V = P @ B  # each point of the cap in the mosaic's frame
+    at = lambda m: bil(m, W/2*(1+V[..., 0])-.5, np.clip(W/2*(1-V[..., 1])-.5, 0, W-1.001)); seen = ss(V[..., 2], .22, .42); H = H*(1-seen)+at(Hm)*seen; del Hm
+    # Small craters, under 3.5 km, are not raised here but shown as Dawn photographed them, light and shade and all. The yard's Sun stands almost square to the mosaic's, and heights taken from shading are blind in just that direction: raised, they came out as a weave of streaks.
+    # So on this face the large forms are lit by the yard's Sun and the small craters by Dawn's, which came from the east. The film's Ceres, lit from elsewhere, has them raised (finer)
+    tint = 1+(np.float32(.9)*at(alb)+np.float32(.8)*at(lit))*seen; del alb, lit
     # Occator's salts, from the same mosaic: the bright heart and the fainter group east of it, soft and patchy at the edges
-    bright = np.clip((o-122)/110, 0, 1).astype(np.float32); iy, ix = np.mgrid[0:3250, 0:3250]; px, py = (ix+.5)/1625-1, 1-(iy+.5)/1625; cx, cy = occ @ E, occ @ Nn; far = np.hypot(px-cx, py-cy)*KM  # km from the middle of the crater, as the mosaic sees it
+    occ = OCCATOR; away = np.degrees(np.arccos(np.clip(P @ f32(occ), -1, 1))); o = I.reshape(3250, 2, 3250, 2).mean((1, 3)); del I; rng = np.random.default_rng(7)
+    bright = np.clip((o-122)/110, 0, 1).astype(np.float32); iy, ix = np.mgrid[0:3250, 0:3250]; px, py = (ix+.5)/1625-1, 1-(iy+.5)/1625; cx, cy = (occ @ B)[:2]; far = np.hypot(px-cx, py-cy)*KM  # km from the middle of the crater, as the mosaic sees it
     w = np.where(far < 22, bright, 0)**2; w[far > 10] = 0; hx, hy = (w*px).sum()/w.sum(), (w*py).sum()/w.sum(); heart = np.hypot(px-hx, py-hy)*KM; soft = .65*box(bright, 2)+.55*box(bright, 9); gain = np.where(far < 30, (.42+.58*(1-ss(heart, 6, 12)))*(1-ss(far, 24, 30)), 0); salt = np.clip(soft*gain+.55*np.exp(-(heart/2.6)**2)+.10*np.exp(-(heart/8)**2), 0, 1).astype(np.float32); del iy, ix, px, py, w, soft, gain, heart, far, bright
-    sa = at(salt, P)*(away < 8); sa *= .72+.56*vnoise(N, 700, rng); sa = np.clip(sa, 0, 1)
-    hp3 = hx*E+hy*Nn+np.sqrt(max(1-hx*hx-hy*hy, 0))*Cm; r = np.linalg.norm(Q-f32(hp3*KM), axis=-1); H += -.30*np.clip(1-((r/5.5)**2)**2, 0, 1)+.45*np.clip(1-(r/2.4)**2, 0, 1)**1.5  # the pit under the heart, and the dome that stands in it
-    print("salt heart", np.degrees(np.arcsin(hp3[2])), np.degrees(np.arctan2(hp3[1], hp3[0])) % 360, flush=True); del r
-    def place(pm):  # a point of the map to its pixel
-        g = (M @ pm)*flip; wv = C+g; z = wv @ Dg; return (wv @ ex)/z/T, (wv @ ey)/z/T
-    def pick(n):  # places for craters, thick where the ground is old and rough
-        c = rng.normal(size=(n*16, 3)); c /= np.linalg.norm(c, axis=1, keepdims=True); c = c[c @ -view > .40]; g = (c @ M.T)*flip; wv = C+g; z = wv @ Dg; uu, vv = (wv @ ex)/z/T, (wv @ ey)/z/T; inside = (np.abs(uu) < 1) & (np.abs(vv) < 1); c, uu, vv = c[inside], uu[inside], vv[inside]; keep = rng.random(len(c)) < dens[((vv+1)/2*N).astype(int), ((uu+1)/2*N).astype(int)]; return c[keep][:n]
-    sizes = lambda n, lo_, hi, a: lo_*(1-rng.random(n)*(1-(lo_/hi)**a))**(-1/a)  # N(>D) goes as D**-a
-    pts = list(pick(150000)); Ds = list(sizes(len(pts), .85, 9., 2.3))
-    soft = []
-    for p in pick(70):  # clusters, as ejecta falls, shallow as most secondaries are
-        for _ in range(rng.integers(12, 70)): pts.append(unit(p+rng.normal(size=3)*rng.uniform(4, 9)/KM)); Ds.append(sizes(1, .8, 2.6, 2.4)[0]); soft.append(len(pts)-1)
-    link = []
-    for j, p in enumerate(pick(48)):  # chains of secondaries, half of them flung out from Occator
-        way = unit(np.cross(p, np.cross(occ, p))) if j % 2 else unit(np.cross(p, rng.normal(size=3))); side = np.cross(p, way); step = rng.uniform(1.8, 3.4); bend = rng.uniform(-.1, .1); s = 0.
-        for i in range(rng.integers(7, 18)): Dk = step*rng.uniform(.4, 1.5); s += Dk*rng.uniform(.45, 1.15); pts.append(unit(p+way*s/KM+side*(bend*s*s/30+rng.normal()*.6)/KM)); Ds.append(Dk); link.append(len(pts)-1)
-    age = list(rng.random(len(pts))); age = [min(q, .9) if D_ > 3 else q for q, D_ in zip(age, Ds)]
-    for i in link: age[i] = .45+.33*rng.random()
-    for i in soft: age[i] = .68*rng.random()
-    for j, p in enumerate(pick(110)): pts.append(p); Ds.append(rng.uniform(5., 10.) if j < 12 else sizes(1, 1.4, 5., 1.8)[0]); age.append(1.)  # the young ones: sharp, with a bright blanket
-    for p in pick(2600): pts.append(p); Ds.append(sizes(1, 3.5, 24., 1.8)[0]); age.append(.5+.47*rng.random())  # middle sizes, invented: the model keeps the real ones soft
-    pts = np.array(pts); Ds = np.array(Ds); age = np.array(age); order = np.argsort(age); print("craters", len(pts), flush=True)  # oldest first; a newer one wears away what lay there
-    for i in order:
-        p = pts[i]; cu, cv = place(p); rad = Ds[i]/2; half = int(min((5. if age[i] >= 1 else 2.3)*rad/texel*1.25, 190))+3; j0, i0 = int((cu+1)/2*N), int((cv+1)/2*N); a0, a1, b0, b1 = max(i0-half, 0), min(i0+half+1, N), max(j0-half, 0), min(j0+half+1, N)
-        if a0 >= a1 or b0 >= b1: continue
-        V = Q[a0:a1, b0:b1]-f32(p*KM); e1 = unit(np.cross(p, (.3, .5, .8))); e2 = np.cross(p, e1); r = np.sqrt((V*V).sum(-1))/np.float32(rad); th = np.arctan2(V @ f32(e2), V @ f32(e1)); p2, p3 = rng.uniform(0, 6.3, 2); r = r*(1+rng.uniform(0, .13)*np.cos(2*th+p2).astype(np.float32)+rng.uniform(0, .07)*np.cos(3*th+p3).astype(np.float32))
-        fresh = age[i] > .97; mid = age[i] > (.58 if Ds[i] > 1.4 else .7) and not fresh; dep = Ds[i]*(rng.uniform(.17, .23) if fresh else rng.uniform(.1, .17) if mid else .075+.085*rng.random()**2); wid = rng.uniform(.18, .26) if fresh else rng.uniform(.24, .4) if mid else rng.uniform(.26, .42); lip = dep*(.24 if fresh else .2)
-        flat = rng.uniform(.3, .72) if Ds[i] > 1.8 else rng.uniform(0, .25); bowl = np.clip((1-r*r)/(1-flat*flat), 0, 1); 
-        if not fresh: bowl = bowl*bowl*(3-2*bowl)
-        ins = np.clip((1.25-r)/.5, 0, 1); S[a0:a1, b0:b1] *= 1-(.85 if fresh else .45)*ins
-        rimw = lip*np.exp(-((r-1.03)/wid)**2)*(1+rng.uniform(-.45, .45)*np.cos(th+p2+p3).astype(np.float32)); S[a0:a1, b0:b1] += rimw-dep*bowl
-        if fresh: ray = .55+.45*np.cos(int(rng.integers(3, 7))*th+p3).astype(np.float32)*np.cos(2*th+p2).astype(np.float32); tint[a0:a1, b0:b1] *= 1+rng.uniform(.18, .48)*(1.7 if Ds[i] > 5 else 1)*np.exp(-(r/(1.25+(1.7 if Ds[i] > 5 else .9)*ray))**2)*(.55+.45*ray)
-        elif mid and rng.random() < .3: tint[a0:a1, b0:b1] *= 1+rng.uniform(.03, .08)*np.exp(-((r-1)/.3)**2)
-    H += S; del S, dens, P
-    tint *= .965+.07*vnoise(N, 1500, rng)*vnoise(N, 260, rng)*2  # the grain of broken ground
+    sa = bil(salt, 1625*(1+V[..., 0])-.5, np.clip(1625*(1-V[..., 1])-.5, 0, 3248.999))*(away < 8); sa *= .72+.56*vnoise(N, 700, rng); sa = np.clip(sa, 0, 1); del V
+    hp3 = B.astype(np.float64) @ np.array([hx, hy, np.sqrt(max(1-hx*hx-hy*hy, 0))]); r = np.linalg.norm(Q-f32(hp3*KM), axis=-1); H += -.30*np.clip(1-((r/5.5)**2)**2, 0, 1)+.45*np.clip(1-(r/2.4)**2, 0, 1)**1.5  # the pit under the heart, and the dome that stands in it: the salts blind the shading there
+    print("salt heart", np.degrees(np.arcsin(hp3[2])), np.degrees(np.arctan2(hp3[1], hp3[0])) % 360, flush=True); del r, P
     lon_ = lon; del lon
     out = np.zeros((N, N, 4), np.float32)
     Pu = np.gradient(Q, axis=1); Pv = np.gradient(Q, axis=0); hu = np.gradient(H, axis=1); hv = np.gradient(H, axis=0); a = (Pu*Pu).sum(-1); b_ = (Pu*Pv).sum(-1); dd = (Pv*Pv).sum(-1); det = np.maximum(a*dd-b_*b_, 1e-12)

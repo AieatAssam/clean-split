@@ -1,7 +1,7 @@
 """Craft, sails and ground for the opening film, built with the yard's tools. One unit is a metre, noses point along +X.
 blender -b --factory-startup -P art/blender/film.py -- [sheet.png|-] [only,names]"""
 import pathlib, sys, numpy as np
-src = (pathlib.Path(__file__).parent/"yard.py").read_text(); head, tail = src.split("D = {}\n", 1); exec(head.replace("c.resolution_u = 4 if size > .3 else 2", "c.resolution_u = 6 if size > .1 else 3").replace("lamp=(1, .93, .82)", "cargo=(.3,.3,.3), rubber=(.018,.018,.019), worked=(.10,.095,.088), cityrock=(.13,.125,.12), bottle=(.20,.085,.045), worn=(.20,.195,.19), strap=(.05,.05,.052), glove=(.34,.31,.26), rime=(.8,.84,.88), pane=(1,.72,.40), leaf=(.055,.13,.03), soil=(.06,.045,.03), sandpath=(.34,.29,.22), red_=(.35,.05,.03), hazard=(.40,.23,.035), cast0=(.25,.235,.215), cast1=(.19,.175,.158), cast2=(.29,.262,.225), cast3=(.16,.155,.15), cast4=(.235,.180,.115), cast5=(.215,.140,.112), cast6=(.135,.150,.158), cast7=(.33,.315,.285), cast8=(.142,.150,.124), nail=(.42,.27,.215), palm=(.45,.275,.205), rib=(.33,.325,.31), roofglass=(.02,.02,.02), leaf2=(.07,.08,.035), leaf3=(.035,.055,.03), grass=(.058,.055,.034), claimice=(.12,.2,.24), plaster=(.24,.215,.18), stair=(.24,.215,.18), slab=(.17,.165,.155), tankpaint=(.10,.135,.125), rimed=(.55,.58,.6), brass=(.34,.24,.10), enamel=(.5,.48,.44), gaugewater=(.2,.35,.36), gaugeglass=(.3,.32,.32), linen=(.52,.50,.46), wool1=(.12,.085,.06), wool2=(.06,.068,.078), wool3=(.30,.19,.07), wool4=(.09,.13,.16), wool5=(.20,.07,.05), cloth_a=(.27,.075,.05), cloth_b=(.10,.15,.19), cloth_c=(.36,.25,.11), cloth_d=(.13,.14,.115), paving=(.30,.285,.26), chalk=(.42,.40,.37), cloth=(.66, .62, .54), wood=(.28, .15, .06), bell=(.05, .05, .055), throat=(.8, .9, 1), trod=(.075, .073, .07), sputnik=(.86, .87, .88), sputrim=(.80, .81, .82), lmskin=(.34, .34, .32), lmblack=(.02, .02, .022), wire=(.2, .2, .2), filmloose=(.8,.8,.8), propblur=(.27, .15, .07), saillamp=(1, .93, .82), sailsteel=(.30, .29, .28), sailfoil=(.75, .60, .36), sailwhite=(.70, .68, .64), sailsolar=(.012, .016, .035), mirror=(.86, .87, .88), amber=(.62, .30, .08), print=(.15, .146, .14), blackfoil=(.05, .045, .04), suit=(.035, .033, .032), skin=(.42, .24, .16), hair=(.05, .03, .02), shirt=(.75, .73, .68), film=(.62, .60, .56), sand=(.42, .31, .20), moon=(.17, .165, .16), earth=(.1, .2, .4), lamp=(1, .93, .82)")); D = {}; PLAIN = {}
+src = (pathlib.Path(__file__).parent/"yard.py").read_text(); head, tail = src.split("D = {}\n", 1); exec(head.replace("c.resolution_u = 4 if size > .3 else 2", "c.resolution_u = 6 if size > .1 else 3").replace("lamp=(1, .93, .82)", "cargo=(.3,.3,.3), rubber=(.018,.018,.019), worked=(.10,.095,.088), cityrock=(.13,.125,.12), bottle=(.20,.085,.045), worn=(.20,.195,.19), strap=(.05,.05,.052), glove=(.34,.31,.26), rime=(.8,.84,.88), pane=(1,.72,.40), leaf=(.055,.13,.03), soil=(.06,.045,.03), sandpath=(.34,.29,.22), red_=(.35,.05,.03), hazard=(.40,.23,.035), cast0=(.25,.235,.215), cast1=(.19,.175,.158), cast2=(.29,.262,.225), cast3=(.16,.155,.15), cast4=(.235,.180,.115), cast5=(.215,.140,.112), cast6=(.135,.150,.158), cast7=(.33,.315,.285), cast8=(.142,.150,.124), nail=(.42,.27,.215), palm=(.45,.275,.205), rib=(.33,.325,.31), roofglass=(.02,.02,.02), leaf2=(.07,.08,.035), leaf3=(.035,.055,.03), grass=(.058,.055,.034), claimice=(.12,.2,.24), plaster=(.24,.215,.18), stair=(.24,.215,.18), slab=(.17,.165,.155), tankpaint=(.10,.135,.125), plate=(.13,.132,.135), plate2=(.105,.107,.11), dial=(.72,.71,.67), rimed=(.55,.58,.6), brass=(.34,.24,.10), enamel=(.5,.48,.44), gaugewater=(.2,.35,.36), gaugeglass=(.3,.32,.32), linen=(.52,.50,.46), wool1=(.12,.085,.06), wool2=(.06,.068,.078), wool3=(.30,.19,.07), wool4=(.09,.13,.16), wool5=(.20,.07,.05), cloth_a=(.27,.075,.05), cloth_b=(.10,.15,.19), cloth_c=(.36,.25,.11), cloth_d=(.13,.14,.115), paving=(.30,.285,.26), chalk=(.42,.40,.37), cloth=(.66, .62, .54), wood=(.28, .15, .06), bell=(.05, .05, .055), throat=(.8, .9, 1), trod=(.075, .073, .07), sputnik=(.86, .87, .88), sputrim=(.80, .81, .82), lmskin=(.34, .34, .32), lmblack=(.02, .02, .022), wire=(.2, .2, .2), filmloose=(.8,.8,.8), propblur=(.27, .15, .07), saillamp=(1, .93, .82), sailsteel=(.30, .29, .28), sailfoil=(.75, .60, .36), sailwhite=(.70, .68, .64), sailsolar=(.012, .016, .035), mirror=(.86, .87, .88), amber=(.62, .30, .08), print=(.15, .146, .14), blackfoil=(.05, .045, .04), suit=(.035, .033, .032), skin=(.42, .24, .16), hair=(.05, .03, .02), shirt=(.75, .73, .68), film=(.62, .60, .56), sand=(.42, .31, .20), moon=(.17, .165, .16), earth=(.1, .2, .4), lamp=(1, .93, .82)")); D = {}; PLAIN = {}
 def model(f): D[f.__name__] = f; return f
 def plain(f): PLAIN[f.__name__] = f; return f
 class B(B):  # film keeps the map it had when the sail was whole, however it is torn or curled
@@ -94,9 +94,9 @@ def Flyer(b):  # 1903: span 12.3 m, chord 2 m, elevator in front, twin pushers, 
         for s_ in (-1, 1):
             for z_ in (low(-.62, y), top(-.62, y)): p0 = V((-.62, y+s_*.32, z_)); b.cyl(p0, (-1.16, y, .95), .0085, "grey", n=8); ball(b, p0, .020, "grey", n=10); b.box(p0+V((.02, 0, 0)), (.07, .05, .012), "grey", .002)
         b.cyl((-1.12, y, .95), (-1.20, y, .95), .034, "grey", n=16)
-        b.cyl((-.98, y, .95), (-.995, y, .95), .145, "steel", n=36); [b.cyl((-.97, y+math.cos(a)*.10, .95+math.sin(a)*.10), (-1.005, y+math.cos(a)*.10, .95+math.sin(a)*.10), .028, "dark", n=10) for a in [i*math.tau/6 for i in range(6)]]
+        b.cyl((-.98, y, .95), (-.995, y, .95), .145, "grey", n=48); b.cyl((-.976, y, .95), (-.999, y, .95), .040, "grey", n=20); [b.cyl((-.979, y+math.cos(a)*.092, .95+math.sin(a)*.092), (-.996, y+math.cos(a)*.092, .95+math.sin(a)*.092), .026, "dark", n=14) for a in [i*math.tau/6 for i in range(6)]]
         for o in (-1, 1): t = V((-.985, -.42, .23+o*.052)); e = V((-.985, y, .95+o*.143*(1 if y < 0 else -1))); b.cyl(t, e, .0050, "dark", n=8); b.cyl(t.lerp(e, .12), t.lerp(e, .84), .0085, "grey", n=10); [b.cyl(t.lerp(e, u_)-V((0, .012, 0)), t.lerp(e, u_)+V((0, .012, 0)), .0105, "grey", n=10) for u_ in (.12, .84)]
-        for i in range(23): a = i*math.tau/23; b.box((-.9875, y+math.cos(a)*.150, .95+math.sin(a)*.150), (.008, .016, .011), "steel", 0, Matrix.Rotation(a+math.pi/2, 3, "X").to_quaternion())
+        b.cyl((-.9815, y, .95), (-.9935, y, .95), .1535, "dark", n=48)  # the chain where it lies on the wheel
         b.cyl((-1.52, y, .95), (-1.70, y, .95), .016, "steel", n=12); b.cyl((-1.615, y, .95), (-1.640, y, .95), .030, "steel", n=6)  # the shaft runs on through the screw's hub to a nut
     # the engine: four cylinders lying on their side in an aluminium crankcase, flywheel aft, a tall thin radiator on the strut
     ey = -.42; b.box((.12, ey, .20), (.62, .27, .22), "steel", .045); b.box((.12, ey-.02, .10), (.70, .32, .035), "wood", .008)
@@ -118,7 +118,7 @@ def Prop():  # one of the Flyer's screws, 2.6 m of spruce, turning about X some 
     nr, na = 14, 96  # the eye and a film camera both see a thin disc, the blade's share of each turn, and the two blades smeared over a sixth of a turn
     def at(i, j):
         u = i/nr; r = .078+1.222*u; ch = (.05+.17*math.sin(min(1, u*1.25)*math.pi*.62))*(1-.25*max(0, u-.85)/.15); a = j*math.tau/na; d = min(abs((a-k_+math.pi) % math.tau-math.pi) for k_ in (math.pi/2, 3*math.pi/2)); disc = min(.30, 2*ch/(math.tau*r))*.75; blade = min(.55, ch/(r*.62))*math.exp(-(d/.30)**2)
-        return V((0, math.cos(a)*r, math.sin(a)*r)), min(.8, disc+blade)*(1 if i < nr else 0)*min(1, .35+u*4)
+        return V((0, math.cos(a)*r, math.sin(a)*r)), min(.42, disc+blade*.6)*(1 if i < nr else 0)*min(1, .10+u*5)
     for i in range(nr):
         for j in range(na): q = [at(i, j), at(i+1, j), at(i+1, j+1), at(i, j+1)]; b.face([p for p, _ in q], mat="propblur"); b.col[-4:] = [(o, o, o, 0) for _, o in q]
     return b.done("SM_Prop")
@@ -472,7 +472,7 @@ def container(b, c, col, idx, door, r):  # c: the middle. door: which end has th
         p = o+along*(w*.27)+V((sx*.020, 0, .62)); b.box(p, (.006, .24, .16), (.42, .41, .39), .5); [b.box(p+V((sx*.004, 0, .045-.03*i)), (.002, .18-.03*(i % 2), .008), dark, 0) for i in range(4)]  # the approval plate
     corrugated(b, c+V((-hx+.10, -hy+.07, hz-.028)), (1, 0, 0), (0, 1, 0), (0, 0, 1), CL-.20, CW-.14, col, idx, r, depth=.016, pitch=.56)  # roof
     b.box(c+V((0, 0, -hz+.05)), (CL-.30, CW-.12, .04), dark, 0); [b.box(c+V((x, 0, -hz+.035)), (.10, CW-.14, .07), steel, .6) for x in np.arange(-hx+.6, hx-.5, 1.1)]
-def cargo_bays(b, seed=11, skip=((3, 2), (1, 0), (4, 3), (4, 2))):  # as on the other freighter, less the two top bays where she rides; the convoys carry other loads with other gaps
+def cargo_bays(b, seed=11, skip=((3, 2), (2, 2), (1, 0), (4, 3), (4, 2))):  # as on the other freighter, less the two top bays where she rides and the one her engine bell points at; the convoys carry other loads with other gaps
     r = random.Random(seed); idx = 0; last = None
     for i in range(5):
         for j, (y, z) in enumerate(((-5.4, 0), (5.4, 0), (0, 5.4), (0, -5.4))):
@@ -567,10 +567,68 @@ def HaulCargo2(): b = Cargo(); cargo_bays(b, 23, ((0, 3), (2, 1), (4, 2), (3, 0)
 @model
 def VoyageHull(b): hauler(b, False)
 @model
-def Prospector(b):  # one family, one arm, everything they own strapped on
-    b.cyl((3, 0, 0), (9, 0, 0), 2.1, "white", n=40); b.cyl((3.6, 0, 0), (6.2, 0, 0), 2.12, "bare", n=40); b.cyl((9, 0, 0), (11, 0, 0), 2.1, "bare", r2=1.1, n=40); b.box((10.2, 0, .8), (1.0, 2.0, .7), "glass", .04); b.box((-1.5, 0, 0), (9, 2.2, 2.2), "grey", .1); b.panels((-1.5, 0, 0), (9, 2.2, 2.2), "z+", 5, 1)
-    for s in (-1, 1): b.tank((-4, s*2.7, 0), (0, s*2.7, 0), 1.4, "foil", 2); b.box((3.2, s*1.8, -1.8), (3, 1.4, 1.2), "orange", .08); b.lamp((9.6, s*1.7, -1.0), (1, 0, 0))
-    b.pipe([(8, -1.6, -1.6), (10.5, -2.4, -3), (13.5, -2, -2.6)], .16, "steel"); b.cyl((13.5, -2, -2.6), (14.8, -1.9, -2.6), .4, "yellow", n=16); b.box((0, 0, 3.6), (4.5, 6, .08), "solar", 0); b.cyl((0, 0, 1), (0, 0, 3.6), .1, "steel"); engines(b, -6, 1, 0); b.box((6, 0, 2.2), (1.4, 1.2, .5), "lamp", .05)
+def Prospector(b):  # one family, one arm, everything they own strapped on. Twenty-five metres from the bell to the claw: a pressure cabin with a ring of windows in its nose, a frame behind it that carries the tanks, the stores and the engine. Nose along +X; the bell ends at -10.4, where the film puts the flame
+    X, Y, Z = V((1, 0, 0)), V((0, 1, 0)), V((0, 0, 1)); R = random.Random(7)
+    def rod(a, c, r=.045, mat="steel", n=8): b.cyl(a, c, r, mat, n=n, cap=False)
+    def plate(c, ex, ey, size, mat, bev=0.): ex, ey = V(ex).normalized(), V(ey).normalized(); ez = ex.cross(ey).normalized(); ey = ez.cross(ex); b.box(c, size, mat, bev, Matrix((ex, ey, ez)).transposed().to_quaternion())
+    def strapped(c, d, mat, n=2):  # a box lashed down: webbing over it, a ratchet on each strap
+        c = V(c); b.box(c, d, mat, .05)
+        for i in range(n): x = c.x-d[0]/2+d[0]*(i+.5)/n; b.box((x, c.y, c.z), (.07, d[1]+.03, d[2]+.03), "strap", .0); b.box((x, c.y+d[1]/2+.03, c.z+d[2]*.2), (.10, .05, .14), "steel", .01)
+    # ---- the cabin: a drum of welded plate, stiffened outside, painted white once
+    b.cyl((3, 0, 0), (9, 0, 0), 2.1, "white", n=48)
+    for x in (3.04, 4.55, 6.05, 7.55, 8.96): b.cyl((x-.04, 0, 0), (x+.04, 0, 0), 2.135, "worn", n=48, cap=False)  # ring frames
+    b.cyl((6.42, 0, 0), (7.18, 0, 0), 2.112, "orange", n=48, cap=False)  # the family's band
+    for i in range(12): a = i*math.tau/12+.26; rod((3.08, math.cos(a)*2.125, math.sin(a)*2.125), (8.92, math.cos(a)*2.125, math.sin(a)*2.125), .022, "worn", 6)  # stringers
+    for s in (-1, 1):
+        for x in (4.0, 5.3, 8.2):  # ports: a thick pane in a bolted ring
+            if s < 0 and x == 5.3: continue
+            b.cyl((x, s*2.06, .45), (x, s*2.13, .45), .34, "steel", n=20); b.cyl((x, s*2.125, .45), (x, s*2.14, .45), .26, "glass", n=20); [b.cyl((x+math.cos(k*math.tau/10)*.30, s*2.12, .45+math.sin(k*math.tau/10)*.30), (x+math.cos(k*math.tau/10)*.30, s*2.15, .45+math.sin(k*math.tau/10)*.30), .018, "bare", n=6) for k in range(10)]
+        rod((3.4, s*1.52, 1.52), (8.6, s*1.52, 1.52), .022, "bare"); [rod((x, s*1.52, 1.52), (x, s*1.47, 1.47), .018, "bare", 6) for x in (3.4, 4.7, 6.0, 7.3, 8.6)]  # a rail to go hand over hand along
+        b.lamp((9.6, s*1.7, -1.0), (1, 0, 0))
+    b.box((5.3, -2.10, .1), (1.05, .10, 1.55), "grey", .04); b.box((5.3, -2.16, .1), (.85, .03, 1.35), "white", .03); b.cyl((5.3, -2.17, .55), (5.3, -2.20, .55), .15, "glass", n=14); rod((4.92, -2.22, -.25), (4.92, -2.22, .35), .02, "bare", 6); [rod((4.92, -2.17, z), (4.92, -2.22, z), .016, "bare", 6) for z in (-.25, .35)]; [b.box((5.84, -2.15, z), (.10, .08, .16), "steel", .01) for z in (-.45, .65)]; b.box((5.3, -2.13, 1.0), (.5, .04, .12), "hazard", 0)  # the lock: a door, its port, a bar to pull on, two hinges
+    # ---- the nose: a cone of plate with five panes round the top, where they sit to fly her, and a docking ring on the end
+    b.cyl((9, 0, 0), (10.9, 0, 0), 2.1, "white", r2=1.12, n=48); b.cyl((8.98, 0, 0), (9.06, 0, 0), 2.13, "worn", n=48, cap=False); b.cyl((10.9, 0, 0), (11.0, 0, 0), .86, "steel", n=28); b.cyl((11.0, 0, 0), (11.02, 0, 0), .62, "dark", n=24); [b.box((10.97, math.cos(k*math.tau/3)*.74, math.sin(k*math.tau/3)*.74), (.10, .16, .16), "bare", .02) for k in range(3)]
+    sl = math.atan2(2.1-1.12, 1.9)
+    for k in range(5):
+        a = math.pi/2+(k-2)*.50; rad = V((0, math.cos(a), math.sin(a))); tan_ = V((0, -math.sin(a), math.cos(a))); gen = (X*math.cos(sl)-rad*math.sin(sl)).normalized(); c = V((9.95, 0, 0))+rad*(1.61+.035); plate(c, gen, tan_, (1.38, .70, .05), "steel", .02); plate(c+gen.cross(tan_)*-.012, gen, tan_, (1.22, .56, .05), "glass", .0)
+    rod((10.2, 0, 1.52), (10.9, 0, 2.5), .018, "bare", 6); rod((10.1, .5, 1.5), (10.7, .9, 2.9), .014, "bare", 6)  # whips
+    # ---- the frame: four longerons and their bracing, with the machinery inside it and the stores outside
+    h = 1.22; xs = [3.0-i*1.5 for i in range(7)]
+    for sy in (-1, 1):
+        for sz in (-1, 1): rod((3.0, sy*h, sz*h), (-6.0, sy*h, sz*h), .07, "worn", 10)
+    for i, x in enumerate(xs):
+        for sy in (-1, 1): rod((x, sy*h, -h), (x, sy*h, h), .05, "worn"); rod((x, -h, sy*h), (x, h, sy*h), .05, "worn")
+        if i < 6:
+            f = 1 if i % 2 else -1; [rod((x, sy*h, f*h), (x-1.5, sy*h, -f*h), .032, "steel", 6) for sy in (-1, 1)]; [rod((x, f*h, sz*h), (x-1.5, -f*h, sz*h), .032, "steel", 6) for sz in (-1, 1)]
+    for sy in (-1, 1): [rod((3.0, sy*h, sz*h), (3.0, sy*1.75, sz*1.1), .06, "steel") for sz in (-1, 1)]  # the frame's feet on the cabin's end
+    b.box((-.2, 0, 0), (5.6, 1.7, 1.7), "grey", .06); [b.panels((-.2, 0, 0), (5.6, 1.7, 1.7), f_, 4, 1) for f_ in ("z+", "y+", "y-")]; b.cyl((-3.0, 0, 0), (-6.0, 0, 0), .95, "worn", n=24); [b.cyl((x, 0, 0), (x-.06, 0, 0), 1.0, "steel", n=24, cap=False) for x in (-3.3, -4.6, -5.9)]  # the plant and the thrust tube
+    b.ball((-4.3, .0, 1.02), .62, "white"); b.ball((-4.3, .0, -1.02), .62, "white"); [rod((-4.3, s*.5, z*.62), (-4.3, s*h, z*h), .03, "steel", 6) for s in (-1, 1) for z in (-1, 1)]; b.pipe([(-3.6, .3, .9), (-3.2, .7, .5), (-3.2, .9, -.2), (-4.4, .96, -.3)], .035, "bare", False); b.pipe([(-1.2, -.86, .6), (-2.6, -.9, .7), (-3.4, -.8, .2), (-5.2, -.96, .1)], .03, "bare", False)
+    for s in (-1, 1):  # the tanks, in their blankets, hung on the frame by straps and struts
+        b.tank((-4.6, s*2.55, 0), (.4, s*2.55, 0), 1.18, "foil", 2)
+        for x in (-3.6, -.6): [b.cyl((x-.05, s*2.55, 0), (x+.05, s*2.55, 0), 1.2, "steel", n=28, cap=False)]; rod((x, s*h, h), (x, s*2.2, 1.13), .04); rod((x, s*h, -h), (x, s*2.2, -1.13), .04); rod((x, s*h, h), (x-1.0, s*1.75, .96), .028, "steel", 6)
+        b.pipe([(.4, s*2.55, .0), (.9, s*2.3, .0), (1.2, s*1.4, .3), (1.2, s*.86, .3)], .04, "bare", False)
+        for x, z in ((-5.75, 1), (-5.75, -1)):  # a cluster of four small jets at each corner aft
+            c = V((x, s*(h+.14), z*(h+.14))); b.box(c, (.34, .26, .26), "bare", .03); [b.cyl(c+V(d)*.13, c+V(d)*.36, .045, "steel", r2=.10, n=10) for d in ((1, 0, 0), (-1, 0, 0), (0, s, 0), (0, 0, z))]
+    # the stores: what a family carries, lashed where there was room
+    strapped((2.0, 1.75, -.55), (1.7, .95, 1.1), "orange"); strapped((1.9, 1.72, .62), (1.3, .85, .9), "tankpaint", 1); strapped((2.1, -1.74, -.50), (1.5, .9, 1.2), "hazard"); strapped((.3, 0, -1.72), (2.2, 1.5, .9), "orange", 3); strapped((-1.9, .2, -1.66), (1.4, 1.2, .75), "worn"); strapped((1.9, -1.70, .75), (1.1, .8, .7), "grey", 1)
+    for i in range(4): x = -2.75+i*.44; b.cyl((x, -.55, -1.35), (x, -.55, -2.35), .19, "yellow" if i != 2 else "red_", n=14); b.cyl((x, -.55, -2.35), (x, -.55, -2.43), .07, "steel", n=8)  # drums
+    b.box((-2.1, -.55, -1.9), (1.9, .46, .06), "strap", 0); b.box((-2.1, -.55, -1.55), (1.9, .46, .06), "strap", 0)
+    b.ball((.2, .2, 1.75), .78, "grey", (1.5, 1.1, .55)); [b.box((.2+k*.7, .2, 1.76), (.06, 1.76, .92), "strap", 0) for k in (-1, 0, 1)]; [rod((-1.2, sy*.5, 1.62), (1.6, sy*.5, 1.62), .02, "strap", 6) for sy in (-1, 1)]  # a net of soft bags on the roof
+    for k in range(3): rod((-2.9, .6+k*.16, 1.30), (-.9, .6+k*.16, 1.30), .028, "bare", 6)  # spare pipe
+    # ---- what loses her heat: two panels of tube and fin under the frame, hinged out
+    for s in (-1, 1):
+        ex = X; ey = (Y*s*.82-Z*.57).normalized(); o = V((-1.6, s*h, -h)); c = o+ey*1.25; plate(c, ex, ey, (3.6, 2.3, .03), "radiator"); [plate(c+ex*(-1.7+k*.2), ex, ey, (.035, 2.3, .06), "bare") for k in range(18)]; [plate(c+ey*t, ex, ey, (3.66, .07, .08), "worn") for t in (-1.15, 1.15)]; [rod(o+ex*t, o+ex*t+ey*.12, .05, "steel") for t in (-1.2, 1.2)]; b.pipe([o+ex*1.7+ey*.1, o+ex*2.0-Z*.05, V((.6, s*.86, -.5))], .03, "bare", False)
+    # ---- power: a mast and two wings of cells
+    rod((-1.0, 0, h), (-1.0, 0, 3.55), .07, "worn", 10); rod((-1.0, -2.9, 3.55), (-1.0, 2.9, 3.55), .05, "steel"); b.box((-1.0, 0, 3.55), (.3, .3, .3), "steel", .04)
+    for s in (-1, 1): c = V((-1.0, s*1.75, 3.62)); b.box(c, (4.3, 2.3, .035), "solar", 0); [b.box(c+V((t*2.15, 0, 0)), (.05, 2.34, .07), "bare", 0) for t in (-1, 1)]; [b.box(c+V((0, t*1.15, 0)), (4.34, .05, .07), "bare", 0) for t in (-1, 1)]; [b.box(c+V((t, 0, .02)), (.02, 2.3, .012), "bare", 0) for t in (-1.08, 0, 1.08)]
+    dish(b, V((2.1, 0, 2.62)), V((.5, .25, 1)), .62, "white"); rod((2.1, 0, 1.2), (2.1, 0, 2.5), .04); b.box((2.1, 0, 2.5), (.2, .2, .16), "steel", .03)
+    rod((5.4, -.5, 2.08), (5.4, -.5, 2.42), .03); rod((5.4, .5, 2.08), (5.4, .5, 2.42), .03); rod((5.4, -.7, 2.42), (5.4, .7, 2.42), .035); [b.lamp((5.5, y_, 2.42), (1, 0, -.25)) for y_ in (-.5, .5)]  # work lamps on a bar
+    # ---- the arm: shoulder under the chin, two booms, a wrist, a claw that has cut a lot of rock
+    sh = V((8.3, -1.25, -1.62)); el = V((10.9, -2.3, -3.0)); wr = V((13.6, -2.0, -2.62)); b.cyl(sh+Z*.25, sh-Z*.12, .34, "steel", n=20); b.cyl(sh-Y*.3-Z*.12, sh+Y*.3-Z*.12, .24, "worn", n=16); b.cyl(sh-Z*.12, el, .15, "white", r2=.13, n=14); d = (el-sh).normalized(); [b.cyl(sh.lerp(el, t)-d*.05, sh.lerp(el, t)+d*.05, .165, "steel", n=14, cap=False) for t in (.12, .5, .88)]
+    b.cyl(el-Y*.26, el+Y*.26, .22, "worn", n=16); b.cyl(el, wr, .12, "white", r2=.10, n=14); b.cyl(wr-Y*.2, wr+Y*.2, .17, "worn", n=14); b.cyl(wr, wr+X*.45, .15, "steel", n=14); b.pipe([sh+V((.2, -.25, -.2)), sh.lerp(el, .3)+V((0, -.2, -.12)), sh.lerp(el, .8)+V((0, -.2, -.12)), el+V((.1, -.3, .1)), el.lerp(wr, .5)+V((0, -.16, -.1)), wr+V((-.1, -.2, 0))], .028, "dark", False)
+    for k in range(3): a = k*math.tau/3+.5; r_ = V((0, math.cos(a), math.sin(a))); p0 = wr+X*.45+r_*.12; p1 = p0+X*.42+r_*.30; p2 = p1+X*.42-r_*.16; b.cyl(p0, p1, .055, "yellow", n=8); b.cyl(p1, p2, .05, "yellow", r2=.03, n=8); b.ball(p1, .07, "steel")
+    b.box(wr+X*.2+Z*.2, (.26, .18, .12), "hazard", .02)
+    engines(b, -6, 1, 0)
 @model
 def Buoy(b):  # one light on the road out
     b.cyl((0, 0, -3.2), (0, 0, 3.4), .32, "white", n=16); b.box((0, 0, 0), (1.5, 1.5, 1.3), "grey", .08); b.panels((0, 0, 0), (1.5, 1.5, 1.3), "z+", 2, 2); [b.box((s*3.1, 0, 0), (4.2, 1.7, .06), "solar", 0) or b.cyl((s*.7, 0, 0), (s*1.2, 0, 0), .06, "steel", n=8) for s in (-1, 1)]; b.cyl((0, 0, 3.4), (0, 0, 3.7), .5, "steel", n=20); ball(b, (0, 0, 4.05), .42, "lamp", n=20); b.cyl((0, 0, 3.7), (0, 0, 4.6), .03, "steel", n=6); dish(b, V((0, .9, -2.4)), V((.2, 1, -.2)), .8, "white"); b.cyl((0, .2, -2.4), (0, .9, -2.4), .06, "steel", n=8); b.box((0, 0, -3.5), (.9, .9, .6), "orange", .06)
@@ -651,7 +709,28 @@ def dune(x, y):
         r = np.hypot(x, y); flat = fbm(x/26, y/19, 3, 4)*.34+fbm(x/3.1, y/2.6, 5, 4)*.035; hill = 27*np.exp(-(((x-640)/170)**2+((y-480)/190)**2)**1.15)*(1+fbm(x/60, y/60, 8)*.5); low = np.maximum(0, fbm(x/110, y/170, 9)+.10)*15*np.clip((r-230)/240, 0, 1); near = .012*np.exp(-(y/1.1)**2)*fbm(x*3, y*3, 12, 3)*4*(np.abs(x) < 18)
         return flat*np.clip((np.abs(y)-.2)/2.5, .15, 1)+hill+low+near
 @plain
-def Dunes(): return ground("Dunes", 2400, 900, dune, "sand", 42)  # Kill Devil Hills: a hard flat beach, one big hill, a low line of others in the haze
+def Dunes():  # Kill Devil Hills: a hard flat beach, one big hill, a low line of others in the haze. Round the rail and down the length of the flight the sand is as five men and a machine left it that morning: trodden, with the run of one man beside the wing
+    X0, X1, Y0, Y1 = -23., 51., -10.5, 14.5
+    def inside(x, y, a, b): d = np.minimum.reduce([x-X0, X1-x, y-Y0, Y1-y]); e = np.clip((d-a)/(b-a), 0, 1); return e*e*(3-2*e)
+    o = ground("Dunes", 2400, 760, lambda x, y: dune(x, y)-.12*inside(x, y, 2.6, 3.2), "sand", 42)
+    xs = np.arange(X0, X1+.001, .045); ys = np.concatenate([np.arange(Y0, -7.5, .10), np.arange(-7.5, 8., .04), np.arange(8., Y1+.001, .10)]); x, y = np.meshgrid(xs, ys, indexing="ij"); z = np.zeros_like(x); r = np.random.default_rng(1903); steps = []
+    def walk(x0, y0, x1, y1, stride=.68, wide=.11, wob=.25, deep=1.):  # one man from here to there
+        L = math.hypot(x1-x0, y1-y0); a = math.atan2(y1-y0, x1-x0); n = max(2, int(L/stride)); ph = r.random()*6
+        for i in range(n): s = (i+.5)/n*L+r.normal()*.04; side = 1 if i % 2 else -1; lat = side*wide+wob*math.sin(s*.45+ph)+r.normal()*.02; steps.append((x0+s*math.cos(a)-lat*math.sin(a), y0+s*math.sin(a)+lat*math.cos(a), a+side*.12+r.normal()*.10, deep*(.75+.5*r.random())))
+    for k in range(3): walk(-16.4+r.normal()*.3, -.75-k*.28, 3.4+r.normal()*.4, -.70-k*.30+r.normal()*.1, .66+.05*k)  # laying the rail and walking the machine down to it, on the near side
+    for k in range(3): walk(-16.2+r.normal()*.3, .78+k*.30, 3.0+r.normal()*.4, .80+k*.27+r.normal()*.1, .64+.05*k)  # and on the far side
+    walk(-13.8, -6.35, 31., -6.9, 1.42, .07, .10, 1.5)  # the brother who ran at the wing tip
+    for a_, b_ in (((-2.2, -5.6), (-14.5, -1.6)), ((-2.0, -4.4), (-.5, -1.0)), ((.4, -8.3), (-2.4, -5.5)), ((.9, -7.6), (2.6, -1.2)), ((-17.5, -8.8), (-15.2, -1.2)), ((-18.2, 3.5), (-15.6, .9)), ((2.2, -6.5), (11.5, -8.9)), ((4., -1.3), (12., -3.6)), ((12., -3.6), (30., -5.2)), ((30.8, -7.3), (44., -4.)), ((6., 4.6), (-3., 1.3)), ((-9., -6.2), (-8.2, -1.2)), ((-17., 6.5), (-14.8, 1.0)), ((-6., 1.2), (9., 5.5)), ((9., 5.5), (27., 4.2)), ((3.2, .9), (14., 2.2)), ((14., 2.2), (33., .6)), ((33., .6), (46., 3.))): walk(*a_, *b_)
+    for cx, cy, n, sp in ((-15.4, -.2, 90, 1.5), (-2.2, -5.0, 60, 1.1), (.5, -7.8, 36, .9), (-8., -.9, 40, 2.6), (2.9, -.4, 46, 1.3)):  # where they stood about: the start of the rail, the bench, the box, the end of the rail
+        for _ in range(n): steps.append((cx+r.normal()*sp*1.3, cy+r.normal()*sp*.8, r.random()*6.3, .6+.6*r.random()))
+    for cx, cy, a, deep in steps:
+        i0, i1 = np.searchsorted(xs, (cx-.30, cx+.30)); j0, j1 = np.searchsorted(ys, (cy-.30, cy+.30))
+        if i1-i0 < 2 or j1-j0 < 2: continue
+        X, Y = x[i0:i1, j0:j1], y[i0:i1, j0:j1]; u, v = (X-cx)*math.cos(a)+(Y-cy)*math.sin(a), -(X-cx)*math.sin(a)+(Y-cy)*math.cos(a); w = .050+.010*np.tanh(u*14); d = np.sqrt((u/.142)**2+(v/w)**2)*(1+fbm(X*9, Y*9, 40, 2)*.25)
+        bowl = np.clip(1-d*d, 0, 1); pit = -(.021+.012*np.clip(u/.14, -1, 1))*deep*bowl**.8; rim = (.009*np.exp(-((d-1.28)/.30)**2)+.011*np.exp(-((u+.20)/.07)**2-(v/.07)**2))*deep; z[i0:i1, j0:j1] = np.minimum(z[i0:i1, j0:j1], pit)+rim*(d > 1)*np.clip(1+z[i0:i1, j0:j1]/.01, 0, 1)  # dry sand takes no tread: a slumped hollow deeper at the toe, and what the boot pushed out of it lying round the edge and behind
+    soft = fbm(x/.9, y/.7, 51, 4)*.012+fbm(x*3.1, y*3.1, 52, 3)*.006; e0, e1 = inside(x, y, 0., 2.5), inside(x, y, 3.0, 3.6); Z = dune(x, y)+.02*e0-.03*(1-e0)+(z+soft)*e1; n0, n1 = x.shape; v = np.stack([x, y, Z], -1).reshape(-1, 3); i = np.arange(n0*n1).reshape(n0, n1); f = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4)
+    me = bpy.data.meshes.new("Churn"); me.vertices.add(len(v)); me.vertices.foreach_set("co", v.astype(np.float32).ravel()); me.loops.add(f.size); me.loops.foreach_set("vertex_index", f.ravel()); me.polygons.add(len(f)); me.polygons.foreach_set("loop_start", np.arange(0, f.size, 4)); me.update(calc_edges=True); me.polygons.foreach_set("use_smooth", np.ones(len(f), bool)); uv = me.uv_layers.new(name="UVMap"); uv.data.foreach_set("uv", v[f.ravel()][:, :2].astype(np.float32).ravel()); me.materials.append(MAT["sand"]); me.validate(); q = bpy.data.objects.new("Churn", me); sc.collection.objects.link(q)
+    [w_.select_set(False) for w_ in bpy.data.objects]; o.select_set(True); q.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.join(); print("LOG churn", len(steps), x.shape); return o
 def craters(x, y, n, size, lo, hi, seed, hole):
     r = np.random.default_rng(seed); z = np.zeros_like(x)
     for _ in range(n):
@@ -659,20 +738,42 @@ def craters(x, y, n, size, lo, hi, seed, hole):
         if np.hypot(cx, cy) < hole+R*1.6: continue
         d = np.hypot(x-cx, y-cy)/R; m = d < 2; q = d[m]; z[m] += R*.20*np.where(q < 1, q*q*1.25-1, .25*np.exp(-((q-1)/.3)**2))
     return z
-def moonf(x, y):
+def moonf(x, y):  # the ground itself lies six centimetres low under the strip that Prints() lays from the first print to the ladder, so that it does not fill the prints in it
+        th = math.atan2(4.6, 22.5); s = x*math.cos(th)+y*math.sin(th); t = -x*math.sin(th)+y*math.cos(th); m = np.clip(np.minimum.reduce([s-2.6, 21.4-s, t+.77, 1.25-t])/.2, 0, 1); return moonf0(x, y)-.06*m*m*(3-2*m)
+def moonf0(x, y):
         r = np.hypot(x, y); q = np.hypot(x-27, y-3.3); quiet = np.clip((q-5)/9, 0, 1)*np.clip((r-3)/8, 0, 1); z = craters(x, y, 1500, 420, .5, 24, 4, 5); z *= np.clip((q-5)/5, .10, 1); return z+fbm(x/24, y/24, 6)*1.1*quiet+fbm(x/3.2, y/3.2, 41, 4)*.10*np.clip(quiet+.25, 0, 1)+np.maximum(0, fbm(x/170, y/170, 14, 4)+.05)*85*np.clip((r-190)/230, 0, 1)**1.4-.05*np.exp(-(r/2.6)**8)
 @plain
 def Moon(): return ground("Moon", 1300, 1000, moonf, "moon", 36)
 @plain
-def Prints():  # six metres of dust and one set of boots, the nearest pressed clean
-    def f(x, y):
-        z = fbm(x*1.6, y*1.6, 31)*.035+fbm(x*9, y*9, 33, 4)*.007; r = np.random.default_rng(8)
-        for i in range(9):
-            cx, cy = -2.6+i*.68+r.normal()*.03, (.15 if i % 2 else -.15)+r.normal()*.015; a = (.10 if i % 2 else -.10)+r.normal()*.05; cx, cy = (0., .0) if i == 4 else (cx, cy); a = 0. if i == 4 else a; h = -.85; cx, cy = cx*math.cos(h)-cy*math.sin(h), cx*math.sin(h)+cy*math.cos(h); a += h  # the walk runs with the light, so the tread shows
-            u, v = (x-cx)*math.cos(a)+(y-cy)*math.sin(a), -(x-cx)*math.sin(a)+(y-cy)*math.cos(a); w = .063-.006*np.cos(u*19); d = (np.abs(u/.170)**3+np.abs(v/w)**3)**(1/3); jag = 1+fbm(x*30, y*30, 50+i, 3)*.010; d = d*jag; inside = np.clip((1.05-d)/.13, 0, 1); inside = inside*inside*(3-2*inside)
-            bar = np.clip((np.abs(((u+.17)/.034+fbm(x*45, y*45, 80+i, 2)*.10) % 1-.5)-.17+fbm(x*120, y*120, 90, 2)*.05)/.20, 0, 1)*np.clip((.84-np.abs(v)/w)/.14, 0, 1); bar = bar*bar*(3-2*bar)*(.82+.25*fbm(x*70, y*70, 95, 2)); floor = -.0155+.0075*(1-bar)+fbm(x*55, y*55, 60, 2)*.0022+fbm(x*160, y*160, 61, 2)*.0009; lip = .0055*np.exp(-((d-1.13)/.09)**2)*(1+fbm(x*22, y*22, 70+i, 3)*.5); z = z*(1-inside)+inside*floor+lip*(1-inside)  # treads crumble at their edges; the floor of the print is the same powder as the rest
-        e = np.clip((3-np.maximum(np.abs(x), np.abs(y)))/.6, 0, 1); e = e*e*(3-2*e); return z*e-.06*(1-e)+.004
-    return ground("Prints", 6, 1200, f, "print", .9, 5)
+def Prints():  # six metres of dust with one walk across it, the nearest print pressed clean; and the walk out from the ladder and back, on a strip of the same dust laid over the ground for twenty metres, so that the lens going up from the print to the lander always has boots in it
+    TH = math.atan2(4.6, 22.5); ct, st = math.cos(TH), math.sin(TH); steps = []; r = np.random.default_rng(8)
+    for i in range(9):
+        cx, cy = -2.6+i*.68+r.normal()*.03, (.15 if i % 2 else -.15)+r.normal()*.015; a = (.10 if i % 2 else -.10)+r.normal()*.05; cx, cy = (0., .0) if i == 4 else (cx, cy); a = 0. if i == 4 else a; h = -.85; cx, cy = cx*math.cos(h)-cy*math.sin(h), cx*math.sin(h)+cy*math.cos(h); a += h; steps.append((cx, cy, a, i, 1.))  # the walk runs with the light, so the tread shows
+    r = np.random.default_rng(21)
+    for line, (s, s1, off) in enumerate(((.72, 21.25, 0.), (1.55, 21.1, .46))):  # out and back: two lines a boot's length apart, never in step, wandering as a man does who is carrying something
+        k = 0
+        while s < s1:
+            side = 1 if (k+line) % 2 else -1; lat = off+.10*math.sin(s*.55+line*2)+side*(.135+.03*r.normal()); a = TH+side*.10+.09*r.normal()+.06*math.cos(s*.55+line*2); steps.append((s*ct-lat*st, s*st+lat*ct, a, 9+k+60*line, .72+.34*r.random())); s += (.54 if line == 0 else .60)+.075*r.normal(); k += 1
+    for s, lat in ((4.3, -.34), (9.2, .78), (9.6, .92), (14.4, -.30), (14.7, -.12), (18.3, .70)): steps.append((s*ct-lat*st, s*st+lat*ct, TH+1.1*r.normal(), 200+len(steps), .8))  # where he stopped and turned
+    def press(x, y, z):  # each boot pressed into what is there. Only the dust round a print is worked, or eighty prints would take an hour
+        z = z.copy()
+        for cx, cy, a, i, deep in steps:
+            u, v = (x-cx)*math.cos(a)+(y-cy)*math.sin(a), -(x-cx)*math.sin(a)+(y-cy)*math.cos(a); m = (np.abs(u) < .27) & (np.abs(v) < .17)
+            if not m.any(): continue
+            X, Y, u, v = x[m], y[m], u[m], v[m]; w = .063-.006*np.cos(u*19); d = (np.abs(u/.170)**3+np.abs(v/w)**3)**(1/3); jag = 1+fbm(X*30, Y*30, 50+i, 3)*.010; d = d*jag; inside = np.clip((1.05-d)/.13, 0, 1); inside = inside*inside*(3-2*inside)
+            bar = np.clip((np.abs(((u+.17)/.034+fbm(X*45, Y*45, 80+i, 2)*.10) % 1-.5)-.17+fbm(X*120, Y*120, 90, 2)*.05)/.20, 0, 1)*np.clip((.84-np.abs(v)/w)/.14, 0, 1); bar = bar*bar*(3-2*bar)*(.82+.25*fbm(X*70, Y*70, 95, 2)); floor = (-.0155+.0075*(1-bar))*deep+fbm(X*55, Y*55, 60, 2)*.0022+fbm(X*160, Y*160, 61, 2)*.0009; lip = .0055*deep*np.exp(-((d-1.13)/.09)**2)*(1+fbm(X*22, Y*22, 70+i, 3)*.5); z[m] = z[m]*(1-inside)+inside*floor+lip*(1-inside)  # treads crumble at their edges; the floor of the print is the same powder as the rest
+        return z
+    def swell(x, y): return fbm(x*1.6, y*1.6, 31)*.035
+    def fine(x, y): return fbm(x*9, y*9, 33, 4)*.007
+    def patch(x, y, rel):
+        e = np.clip((3-np.maximum(np.abs(x), np.abs(y)))/.6, 0, 1); e = e*e*(3-2*e); return (swell(x, y)+rel)*e-.06*(1-e)+.004
+    o = ground("Prints", 6, 1200, lambda x, y: patch(x, y, press(x, y, fine(x, y))), "print", .9, 5)
+    S = [2.3]
+    while S[-1] < 21.7: S.append(S[-1]+.006+.013*min(1, max(0, (S[-1]-2.3)/8)))
+    S = np.array(S); Tt = np.linspace(-1.02, 1.5, 281); s, t = np.meshgrid(S, Tt, indexing="ij"); x, y = s*ct-t*st, s*st+t*ct; edge = np.clip(np.minimum.reduce([(t+1.02)/.28, (1.5-t)/.28, (s-2.3)/.25, (21.7-s)/.5]), 0, 1); edge = edge*edge*(3-2*edge)
+    z = np.maximum(moonf0(x, y), patch(x, y, 0*x))+(press(x, y, fine(x, y))+.005)*edge-.035*(1-edge); n0, n1 = s.shape; v = np.stack([x, y, z], -1).reshape(-1, 3); i = np.arange(n0*n1).reshape(n0, n1); f = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4)
+    me = bpy.data.meshes.new("Trail"); me.vertices.add(len(v)); me.vertices.foreach_set("co", v.astype(np.float32).ravel()); me.loops.add(f.size); me.loops.foreach_set("vertex_index", f.ravel()); me.polygons.add(len(f)); me.polygons.foreach_set("loop_start", np.arange(0, f.size, 4)); me.update(calc_edges=True); me.polygons.foreach_set("use_smooth", np.ones(len(f), bool)); uv = me.uv_layers.new(name="UVMap"); uv.data.foreach_set("uv", v[f.ravel()][:, :2].astype(np.float32).ravel()); me.materials.append(MAT["moon"]); me.validate(); q = bpy.data.objects.new("Trail", me); sc.collection.objects.link(q)
+    [w.select_set(False) for w in bpy.data.objects]; o.select_set(True); q.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.join(); print("LOG prints", len(steps), "strip", s.shape); return o
 @model
 def SixRig(b):  # what was left in number six: the riser to the cap, rungs beside it, a rack of bottles with one gone, the hose it hung on, a glove. Origin on the floor under the way in
     R_ = random.Random(6)
@@ -1102,29 +1203,154 @@ def HoldWater(b):  # one metre of water, standing in the glass
     b.cyl((0, 0, 0), (0, 0, .996), .0215, "gaugewater", n=40); b.cyl((0, 0, .990), (0, 0, 1), .0222, "enamel", n=40)
 @model
 def HoldGlass(b): b.cyl((0, 0, LOW-.02), (0, 0, HIGH+.02), .0265, "gaugeglass", n=48, cap=False)
-VA = V((0, 0, 1.25))
+from mathutils import Euler
+from mathutils import Euler
+from mathutils import Euler
+from mathutils import Euler
+from mathutils import Euler
+from mathutils import Euler
+from mathutils import Euler
+from mathutils import Euler
+from mathutils import Euler
+from mathutils import Euler
+from mathutils import Euler
+VA = V((0, 0, .80)); VG = V((.0, -.66, 0)); VGZ = .56  # the pipe's middle at the valve; the gauge stands on the pipe this far along it, its dial this far above the pipe's middle
+def oval(b, c0, c1, rx, ry, mat, n=48, rx2=None, ry2=None, cap=True):  # an oval drum standing on Z, or a taper from one oval to another
+    c0, c1 = V(c0), V(c1); k = b.slot(mat); R0 = [b.bm.verts.new(c0+V((math.cos(i*math.tau/n)*rx, math.sin(i*math.tau/n)*ry, 0))) for i in range(n)]; R1 = [b.bm.verts.new(c1+V((math.cos(i*math.tau/n)*(rx if rx2 is None else rx2), math.sin(i*math.tau/n)*(ry if ry2 is None else ry2), 0))) for i in range(n)]
+    for i in range(n): f = b.bm.faces.new((R0[i], R0[(i+1) % n], R1[(i+1) % n], R1[i])); f.material_index = k; f.smooth = True
+    if cap:
+        for q in (R0[::-1], R1): f = b.bm.faces.new(q); f.material_index = k
+def hose_(b, P, r, mat, n=10, seg=8):  # one skin through these points, bending smoothly
+    P = [V(p) for p in P]; Q = [P[0]]+P+[P[-1]]; S_ = []
+    for i in range(1, len(Q)-2):
+        for j in range(seg): t = j/seg; S_.append(.5*((2*Q[i])+(-Q[i-1]+Q[i+1])*t+(2*Q[i-1]-5*Q[i]+4*Q[i+1]-Q[i+2])*t*t+(-Q[i-1]+3*Q[i]-3*Q[i+1]+Q[i+2])*t**3))
+    S_.append(P[-1]); k = b.slot(mat); rings = []; up = V((0, 0, 1))
+    for i, p in enumerate(S_):
+        d = (S_[min(i+1, len(S_)-1)]-S_[max(i-1, 0)]).normalized(); x = d.cross(up if abs(d.z) < .95 else V((1, 0, 0))).normalized(); y = d.cross(x); rings.append([b.bm.verts.new(p+(x*math.cos(a*math.tau/n)+y*math.sin(a*math.tau/n))*r) for a in range(n)])
+    for a, c in zip(rings, rings[1:]):
+        for i in range(n): f = b.bm.faces.new((a[i], a[(i+1) % n], c[(i+1) % n], c[i])); f.material_index = k; f.smooth = True
+def bar_(b, p0, p1, w, t, mat, side=(1, 0, 0), bev=.004):  # a flat bar from p0 to p1: w across (along side), t thick
+    p0, p1 = V(p0), V(p1); d = p1-p0; z = d.normalized(); x = (V(side)-z*V(side).dot(z)).normalized(); y = z.cross(x); M = Matrix((x, y, z)).transposed().to_4x4(); M.translation = (p0+p1)/2; g = bmesh.ops.create_cube(b.bm, size=1)["verts"]; bmesh.ops.transform(b.bm, matrix=M @ Matrix.Diagonal((w, t, d.length, 1)), verts=g); b.add(g, mat)
+    if bev and min(w, t) > bev*2.2:
+        k = b.slot(mat)
+        for f in bmesh.ops.bevel(b.bm, geom=list({e for v in g for e in v.link_edges}), offset=bev, segments=1, affect="EDGES")["faces"]: f.material_index = k
+def letter(b, t, p, size, x, y, mat="strap"):  # paint a millimetre thick. The yard's stencil is a flat sheet four millimetres off the surface: close to, that shows as a second, shadowed line, and a flat sheet has no outside, so tidying the normals can turn it to face the wall, where the engine does not draw it
+    c = bpy.data.curves.new("t", "FONT"); c.body = t; c.size = size; c.align_x = "CENTER"; c.align_y = "CENTER"; c.resolution_u = 3; c.extrude = .0005; o = bpy.data.objects.new("t", c); sc.collection.objects.link(o); g = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); p, x, y = V(p), V(x).normalized(), V(y).normalized(); n = x.cross(y)
+    v = [b.bm.verts.new(p+x*q.co.x+y*q.co.y+n*(q.co.z+.0007)) for q in g.vertices]; k = b.slot(mat)
+    for f in g.polygons:
+        try: b.bm.faces.new([v[i] for i in f.vertices]).material_index = k
+        except ValueError: pass
+    bmesh.ops.remove_doubles(b.bm, verts=v, dist=.00002); bpy.data.objects.remove(o); bpy.data.curves.remove(c)  # welded into closed letters, which have an outside
+def stud(b, p, ax, r, L, mat="bare"):  # a stud with a nut and a washer on it; p is where it comes out of the face, ax the way it points
+    p, ax = V(p), V(ax).normalized(); b.cyl(p, p+ax*r*.5, r*2.0, mat, n=14); b.cyl(p+ax*r*.5, p+ax*r*2.2, r*1.72, mat, n=6); b.cyl(p+ax*r*2.2, p+ax*L, r, mat, n=10)
+def joint(b, c, ax, r, n, sr, t=.028, mat="tankpaint", mat2="worn"):  # two flanges bolted face to face with a gasket's width between them; studs stand out of both sides
+    c, ax = V(c), V(ax).normalized(); q = ax.to_track_quat("Z", "Y"); b.cyl(c-ax*t, c-ax*.0015, r, mat, n=56); b.cyl(c+ax*.0015, c+ax*t, r, mat2, n=56); b.cyl(c-ax*.0015, c+ax*.0015, r*.93, "strap", n=40)
+    for i in range(n): a = (i+.5)*math.tau/n; o = q @ V((math.cos(a)*r*.86, math.sin(a)*r*.86, 0)); stud(b, c+o+ax*t, ax, sr, sr*3.4); stud(b, c+o-ax*t, -ax, sr, sr*(3.0+(i*7 % 5)*.35))
+def lagged(b, y0, y1, zc, seed, x=0., r=.222, ax=1):  # the main under its jacket: sheet rolled round the lagging in lengths of about a metre, each lapped over the next, riveted along its seam and held by two bands
+    R_ = random.Random(seed); n = max(1, round(abs(y1-y0)/1.02)); s_ = 1 if y1 > y0 else -1
+    def P(u, v, a0, a1, rr): a = a0+(a1-a0)*v; q = V((math.cos(a)*rr, 0, math.sin(a)*rr)); y = u; return V((x+q.x, y, zc+q.z)) if ax == 1 else V((y, x+q.x, zc+q.z))
+    for i in range(n):
+        a, c = y0+(y1-y0)*i/n, y0+(y1-y0)*(i+1)/n+s_*.03*(i < n-1); rr = r+.0035*(i % 2)+R_.uniform(0, .002); sm = R_.uniform(-2.2, -1.5)  # the seam lies low on the side away from the weather, never twice at the same place
+        dented(b, lambda u, v: P(a+(c-a)*u, v, sm, sm+math.tau, rr), 10, 40, "steel", .006, seed*7+i)
+        for k in range(9): yy = a+(c-a)*(k+.5)/9; p = P(yy, 0, sm+.03, sm+.03, rr+.001); nn = (p-(V((x, yy, zc)) if ax == 1 else V((yy, x, zc)))).normalized(); b.cyl(p-nn*.002, p+nn*.0035, .006, "bare", n=8)
+        for t in (.16, .84): yy = a+(c-a)*t; pa, pb = (V((x, yy-.012, zc)), V((x, yy+.012, zc))) if ax == 1 else (V((yy-.012, x, zc)), V((yy+.012, x, zc))); b.cyl(pa, pb, rr+.0045, "bare", n=48, cap=False); p = P(yy, 0, 1.0, 1.0, rr+.006); b.box(p, (.03, .034, .012) if ax == 1 else (.034, .03, .012), "bare", .002, Euler((0, -1.0+math.pi/2, 0)) if ax == 1 else Euler((1.0-math.pi/2, 0, 0)))
+def plates(b, x0, x1, y0, y1, w, d, seed, mat=("plate", "plate", "plate2")):  # a steel floor laid in plates: none quite level with the next, a bolt at each corner, a gap you could lose a washer in
+    R_ = random.Random(seed); nx, ny = round((x1-x0)/w), round((y1-y0)/d); w, d = (x1-x0)/nx, (y1-y0)/ny; b.box(((x0+x1)/2, (y0+y1)/2, -.06), (x1-x0, y1-y0, .04), "dark", 0)
+    for i in range(nx):
+        for j in range(ny):
+            cx, cy = x0+(i+.5)*w, y0+(j+.5)*d; z = R_.uniform(-.0015, .0015); b.box((cx, cy, -.012+z), (w-.007, d-.007, .024), R_.choice(mat), .0025, Euler((R_.uniform(-.0012, .0012), R_.uniform(-.0012, .0012), 0)))
+            for sx in (-1, 1):
+                for sy in (-1, 1): b.cyl((cx+sx*(w/2-.045), cy+sy*(d/2-.045), z-.002), (cx+sx*(w/2-.045), cy+sy*(d/2-.045), z+.0025), .011, "bare", n=8)
+def railing(b, pts, h=1.08, mat="hazard"):  # two rails on posts, a kick plate along the foot
+    for a, c in zip(pts, pts[1:]):
+        a, c = V(a), V(c); L = (c-a).length; n = max(1, round(L/1.5)); u = (c-a).normalized()
+        for k in (h, h*.52): b.cyl(a+V((0, 0, k)), c+V((0, 0, k)), .0215, mat, n=12)
+        for i in range(n+1): p = a.lerp(c, i/n); b.cyl(p, p+V((0, 0, h)), .0215, mat, n=12); b.box(p+V((0, 0, .006)), (.11, .11, .012), "worn", .002); [b.cyl(p+V((sx*.04, sy*.04, .012)), p+V((sx*.04, sy*.04, .022)), .007, "bare", n=6) for sx in (-1, 1) for sy in (-1, 1)]; ball(b, p+V((0, 0, h)), .026, mat, n=10); ball(b, p+V((0, 0, h*.52)), .026, mat, n=10)
+        bar_(b, a+V((0, 0, .06)), c+V((0, 0, .06)), .10, .006, "worn", (0, 0, 1), 0)
+def trussway(b, x0, x1, y, z, seed):  # the jetty the boats lie at: an open box girder with a walkway on it, the main along one side, a lamp at every fourth frame
+    w, h, bay = 1.5, 1.4, 3.0; n = round(abs(x1-x0)/bay); sx = (x1-x0)/n
+    for s in (-1, 1):
+        for zz in (z, z-h): b.cyl((x0, y+s*w/2, zz), (x1, y+s*w/2, zz), .055, "worn", n=10)
+        for i in range(n+1): x = x0+i*sx; b.cyl((x, y+s*w/2, z), (x, y+s*w/2, z-h), .034, "worn", n=8); i < n and b.cyl((x, y+s*w/2, z-h*(i % 2)), (x+sx, y+s*w/2, z-h*((i+1) % 2)), .028, "worn", n=8)
+    for i in range(n+1): x = x0+i*sx; b.cyl((x, y-w/2, z-h), (x, y+w/2, z-h), .034, "worn", n=8); b.cyl((x, y-w/2, z), (x, y+w/2, z), .034, "worn", n=8); i < n and b.cyl((x, y-w/2, z-h), (x+sx, y+w/2, z-h), .022, "worn", n=6)
+    b.box(((x0+x1)/2, y-.12, z+.07), (abs(x1-x0), .95, .03), "plate", 0); railing(b, [(x0, y-.58, z+.085), (x1, y-.58, z+.085)]); railing(b, [(x0, y+.34, z+.085), (x1, y+.34, z+.085)]); lagged(b, x0, x1, z+.34, seed, y+.58, .19, 0)
+    for i in range(0, n+1, 4): x = x0+i*sx; b.cyl((x, y+.34, z+.08), (x, y+.34, z+3.0), .03, "worn", n=10); b.box((x, y+.20, z+3.02), (.16, .40, .09), "worn", .01); b.box((x, y+.10, z+2.972), (.11, .18, .012), "lamp", 0)
 @model
-def HoldValve(b):  # the stop valve on the plant's outfall: a gate with a rising stem, its motor, a gauge, and pipe going off to where the boats lie. Origin on the slab
-    y = V((0, 1, 0)); c = VA; b.pipe([c-y*7, c-y*.42], .17, "worn", False); b.pipe([c+y*.42, c+y*9], .17, "worn", False); [flange(b, c+y*s*.42, y*s, .30, "worn", .035, 12) for s in (-1, 1)]; [flange(b, c+y*s, y, .28, "worn", .03, 12) for s in (-3.2, 3.6, 6.4)]
-    b.cyl(c-y*.40, c+y*.40, .205, "tankpaint", n=48); b.ball(c, .265, "tankpaint", (1, .86, 1.05)); b.cyl(c, c+V((0, 0, .36)), .205, "tankpaint", n=40); q = c+V((0, 0, .38)); b.cyl(q-V((0, 0, .035)), q-V((0, 0, .002)), .285, "tankpaint", n=48); b.cyl(q+V((0, 0, .002)), q+V((0, 0, .038)), .285, "tankpaint", n=48); bolts(b, q+V((0, 0, .038)), (0, 0, 1), .240, 12, .019, "bare", .026)
-    b.cyl(q, q+V((0, 0, .15)), .105, "tankpaint", r2=.075, n=32); b.cyl(q+V((0, 0, .15)), q+V((0, 0, .185)), .092, "bare", n=6)
-    for s in (-1, 1): b.box(q+V((0, s*.135, .36)), (.075, .036, .66), "tankpaint", .010); b.box(q+V((0, s*.115, .045)), (.09, .10, .05), "tankpaint", .010)
-    b.box(q+V((0, 0, .70)), (.13, .34, .075), "tankpaint", .014); b.cyl(q+V((0, 0, .66)), q+V((0, 0, .79)), .070, "worn", n=32)
-    b.box(q+V((.0, .27, .70)), (.17, .22, .17), "worn", .018); b.cyl(q+V((0, .38, .70)), q+V((0, .70, .70)), .078, "worn", n=32); [b.cyl(q+V((0, .42+i*.035, .70)), q+V((0, .432+i*.035, .70)), .088, "worn", n=32) for i in range(8)]; b.cyl(q+V((0, .28, .60)), q+V((0, .30, .10)), .012, "strap", n=8)
-    b.box(q+V((.052, -.135, .37)), (.012, .055, .36), "enamel", .003); [b.box(q+V((.0595, -.135+.012, .22+.30*i/8)), (.002, .026, .004), "strap", 0) for i in range(9)]  # how far open: a scale up one arm of the yoke
-    g = c+V((.02, -.86, .44)); b.cyl(c+V((0, -.86, .15)), g, .016, "brass", n=16); b.cyl(c+V((0, -.86, .16)), c+V((0, -.86, .20)), .034, "brass", n=6); x = V((1, 0, 0)); b.cyl(g-x*.03, g+x*.026, .118, "worn", n=48); ringof(b, g+x*.027, x, .114, .0085, "bare", 48); b.cyl(g+x*.026, g+x*.028, .106, "enamel", n=48)
-    for i in range(31): a = math.radians(225-270*i/30); d = V((0, -math.cos(a)*-1, math.sin(a))); w = .022 if i % 5 == 0 else .012; p = g+x*.0295+d*(.098-w/2); b.box(p, (.002, w, .0035 if i % 5 else .005), "strap", 0, (d.to_track_quat("Y", "X")))
-    for px_ in (-5.4, -2.1, 2.1, 5.2): b.box((0, px_, .54), (.20, .16, 1.08), "worn", .012); b.box((0, px_, .02), (.46, .40, .04), "worn", .006); b.cyl((0, px_-.03, 1.25), (0, px_+.03, 1.25), .192, "worn", n=40)
-    b.box((0, 1, -.15), (30, 40, .30), "slab", 0); [b.box((x_, 1, .002), (.03, 40, .006), "strap", 0) for x_ in (-6, 6)]; [b.box((0, y_, .002), (30, .03, .006), "strap", 0) for y_ in (-6, 6, 14)]
-    b.cyl((-1.1, -6, .16), (-1.1, 14, .16), .055, "worn", n=20); b.cyl((-1.3, -6, .13), (-1.3, 14, .13), .03, "strap", n=14); [b.box((-1.2, y_, .05), (.5, .08, .10), "worn", .006) for y_ in range(-5, 14, 3)]
+def HoldValve(b):  # Water and Power's outfall: a wedge gate valve in the main, its stem rising through a geared motor, a gauge on the pipe beside it, and the main going off along the jetty to where the boats lie. Origin on the quay under the valve, the main runs along Y
+    y = V((0, 1, 0)); z = V((0, 0, 1)); x = V((1, 0, 0)); c = VA
+    # the bare pipe each side of the valve, and the joints
+    for s in (-1, 1): b.cyl(c+y*s*.19, c+y*s*.56, .162, "tankpaint", n=56); joint(b, c+y*s*.19, y*s, .232, 12, .0115, .028, "tankpaint", "tankpaint"); b.cyl(c+y*s*.19+y*s*.028, c+y*s*.27, .19, "tankpaint", r2=.163, n=56)
+    for s in (-1, 1): b.cyl(c+y*s*.56, c+y*s*.60, .225, "steel", r2=.165, n=48)  # the jacket ends in a rolled collar
+    lagged(b, -.60, -8.6, c.z, 3); lagged(b, .60, 5.4, c.z, 5)
+    # the body: a flat chest across the flow with a hub each side, all one casting; a boss low down for the drain
+    ball(b, c, .215, "tankpaint", (.74, .62, 1.0), n=48); [b.cyl(c+y*s*.05, c+y*s*.19, .185, "tankpaint", r2=.172, n=56) for s in (-1, 1)]; oval(b, c+z*.05, c+z*.335, .150, .118, "tankpaint", 56, .205, .150); b.cyl(c-z*.20, c-z*.245, .034, "tankpaint", n=20); b.cyl(c-z*.245, c-z*.262, .026, "bare", n=6)
+    for s in (-1, 1): bar_(b, c+x*s*.158+z*.02, c+x*s*.168+z*.30, .014, .06, "tankpaint", (0, 1, 0), .003)  # a rib up each face
+    [letter(b, t, c+V((.1595, 0, zz)), sz, (0, 1, 0), (0, 0, 1), "chalk") for t, zz, sz in (("300", .20, .060), ("PN 16", .135, .030))]
+    # body and bonnet meet in an oval joint: fourteen studs
+    q = c+z*.335; oval(b, q, q+z*.030, .262, .205, "tankpaint", 64); oval(b, q+z*.030, q+z*.033, .246, .190, "strap", 48); oval(b, q+z*.033, q+z*.063, .262, .205, "tankpaint", 64)
+    for i in range(14): a = (i+.5)*math.tau/14; p = q+V((math.cos(a)*.232, math.sin(a)*.178, 0)); stud(b, p+z*.063, z, .0105, .034+(i*5 % 4)*.004); stud(b, p, -z, .0105, .030)
+    # the bonnet draws in to the stuffing box; the gland is pulled down on two swing bolts
+    q = q+z*.063; oval(b, q, q+z*.20, .190, .135, "tankpaint", 56, .074, .074, cap=False); b.cyl(q+z*.20, q+z*.285, .074, "tankpaint", n=40); b.cyl(q+z*.285, q+z*.30, .082, "tankpaint", n=40); g = q+z*.335
+    oval(b, g-z*.012, g+z*.012, .052, .115, "worn", 40); b.cyl(g-z*.035, g+z*.03, .041, "worn", n=32)
+    for s in (-1, 1): b.cyl(q+V((0, s*.088, .255)), g+V((0, s*.088, .06)), .008, "bare", n=10); b.cyl(g+V((0, s*.088, .012)), g+V((0, s*.088, .028)), .0155, "bare", n=6); b.cyl(q+V((-.02, s*.088, .255)), q+V((.02, s*.088, .255)), .013, "bare", n=12); [b.box(q+V((sx*.016, s*.088, .250)), (.008, .034, .04), "tankpaint", .002) for sx in (-1, 1)]
+    # the yoke: two arms cast with the bonnet, a rib down the back of each, and a round table on top for the motor
+    top = q+z*.80
+    for s in (-1, 1):
+        a0, a1 = q+V((0, s*.150, .02)), top+V((0, s*.105, -.02)); bar_(b, a0, a1, .082, .026, "tankpaint", (1, 0, 0), .006); o = V((0, s*.019, 0)); bar_(b, a0+o+z*.02, a1+o-z*.04, .020, .034, "tankpaint", (1, 0, 0), .003); b.box(q+V((0, s*.150, .012)), (.11, .07, .03), "tankpaint", .008); [stud(b, q+V((sx*.036, s*.160, .027)), z, .008, .022) for sx in (-1, 1)]
+    b.cyl(top-z*.03, top, .128, "tankpaint", n=48); [stud(b, top+V((math.cos(a)*.105, math.sin(a)*.105, -.03)), -z, .0075, .022) for a in [i*math.tau/8+.39 for i in range(8)]]
+    # how far open: an enamelled scale up the near edge of one arm, and a brass tag wired to the other
+    b.box(q+V((.0425, -.152, .472)), (.003, .046, .35), "enamel", .0008); [b.cyl(q+V((.030, -.152, zz)), q+V((.046, -.152, zz)), .0045, "bare", n=8) for zz in (.315, .630)]
+    for i in range(11): zz = .337+.27*i/10; w = .020 if i % 5 == 0 else .011; b.box(q+V((.0442, -.131-w/2, zz)), (.0008, w, .003), "strap", 0)
+    [letter(b, t, q+V((.0442, -.165, zz)), .016, (0, 1, 0), (0, 0, 1), "strap") for t, zz in (("S", .337), ("O", .607))]
+    tg = q+V((.046, .118, .46)); b.box(tg, (.0015, .052, .034), "brass", .0006, Euler((.12, 0, 0))); letter(b, "W&P  V-31", tg+V((.0012, 0, 0)), .0085, (0, 1, .12), (0, -.12, 1), "strap"); hose_(b, [tg+V((0, 0, .017)), tg+V((-.01, -.004, .05)), tg+V((-.046, -.012, .062)), tg+V((-.062, -.01, .03))], .0012, "bare", 5, 4)
+    # the motor: a gear case the stem passes through, the motor itself lying along the main, the switch case on the other side, a hand wheel in front
+    m0 = top; b.cyl(m0, m0+z*.022, .118, "enamel", n=48); b.cyl(m0+z*.022, m0+z*.235, .142, "enamel", n=56); b.cyl(m0+z*.235, m0+z*.250, .150, "enamel", n=56); [stud(b, m0+V((math.cos(a)*.134, math.sin(a)*.134, .250)), z, .0055, .012) for a in [i*math.tau/10 for i in range(10)]]; b.cyl(m0+z*.250, m0+z*.30, .062, "enamel", r2=.052, n=36); b.cyl(m0+z*.30, m0+z*.325, .040, "brass", n=28)
+    mc = m0+z*.125; b.cyl(mc+y*.12, mc+y*.19, .096, "enamel", n=40); b.cyl(mc+y*.19, mc+y*.205, .112, "enamel", n=40); [stud(b, mc+V((0, .205, 0))+V((math.cos(a)*.100, 0, math.sin(a)*.100)), y, .005, .011) for a in [i*math.tau/6+.5 for i in range(6)]]; b.cyl(mc+y*.205, mc+y*.50, .084, "enamel", n=40)
+    for i in range(17): b.cyl(mc+y*(.222+i*.0155), mc+y*(.2275+i*.0155), .099, "enamel", n=40)  # cooling fins
+    b.cyl(mc+y*.50, mc+y*.56, .094, "enamel", r2=.088, n=40); b.cyl(mc+y*.56, mc+y*.565, .070, "strap", n=30); b.box(mc+V((0, .33, .108)), (.11, .13, .055), "enamel", .008); [stud(b, mc+V((sx*.042, .33+sy*.052, .135)), z, .004, .008) for sx in (-1, 1) for sy in (-1, 1)]
+    b.box(mc+V((.052, .36, .02)), (.004, .075, .045), "bare", .0008); letter(b, "3~  1.5 kW", mc+V((.0545, .36, .028)), .0085, (0, 1, 0), (0, 0, 1), "strap"); letter(b, "IP 68   No 40713", mc+V((.0545, .36, .012)), .0065, (0, 1, 0), (0, 0, 1), "strap")
+    sc_ = mc-y*.12; b.cyl(sc_, sc_-y*.20, .108, "enamel", n=44); b.cyl(sc_-y*.20, sc_-y*.218, .120, "enamel", n=44); [stud(b, sc_+V((math.cos(a)*.108, -.218, math.sin(a)*.108)), -y, .005, .011) for a in [i*math.tau/8 for i in range(8)]]; b.cyl(sc_-y*.218, sc_-y*.232, .100, "enamel", r2=.085, n=44)
+    for i, (dz, m_) in enumerate(((.045, "red_"), (-.045, "strap"))): p = sc_+V((.098, -.10, dz)); b.cyl(p, p+x*.022, .019, "worn", n=20); b.cyl(p+x*.022, p+x*.040, .014, m_, n=16); b.box(p+x*.040, (.008, .006, .030), m_, .001, Euler((.5-i, 0, 0)))  # the two switches: local or remote, open or shut
+    for k, yy in enumerate((-.08, -.15)):  # two armoured cables leave by glands underneath and go down behind the arm to the trough
+        p = sc_+V((-.03, yy, -.103)); b.cyl(p, p-z*.03, .014, "bare", n=6); b.cyl(p-z*.03, p-z*.048, .0105, "bare", n=12); hose_(b, [p-z*.048, p-z*.15, q+V((-.062-k*.020, -.150, .52)), q+V((-.062-k*.020, -.158, .28)), q+V((-.075-k*.02, -.20, .06)), V((-.16-k*.03, -.30, .50)), V((-.42-k*.04, -.42-k*.05, .12)), V((-.80, -.50-k*.07, .028)), V((-1.6, -.50-k*.07, .028))], .0085, "strap", 8, 7)
+    for zz in (.30, .50): b.box(q+V((-.062, -.150+zz*.0577, zz)), (.05, .012, .014), "bare", .002)  # clips
+    hw = mc+x*.142; b.cyl(hw, hw+x*.035, .050, "enamel", r2=.038, n=28); b.cyl(hw+x*.035, hw+x*.085, .017, "bare", n=16)
+    # the gauge: a boss welded on the main, a cock, a pigtail, the gauge itself
+    g0 = c+VG+z*.162; b.cyl(g0-z*.01, g0+z*.035, .024, "tankpaint", n=20); b.cyl(g0+z*.035, g0+z*.065, .0165, "brass", n=6); b.box(g0+z*.085, (.036, .036, .04), "brass", .005); b.cyl(g0+z*.085, g0+z*.085+x*.055, .009, "brass", n=10); b.box(g0+z*.085+x*.058, (.008, .062, .012), "red_", .003); b.cyl(g0+z*.105, g0+z*.125, .0145, "brass", n=6)
+    pg = [g0+z*.125, g0+V((-.008, 0, .165))]+[g0+V((-.008+.016*i/16, -.036+.036*math.cos(i*math.tau/16), .200+.036*math.sin(i*math.tau/16))) for i in range(17)]+[g0+V((.008, 0, .240)), g0+V((0, 0, .275)), g0+z*.30]; hose_(b, pg, .0055, "brass", 8, 3)
+    gc = c+VG+z*VGZ; b.cyl(g0+z*.30, g0+z*.325, .0125, "brass", n=6); b.cyl(g0+z*.325, gc-z*.079, .009, "brass", n=10); b.cyl(gc-x*.034, gc+x*.016, .081, "bare", n=64); b.cyl(gc+x*.016, gc+x*.0175, .0745, "dial", n=64); ringof(b, gc+x*.019, x, .0785, .0048, "bare", 64); b.cyl(gc-x*.034, gc-x*.040, .060, "bare", n=40)
+    for i in range(41):  # nought to sixteen bar round three quarters of the dial
+        a = math.radians(225-270*i/40); d = V((0, math.cos(a), math.sin(a))); w = .013 if i % 5 == 0 else .0075; b.box(gc+x*.0180+d*(.070-w/2), (.0008, w, .0018 if i % 5 else .0026), "strap", 0, Euler((a, 0, 0)))
+    for i in range(5): a = math.radians(225-270*i/4); d = V((0, math.cos(a), math.sin(a))); letter(b, str(i*4), gc+x*.0173+d*.049, .0100, (0, 1, 0), (0, 0, 1), "strap")
+    letter(b, "bar", gc+V((.0173, 0, -.030)), .0075, (0, 1, 0), (0, 0, 1), "strap")
+    for i in range(7): a = math.radians(225-270*(11.2+i*.25)/16); d = V((0, math.cos(a), math.sin(a))); b.box(gc+x*.0180+d*.0665, (.0008, .0075, .0034), "red_", 0, Euler((a, 0, 0)))  # the working pressure, marked in red
+    # what carries the main: a shoe welded under it at each stand, a strap over, a base plate bolted down
+    for py in (-7.6, -4.6, -1.62, 1.62, 4.4):
+        j = c.z-.225; b.box((0, py, j/2+.012), (.15, .20, j-.024), "worn", .006); b.box((0, py, .010), (.34, .36, .020), "worn", .003); [stud(b, (sx*.135, py+sy*.145, .020), z, .008, .030) for sx in (-1, 1) for sy in (-1, 1)]; b.box((0, py, j+.004), (.30, .16, .012), "worn", .002); [bar_(b, (sx*.075, py, .02), (sx*.02, py, j-.02), .012, .10, "worn", (1, 0, 0), .002) for sx in (-1, 1)]
+        ringof(b, (0, py+.045, c.z), y, .232, .008, "bare", 40); [stud(b, (sx*.232, py+.045, j-.004), -z, .008, .028) for sx in (-1, 1)]
+    # the quay: steel plates, a cable trough beside the main, rail and kick plate at the edge, and the name of the place
+    plates(b, -4.2, 3.6, -9.0, 6.6, 1.3, 2.6, 4); b.box((-4.26, -1.2, -.04), (.12, 15.6, .16), "worn", .01); railing(b, [(-4.12, -9, 0), (-4.12, 2.9, 0)]); railing(b, [(-4.12, 5.0, 0), (-4.12, 6.6, 0)])
+    b.box((-1.55, -1.2, .035), (.30, 15.6, .07), "worn", .006); [b.box((-1.55, yy, .074), (.31, 1.18, .006), "plate2" if k % 4 else "plate", .0015, Euler((0, 0, .004*(k % 3-1)))) for k, yy in enumerate([-8.4+i*1.2 for i in range(13)])]
+    sp = V((-3.3, -1.80, 0)); [b.cyl(sp+V((0, s*.52, 0)), sp+V((0, s*.52, 1.62)), .024, "worn", n=12) for s in (-1, 1)]; b.box(sp+V((.03, 0, 1.36)), (.012, 1.36, .46), "enamel", .003); [b.cyl(sp+V((.036, sy*.64, 1.36+sz*.19)), sp+V((.041, sy*.64, 1.36+sz*.19)), .009, "bare", n=8) for sy in (-1, 1) for sz in (-1, 1)]
+    letter(b, "OUTFALL 3", sp+V((.0362, 0, 1.43)), .135, (0, 1, 0), (0, 0, 1), "strap"); letter(b, "CERES WATER AND POWER", sp+V((.0362, 0, 1.24)), .060, (0, 1, 0), (0, 0, 1), "strap")
+    # a lamp on a post to work by, and the box the cables end in
+    lp = V((-1.0, 1.6, 0)); b.cyl(lp, lp+z*1.95, .030, "worn", n=14); b.box(lp+z*.008, (.16, .16, .016), "worn", .003); hose_(b, [lp+z*1.95, lp+V((.04, -.10, 2.10)), lp+V((.12, -.29, 2.06))], .030, "worn", 14, 6); b.cyl(lp+V((.12, -.29, 2.06)), lp+V((.16, -.38, 1.96)), .075, "worn", r2=.115, n=28); b.cyl(lp+V((.138, -.330, 2.014)), lp+V((.141, -.336, 2.008)), .040, "lamp", n=20); b.cyl(lp+V((.150, -.357, 1.985)), lp+V((.153, -.364, 1.978)), .098, "dark", n=28)  # the lit part is a small lamp deep in the hood behind a dark glass, so the head does not burn out to a white disc
+    jb = V((-1.62, -.56, 0)); b.box(jb+z*.52, (.14, .26, .32), "enamel", .008); b.cyl(jb+V((-.03, 0, 0)), jb+V((-.03, 0, .40)), .020, "worn", n=10); b.box(jb+V((.071, 0, .52)), (.004, .21, .27), "enamel", .003); b.cyl(jb+V((.073, -.08, .52)), jb+V((.085, -.08, .52)), .012, "bare", n=10); [hose_(b, [V((-1.6, -.50-k*.07, .028)), jb+V((.03, -.02+k*.06, .12)), jb+V((.03, -.02+k*.06, .36))], .0105, "strap", 8, 5) for k in range(2)]
+    # the main turns out along the jetty; the boats lie at the far end of it
+    b.cyl(c+y*5.4, c+y*5.44, .225, "steel", r2=.165, n=48); hose_(b, [c+y*5.44, c+y*5.9, c+V((-.25, 6.25, .12)), c+V((-.8, 6.4, .42)), c+V((-1.6, 6.4, .62))], .162, "tankpaint", 40, 8); joint(b, c+V((-1.6, 6.4, .62)), (-1, 0, 0), .232, 12, .0115, .028, "tankpaint", "tankpaint")
+    lagged(b, -1.66, -4.3, c.z+.62, 9, 6.4, .222, 0); trussway(b, -4.3, -64.3, 5.82, c.z+.28, 11)
 @model
-def HoldStem(b):  # what moves when it opens. Origin at the middle of the pipe
-    q = V((0, 0, .38)); b.cyl(q+V((0, 0, -.16)), q+V((0, 0, 1.02)), .024, "bare", n=24); [b.cyl(q+V((0, 0, -.10+i*.012)), q+V((0, 0, -.094+i*.012)), .0275, "bare", r2=.024, n=20) for i in range(92)]; b.box(q+V((.028, -.055, .30)), (.022, .13, .014), "hazard", .003)
+def HoldStem(b):  # what rises when it opens: the screw, and the pointer clamped to it. Origin at the middle of the pipe
+    z0 = .62; b.cyl((0, 0, z0), (0, 0, z0+1.16), .0195, "steel", n=28); b.cyl((0, 0, z0+1.16), (0, 0, z0+1.172), .017, "steel", n=28, r2=.012)
+    for i in range(128): zz = z0+.19+i*.0075; b.cyl((0, 0, zz), (0, 0, zz+.0032), .0228, "steel", r2=.0228, n=24); b.cyl((0, 0, zz+.0032), (0, 0, zz+.0050), .0228, "steel", r2=.0196, n=24, cap=False); b.cyl((0, 0, zz-.0018), (0, 0, zz), .0196, "steel", r2=.0228, n=24, cap=False)
+    b.box((.0, 0, z0+.115), (.060, .060, .030), "worn", .004); b.cyl((-.036, -.03, z0+.115), (-.036, .03, z0+.115), .006, "bare", n=8); bar_(b, (.028, -.02, z0+.115), (.046, -.135, z0+.115), .004, .022, "hazard", (0, 0, 1), .0006); bar_(b, (.046, -.135, z0+.115), (.046, -.158, z0+.115), .004, .009, "hazard", (0, 0, 1), 0)
 @model
-def HoldWheel(b):  # origin at its own hub, spins about Z
-    ringof(b, (0, 0, 0), (0, 0, 1), .235, .0165, "hazard", 56); b.cyl((0, 0, -.045), (0, 0, .03), .046, "hazard", n=32); [b.cyl((math.cos(a)*.04, math.sin(a)*.04, -.008), (math.cos(a)*.225, math.sin(a)*.225, 0), .0125, "hazard", n=12) for a in (0, math.tau/5, 2*math.tau/5, 3*math.tau/5, 4*math.tau/5)]; b.cyl((0, 0, .03), (0, 0, .048), .034, "bare", n=6)
+def HoldWheel(b):  # the hand wheel on the motor's gear case: origin at its own hub, turns about X
+    ringof(b, (0, 0, 0), (1, 0, 0), .150, .0125, "hazard", 56); b.cyl((-.02, 0, 0), (.022, 0, 0), .030, "hazard", n=28); b.cyl((.022, 0, 0), (.030, 0, 0), .018, "bare", n=6)
+    for a in (0, math.tau/3, 2*math.tau/3): b.cyl((0, math.cos(a)*.026, math.sin(a)*.026), (-.004, math.cos(a)*.142, math.sin(a)*.142), .0095, "hazard", n=12)
+    b.cyl((0, 0, .150), (.075, 0, .150), .0105, "strap", n=16); b.cyl((0, 0, .150), (.010, 0, .150), .015, "bare", n=12); ball(b, V((.075, 0, .150)), .0115, "strap", n=12)
 @model
-def HoldNeedle(b): b.box((0, 0, .030), (.002, .005, .082), "red_", 0); b.cyl((-.002, 0, 0), (.004, 0, 0), .011, "strap", n=16); b.box((0, 0, -.016), (.002, .008, .020), "red_", 0)
+def HoldNeedle(b): b.box((0, 0, .022), (.0008, .0036, .074), "strap", 0); b.cyl((-.001, 0, 0), (.003, 0, 0), .0075, "bare", n=16); b.box((0, 0, -.012), (.0008, .0075, .018), "strap", 0)
 @model
 def Lane(b):  # the street where the light comes down. Built with the Sun along +X, thirty degrees up, and turned at the end. The washing is at y 0, the stair at y 14
     R_ = random.Random(21); q90 = Matrix.Rotation(-math.pi/2, 4, "Z"); up = V((0, 0, 1)); dress = lambda **k: {**dict(coat="wool1", trouser="wool2", skin="palm", shoe="strap", hair="hair", scarf="wool3", shirt="linen", nail="nail", thread="wool2"), **k}
