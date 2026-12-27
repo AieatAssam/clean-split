@@ -15,7 +15,9 @@ static bool Open(int i) { const U x = U(i); return Unlocks[i].playable || x == U
 #include "late.h"
 #include "goals.h"
 #include "life.h"
+#include "inquiry.h"
 int main() {
+ InquiryTests();
  { // Quotes update as demand recovers, even with the same balance and cargo.
    State s;
    s.split = true;

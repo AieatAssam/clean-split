@@ -4,6 +4,7 @@
 #include "Story.h"
 #include "Look.h"
 #include "Rules/Ending.h"
+#include "Rules/Inquiry.h"
 #include "Rules/Goals.h"
 #include "World.h"
 #include "Camera/CameraComponent.h"
@@ -136,7 +137,7 @@ void SScreen::Build(AOreGameMode* g, AOrePawn* p, float Dt) {
  if (veil) { veil = false; Input::Drop(); Click = false; }
 	{ static IConsoleVariable* cv = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage")); static const float made = cv ? cv->GetFloat() : 100; static int fine = 1; static int want = -1; if (want < 0 && !FParse::Value(FCommandLine::Get(), TEXT("OreFine="), want)) want = 9; const int now = want < 3 ? want : FMath::Clamp(Input::Set().Fine, 0, 2); if (cv && fine != now) { fine = now; cv->Set(FMath::Min(100.f, made * (fine == 0 ? .75f : fine == 2 ? 1.25f : 1.f)), ECVF_SetByCode); } }  /* Picture in the options: how many of the screen's pixels are really drawn */
 	if (!Soon.IsEmpty()) { G->Say(Soon); Soon.Reset(); }
-	if (P->Mode != EMode::Docked) LinePage = false; if (!Story::Claim()) Scene(false); const int page = G->Title ? 100 : G->Paused ? 101 : Story::Claim() ? 103 : Open || P->Mode == EMode::Docked ? (Tab == PChart && Book ? 104 : Tab == PShop && LinePage ? 105 : Tab) : 102; if (page != PageWas) { PageWas = page; PageAt = G->Clock; Fit = 0; FocusId.Reset(); Sure = false; }
+	if (P->Mode != EMode::Docked || Tab != PHome) Sub[PHome] = 0; if (P->Mode != EMode::Docked) LinePage = false; if (!Story::Claim()) Scene(false); const int page = G->Title ? 100 : G->Paused ? 101 : Story::Claim() ? 103 : Open || P->Mode == EMode::Docked ? (Tab == PChart && Book ? 104 : Tab == PShop && LinePage ? 105 : Tab) : 102; if (page != PageWas) { PageWas = page; PageAt = G->Clock; Fit = 0; FocusId.Reset(); Sure = false; }
 	if (Ghost && (G->Title || Story::Card())) { Ghost->DestroyComponent(); Ghost = nullptr; Hold = -1; }
 	if (Story::Card()) { Story_(); Walk(); Press.Reset(); Poke = FVector2f(-1, -1); return; } if (G->Title || G->Paused) { Pause(); Walk(); News(); Press.Reset(); Poke = FVector2f(-1, -1); return; }
 	const bool docked = P->Mode == EMode::Docked, back = Input::Hit(EAct::Back), pause = Input::Hit(EAct::Pause); Records();
@@ -311,6 +312,63 @@ int SScreen::Other() const {  // the prompt gives its place to whatever has just
 }
 // ---------------------------------------------------------------- docked
 void SScreen::Home() {
+ const int caseIndex = inquiry::Current(Story::At());
+ const bool pending = caseIndex >= 0 && !G->S.water && !G->S.inquiry[caseIndex];
+ int& reading = Sub[PHome];
+ if (reading) {
+  auto& state = G->S;
+  float left, top, width, height;
+  Fit = 0;
+  Panel(left, top, width, height, TEXT("Yard correspondence"));
+  const float bottom = top + height - K.Btn;
+  const FString key = TEXT("inquiry");
+  Begin(key, left, top, width, bottom - top - K.Pad);
+  float row = top - Roll.FindRef(key);
+  auto para = [&](const char* str, FLinearColor color, float size) {
+   row = Wrap(left, row, width, Str(str), size, color) + K.Pad * .55f;
+  };
+  if (*inquiry::After(state)) para(inquiry::After(state), Green, K.Body);
+  int choice = 0;
+  for (int i = InquiryCount - 1; i >= 0; --i) {
+   const auto* picked = inquiry::Chosen(state, i);
+   if (!picked && !(pending && caseIndex == i)) continue;
+   const auto& file = inquiry::files[i];
+   const float start = row;
+   para(file.title, Gold, K.Head);
+   para(file.speaker, Sky, K.Label);
+   if (const char* context = inquiry::Context(state, i, Story::Opener()); *context)
+    para(context, Enamel, K.Label);
+   para(file.opening, Enamel, K.Body);
+   Whole(start, row);
+   if (picked) {
+    para(picked->action, Green, K.Label);
+    para(picked->answer, Enamel, K.Body);
+    para(picked->terms, Dim, K.Label);
+    para(inquiry::Update(state, i), inquiry::Received(state, i) ? Sky : Dim, K.Label);
+   } else {
+    para(inquiry::deadline[i], Dim, K.Label);
+    for (int k = 0; k < 2; ++k) {
+     const auto& reply = file.replies[k];
+     const float y0 = row;
+     if (Btn(left, row, width, K.Btn, Str(reply.action), true, false, FString(), k ? TEXT("leadB") : TEXT("leadA"))) choice = k + 1;
+     row += K.Btn + K.Pad * .25f;
+     para(reply.terms, Enamel, K.Label);
+     Whole(y0, row);
+    }
+   }
+   row += K.Pad * .5f;
+   Box(left, row, width, K.Line, Rule);
+   row += K.Pad;
+  }
+  End(row + Roll.FindRef(key));
+  if (choice && inquiry::Answer(state, Story::At(), caseIndex, choice)) {
+   Roll.FindOrAdd(key) = 0;
+   G->Sound(TEXT("Good"));
+   G->SaveGame();
+  }
+  if (Btn(left, bottom, width, K.Btn, TEXT("Back to Yard 3"), true, false, FString(), TEXT("leadBack"))) reading = 0;
+  return;
+ }
 	auto& S = G->S; float x, y, w, h; Panel(x, y, w, h, Story::Job().IsEmpty() ? TEXT("Yard 3") : *Story::JobName()); const int pt = Story::Points(); const int route = Story::Destination(); const bool go = pt >= 0 && (pt != PChart || route >= 0) && pt != PHome && Story::Allow(EPage(pt)); const bool ph = K.Phone, waits = LifeOn && (Waiting(S, LifeSort::Find) >= 0 || Waiting(S, LifeSort::Ask) >= 0 || S.found_.state == 1 || S.caller.state == 1), first = ph && waits, pair = go && first;  /* on a phone an open question stands first and alone, so that both answers and what they bring are seen at once */
 	const float foot = y + h - K.Btn * (go && !pair ? 2.35f : 1.15f); Cut = false;
 	struct FAhead { Aims A; std::string More; std::vector<Made_> Done; double At = -9, Cash = -1; }; static FAhead N;  /* worked out twice a second, and at once when money moves */ if (G->Clock < N.At || G->Clock - N.At > .5 || N.Cash != S.cash) N = {Ahead(S), OneMore(S), SinceDock(S), G->Clock, S.cash};
@@ -328,7 +386,20 @@ void SScreen::Home() {
 	if (Story::Waiting()) { y = Wrap(x, y, w, Str(words::ClaimWaiting), K.Body, Enamel) + K.Pad * .5f; if (Btn(x, y, w, K.Btn, TEXT("Read the form"))) { Story::OpenClaim(); return; } y += K.Btn + K.Pad; } };
 	if (!first) rosa();
 	Begin(TEXT("home"), x, y, w, foot - y - K.Pad * .5f); y -= Roll.FindRef(TEXT("home")); if (first) { y += K.Pad * .1f; door(); y += K.Pad * .5f; rosa(); }
-	// The notebook follows the saved job, so reloading never reveals a later discovery.
+	bool archive = false;
+ for (int answer : S.inquiry) archive |= answer != 0;
+ if (pending || archive) {
+  const FString title = pending ? FString(TEXT("Read   ")) + Str(inquiry::files[caseIndex].title) : FString(TEXT("Yard correspondence"));
+  if (Btn(x, y, w, K.Btn, title, true, false, FString(), TEXT("leadOpen"))) {
+   reading = 1;
+   Roll.FindOrAdd(TEXT("inquiry")) = 0;
+  }
+  y += K.Btn + K.Pad * .55f;
+ }
+ if (*inquiry::After(S)) y = Wrap(x, y, w, Str(inquiry::After(S)), K.Label, Sky) + K.Pad * .65f;
+ else if (inquiry::Chosen(S, caseIndex))
+  y = Wrap(x, y, w, Str(inquiry::Update(S, caseIndex)), K.Label, Sky) + K.Pad * .65f;
+ // The notebook follows the saved job, so reloading never reveals a later discovery.
  const int jobAt = Story::At();
  if ((jobAt >= 0 && jobAt <= 20) || jobAt == 100) {
   const float top = y, r = K.Line * 3;
@@ -425,7 +496,13 @@ static FString Delivery(const State& s, const std::array<Stack, 4>& bill, const 
 
 void SScreen::Charter() {
 	auto& S = G->S; float x, y, w, h; Panel(x, y, w, h, K.Phone ? FString() : FString(TEXT("Charter"))); const float bot = y + h; int& sub = Sub[PCharter]; sub = Tabs(x, y, w, {TEXT("To build"), TEXT("Contracts"), TEXT("Drawings")}, sub, TEXT("c")); y += K.Tab + K.Pad * .7f;
-	if (sub == 0) { if (S.phase >= NPhases) { Wrap(x, y, w, Has(S, U::Works) ? TEXT("Charter complete. Choose a project under Works.") : TEXT("Charter complete. Unlock Works under Workshop, Fleet."), K.Body, Enamel); return; } const auto& p = Phases[S.phase]; Text(x, y, Str(p.name), K.Head, Enamel, 0, true); y += K.Head * 1.4f; y = Wrap(x, y, w, Str(p.what), K.Body, Dim) + K.Pad * .7f; bool any = false; for (int k = 0; k < 4; k++) { auto q = p.need[k]; if (q.n <= 0) continue; Need(x, y, w, Str(Items[int(q.item)].name), S.given[k], q.n, q.item >= Item::Frame ? TEXT("") : TEXT(" t"), int(q.item), S.store[int(q.item)]); } const FString goes = Delivery(S, p.need, S.given); if (!goes.IsEmpty()) y = Wrap(x, y, w, TEXT("Ready to deliver    ") + goes, K.Label, Sky) + K.Pad * .3f; Snug(y, true); any = !goes.IsEmpty(); if (PhaseReady(S)) { if (Btn(x, bot - K.Btn, w, K.Btn, FString::Printf(TEXT("Finish it. Pays %s cr"), *Num(p.reward)), true, true, FString(), TEXT("Finish the works"))) if (Advance(S)) { G->Sound(TEXT("Good")); G->SyncRocks(); G->Log(7 + S.phase); G->SaveGame(); } } else if (Btn(x, bot - K.Btn, w, K.Btn, any ? TEXT("Deliver what is in store") : TEXT("Nothing in store that it needs"), any, true, TEXT("Nothing in store that it needs"), TEXT("Deliver"))) { for (int k = 0; k < 4; k++) Give(S, k, 1e9); G->Sound(TEXT("Clank"), .7f); } return; }
+	if (sub == 0) { if (S.phase >= NPhases) { Wrap(x, y, w, Has(S, U::Works) ? TEXT("Charter complete. Choose a project under Works.") : TEXT("Charter complete. Unlock Works under Workshop, Fleet."), K.Body, Enamel); return; } const auto& p = Phases[S.phase]; Text(x, y, Str(p.name), K.Head, Enamel, 0, true); y += K.Head * 1.4f; y = Wrap(x, y, w, Str(p.what), K.Body, Dim) + K.Pad * .7f; bool any = false; for (int k = 0; k < 4; k++) { auto q = p.need[k]; if (q.n <= 0) continue; Need(x, y, w, Str(Items[int(q.item)].name), S.given[k], q.n, q.item >= Item::Frame ? TEXT("") : TEXT(" t"), int(q.item), S.store[int(q.item)]); } const FString goes = Delivery(S, p.need, S.given); if (!goes.IsEmpty()) y = Wrap(x, y, w, TEXT("Ready to deliver    ") + goes, K.Label, Sky) + K.Pad * .3f; Snug(y, true); any = !goes.IsEmpty(); if (PhaseReady(S)) { if (Btn(x, bot - K.Btn, w, K.Btn, FString::Printf(TEXT("Finish it. Pays %s cr"), *Num(p.reward)), true, true, FString(), TEXT("Finish the works"))) if (Advance(S)) { G->Sound(TEXT("Good")); G->SyncRocks(); G->Log(7 + S.phase); G->SaveGame(); } } else if (Btn(x, bot - K.Btn, w, K.Btn, any ? TEXT("Deliver what is in store") : TEXT("Nothing in store that it needs"), any, true, TEXT("Nothing in store that it needs"), TEXT("Deliver"))) { const bool hadLetter = inquiry::Received(S, S.phase);
+   for (int k = 0; k < 4; k++) Give(S, k, 1e9);
+   if (!hadLetter && inquiry::Received(S, S.phase)) {
+    G->Say(TEXT("Reply delivered to Yard 3"));
+    G->SaveGame();
+   }
+   G->Sound(TEXT("Clank"), .7f); } return; }
 	if (sub == 1) { static int sel = 0; sel = FMath::Clamp(sel, 0, FMath::Max(0, int(S.board.size()) - 1)); for (int i = 0; i < int(S.board.size()); i++) { const auto& c = S.board[i]; const bool ok = S.store[int(c.item)] >= c.n; if (Pick_(x, y, w, FString::Printf(TEXT("k %d"), i), Much(c.item, c.n) + (c.item >= Item::Frame ? TEXT(" ") : TEXT(" of ")) + Low(Items[int(c.item)].name), FString::Printf(TEXT("%.0f hours left. In store: %s"), FMath::Max(0., c.due - S.hours), *Much(c.item, S.store[int(c.item)])), Num(c.reward) + TEXT(" cr"), FString(), sel == i, FString::Printf(TEXT("Item_%d"), int(c.item)), ok ? Green : Enamel)) sel = i; } if (S.board.empty()) { Wrap(x, y, w, TEXT("No one is asking for anything today."), K.Body, Dim); return; } Snug(y, true); const auto& c = S.board[sel]; if (const double lack = c.n - S.store[int(c.item)]; Btn(x, bot - K.Btn, w, K.Btn, lack <= 0 ? FString(TEXT("Hand it over")) : Named_(c.item, c.item >= Item::Frame ? FMath::CeilToDouble(lack - 1e-6) : lack) + TEXT(" short"), lack <= 0, true, TEXT("Not enough in store"), TEXT("Hand over"))) { Fill(S, sel); G->Sound(TEXT("Good")); G->Log(5); } return; }
 	Begin(TEXT("draw"), x, y, w, bot - y); y -= Roll.FindRef(ListKey); int n = 0; for (int i = FirstAlt; i < NRecipes; i++) if (S.drawings[i]) { n++; Text(x, y, Str(Recipes[i].alt), K.Body, Enamel, 0, true); y += K.Body * 1.35f; y = Wrap(x, y, w, Str(Recipes[i].why), K.Label, Dim) + K.Pad * .5f; } if (!n) y = Wrap(x, y, w, TEXT("Salvage a survey wreck to unlock an alternate recipe."), K.Body, Dim); End(y);
 }

@@ -99,12 +99,25 @@ The game remembers whose hand it was. Rosa knows too (section 3, job 1).
 10. "The beacons reach the Drift now. Her number six is on your chart. Sound it four times. She only got the one."
 11. "Four knocks and nothing in the middle. And a cap on it. Stand off as far as the cutter reaches, open it beside the cap, and tell me what you see." Seen inside: an empty room with tool marks, a pipe up to the cap, a rack with bottles.
 12. "Empty. Come home, and keep that off the open channel."
-13. "That cap is Water and Power's. We will say nothing yet. Build a lead sail for the Awning meanwhile. Nine hundred plain ones line up behind it."
+13. "That cap is Water and Power's. We will say nothing yet. Build a lead sail for the Awning meanwhile."
 14. "Two boats went past the yard last shift with their lamps off. Skimmers. Put up a watch post, or leave them a decoy to steal."
 15. "Now the repair dock. With that standing, a boat can go as far as the Shade and still be mended when it comes back."
 16. "Her eleven is in the Shade. No Sun out there at all. Go slow, use your lamps, and bring some of it home." It gives platinum ore, with frost behind the cap.
 
 Gunnel's log, heard on the way: "No beacons to the Drift in my time. My number six is out there. The sounding came back wrong and I never went back to check." / "The Shade is where the good metal is. Also where Ceres Water and Power fly with their lamps off. Ask yourself why." / "Nobody files a claim in the Deep Field. Nobody files a rescue either."
+
+### Yard correspondence [plays]
+
+Open the message above Gunnel’s log on Yard 3. The investigation is optional. A reply commits the choice and saves the game. The next report comes back once one material on the corresponding charter order is delivered in full. The archive retains answered messages and the reports after the next job opens.
+
+| When | Decision | What the player learns |
+|---|---|---|
+| Beacon line | Fetch the recorder with two frames or bring Ivo in with two circuits | The pump recording places the tug at six. Ivo’s account lets Rosa calculate the unreported load. Her first message also recalls who cut the line. |
+| First sail | Ask Birgitta privately for the clinic records or file a public request with Mahto | The clinic received twelve tonnes. The other copy of the order names a fuel buyer. Birgitta can still use the sample room if the inquiry stays private. A public request requires a witness. |
+| First rig | Use the frost for a salt comparison or a seal dye test | The clinic receipt ties Gunnel to the delivery. The returned dye tin puts fourteen in her handwriting. |
+| First mirror segment | Give the invoice to the tug crews or to the Awning fitters | Ivo risks his berth by publishing the weights. The fitters recover a double payment at the crews’ expense. New contracts or future lead sails pay 10% more, respectively. |
+
+The registry invoice reconciles the two deliveries even if the player skipped an interview. It concerns six. The water in fourteen is still unclaimed. The last recipient and the holder chosen on the registry form determine which of six follow-up messages arrives at the yard. The full correspondence is in [Inquiry.h](../Game/Source/Overburden/Rules/Inquiry.h).
 
 ## 5. Number fourteen, jobs 17 to 21 [plays]
 

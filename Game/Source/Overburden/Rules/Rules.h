@@ -19,7 +19,9 @@ struct Attempt { int named = -1; bool again = false, over = false; double tonnes
 struct Slip { double tonnes = 0, worth = 0; int cuts = 0, clean = 0, row = 0; bool shown = false; bool towed = false, best = false, rowBest = false; int zone = NZones; std::array<int, NRocks> kinds{}; std::array<double, NRaw> ore{}; std::array<bool, NRaw> first{}; };  // one trip out, not saved. best: worth more than any before it. rowBest: the longest clean row so far was made on it. zone: the nearest region it cut in. first: ores never landed before
 struct Book { int trips = 0, dry = 0, row = 0; double load = 0, usual = 0, from = 0; bool home = true; std::array<double, NRaw> haul{}; std::array<double, NRocks> learn{}; std::array<int, NRocks> clean{}, rank{}; };  // dry: trips since the last tow. row: longest clean row ever. load: worth of the best trip. usual, haul, learn: what a trip has brought lately, worth, tonnes and clean splits. from: the hour this trip began. rank: what you knew when it began
 struct LifeJob { int row = -1; double have = 0, until = 0; };
+constexpr int InquiryCount = 4;
 struct State {
+ std::array<int, InquiryCount> inquiry{};
 	Slip out, slip;  // the trip being flown, and the last one landed
 	double hours = 0, cash = 6000, lien = LienStart, profitBase = 0, fuel = Wren.tank, hull = 1, toolHeat = 0, foam = 0;
 	std::array<double, NItems> store{}, hold{}, demand{}, keep{}, made{}, mined{};

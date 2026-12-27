@@ -305,7 +305,7 @@ void Post(State& s) {
 		int i = 1 + int(Rand(s) * (NItems - 1)); if (int(Items[i].tier) > std::min(s.phase, 2) || i == int(Item::Drone) || i == int(Item::CutHead) || i == int(Item::Core) || (i >= int(Item::Magnet) && !Has(s, U::Assembling)) || (i == int(Item::Motor) && !Has(s, U::Assembling)) || ((i == int(Item::Frame) || i >= int(Item::Circuit)) && !Has(s, U::Fabrication)) || ((i == int(Item::Copper) || i == int(Item::Alloy)) && !Has(s, U::Smelting)) || (i >= int(Item::Relief) && !Has(s, U::SupplyRelief)) || ((i == int(Item::Kick) || i == int(Item::Patch) || i == int(Item::Foam)) && !Has(s, U::SupplyField))) continue;
 		if (i == int(Item::Pgm) && !Has(s, U::Separation)) continue; if (i == int(Item::Polymer) && !Has(s, U::Polymers)) continue; if (i == int(Item::Glass) && !Has(s, U::GlassWorks)) continue; if (i == int(Item::Propellant) && !Has(s, U::Electrolysis)) continue; if (i == int(Item::Block) && !Has(s, U::Sintering)) continue;
 		if (!makes && i > int(Item::Water)) continue; if (i == int(Item::Steel) && !Has(s, U::Smelting)) continue; bool dup = false; for (auto& c : s.board) dup |= int(c.item) == i; if (dup) continue;
-		double n = std::max(1., std::round(Items[i].depth * (.08 + .10 * Rand(s)))); s.board.push_back({Item(i), n, std::round(n * Items[i].price * (1.35 + .3 * Rand(s)) * Water(s).contract * (1 + Has_(s, Perk::Orders)) / 50) * 50, s.hours + 90 + 90 * Rand(s), -1});
+		double n = std::max(1., std::round(Items[i].depth * (.08 + .10 * Rand(s)))); s.board.push_back({Item(i), n, std::round(n * Items[i].price * (1.35 + .3 * Rand(s)) * Water(s).contract * (s.inquiry[3] == 1 ? 1.1 : 1.) * (1 + Has_(s, Perk::Orders)) / 50) * 50, s.hours + 90 + 90 * Rand(s), -1});
 	}
 }
 bool Fill(State& s, int i) { if (i < 0 || i >= int(s.board.size())) return false; auto c = s.board[i]; if (s.store[int(c.item)] < c.n) return false; s.store[int(c.item)] -= c.n; s.supplied += c.n * Items[int(c.item)].price; Earn(s, c.reward); s.filled++; s.board.erase(s.board.begin() + i); Post(s); if (s.filled % 2 == 0) Rumour(s); WriteUp(s); return true; }
@@ -356,7 +356,7 @@ bool Advance(State& s) { if (!PhaseReady(s)) return false; Earn(s, Phases[s.phas
 bool GiveSail(State& s, int k, double n) { if (s.phase < 1 || s.sails >= NSails || k < 0 || k > 3) return false; auto q = SailNeed(s.sails)[k]; n = std::min({n, q.n - s.sailGiven[k], s.store[int(q.item)]}); if (n <= 1e-9) return false; s.supplied += n * Items[int(q.item)].price; s.store[int(q.item)] -= n; s.sailGiven[k] += n; return true; }
 bool SailReady(const State& s) { if (s.phase < 1 || s.sails >= NSails) return false; for (int k = 0; k < 4; k++) if (s.sailGiven[k] + 1e-6 < SailNeed(s.sails)[k].n) return false; return true; }
 double SailReward(int k) { double t = 0; for (auto q : SailNeed(k)) t += q.n * Items[int(q.item)].price; return t * SailPay; }
-double SailReward(const State& s) { return s.sails < NSails ? SailReward(s.sails) * Water(s).sail / SailPay : 0; }
+double SailReward(const State& s) { return s.sails < NSails ? SailReward(s.sails) * Water(s).sail / SailPay * (s.inquiry[3] == 2 ? 1.1 : 1.) : 0; }
 bool LaunchSail(State& s) { if (!SailReady(s)) return false; Earn(s, SailReward(s)); s.sails++; s.sailGiven.fill(0); for (auto& d : Dispatches) if (d.sails == s.sails) s.news.push_back({d.text, s.hours}); WriteUp(s); return true; }
 Impact Impact_(const State& s) {
 	Impact m; double done[NPhases]; for (int p = 0; p < NPhases; p++) { double a = 0, n = 0; for (int k = 0; k < 4; k++) if (Phases[p].need[k].n > 0) { a += p < s.phase ? 1 : p > s.phase ? 0 : std::min(1., s.given[k] / Phases[p].need[k].n); n++; } done[p] = a / n; }
@@ -730,6 +730,7 @@ std::string Save(const State& s) {
 	// late game: a line only when there is something to say, so an early save reads as it always did
 	bool any = false; for (int i = 2; i < NShips; i++) any |= s.hulls[i];
 	if (any) { o << "hulls"; for (bool h : s.hulls) o << ' ' << h; o << '\n'; }
+	for (int i = 0; i < InquiryCount; ++i) if (s.inquiry[i]) o << "inquiry " << i << ' ' << s.inquiry[i] << '\n';
 	if (s.water) o << "water " << s.water << ' ' << s.waterAt << '\n';
 	if (s.vapour > 0) o << "vapour " << s.vapour << '\n';
 	if (s.surveys) o << "surveys " << s.surveys << ' ' << s.surveyDemand << ' ' << s.surveyPaid << '\n';
@@ -764,6 +765,11 @@ bool LoadState(State& out, const std::string& t) {
 		else if (k == "m") { l >> a; if (!ok(NMachines)) return false; Machine m{M(a), 0, 0, 0}; l >> m.x >> m.y >> m.turn >> m.recipe >> m.done >> m.has >> m.health >> m.clock; if (m.recipe >= int(Recipes.size()) || m.recipe < -1) return false; s.yard.push_back(m); }
 		else if (k == "c") { l >> a; if (!ok(NItems)) return false; Contract c{Item(a), 0, 0, 0, -1}; l >> c.n >> c.reward >> c.due; s.board.push_back(c); } else if (k == "d") l >> s.drones[0] >> s.drones[1] >> s.drones[2]; else if (k == "q") l >> s.split >> s.shared;
 		else if (k == "hulls") { for (auto& h : s.hulls) l >> h; }
+		else if (k == "inquiry") {
+   int way;
+   if (!(l >> a >> way) || !ok(InquiryCount) || way < 1 || way > 2 || s.inquiry[a]) return false;
+   s.inquiry[a] = way;
+  }
 		else if (k == "water") { l >> a; if (!ok(4)) return false; s.water = a; l >> s.waterAt; }
 		else if (k == "vapour") l >> s.vapour;
 		else if (k == "surveys") l >> s.surveys >> s.surveyDemand >> s.surveyPaid;

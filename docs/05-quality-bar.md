@@ -93,3 +93,11 @@ No check can promise that nobody will ever call something slop. These catch the 
 Run `FROM=8 TO=100 NOSHOT=1 RES=1280x720 tools/play.sh hands` without a fixed frame rate or another running game instance. Check both the pilot summary and the engine's `OREPAUSE` events. The pilot samples only part of the sequence.
 
 The development run at ad0d0bd passed with 6,041 sampled frames, an 8.5 ms median and a 9.3 ms 99th percentile. No pause was logged on the ownership papers. The render thread still took 322 ms on a 338 ms frame at voyage start and 305 ms on arrival under the fade. Recheck both transitions in the shipping app before closing the stall issue.
+
+### Investigation routes
+
+Run `FROM=0 TO=200 RES=1280x720 OREX="-benchmark -fps=24 -OreInquiry" tools/play.sh hands` with a fresh pilot save. Add `-OreReverse` inside OREX for the other replies. The pilot supplies missing materials for some jobs. Use the pacing tests for the cost of earning them.
+
+Check each question and answer capture. Both replies must show what the player receives and the deadline. A shipment that completes the first material on the current order brings a second report. A new interview should remember the preceding decision. The pilot signs for the city or Water and Power, then opens the archive to check the outcome. The ordinary pilot leaves correspondence alone.
+
+The rules tests cover all sixteen reply combinations with each of the three water holders, including a save and reload after each answer. They also check incomplete deliveries, malformed records and attempts to claim a reward twice.

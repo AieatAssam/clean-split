@@ -5,6 +5,7 @@
 #include "Buy.h"
 #include "Screen.h"
 #include "Story.h"
+#include "Rules/Inquiry.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -122,7 +123,82 @@ void RunDrive(float Dt) {
 	if (All - Tapped > .12 && All > HoldTill && GFrameCounter > tapF + 3) for (auto& k : Keys) if (k.Value && k.Key != EKeys::W.GetFName() && k.Key != EKeys::S.GetFName() && k.Key != EKeys::LeftMouseButton.GetFName() && k.Key != EKeys::C.GetFName() && k.Key != EKeys::RightMouseButton.GetFName() && k.Key != EKeys::X.GetFName() && k.Key != EKeys::Gamepad_RightTrigger.GetFName() && k.Key != EKeys::Gamepad_LeftTrigger.GetFName() && k.Key != EKeys::Gamepad_LeftThumbstick.GetFName()) { k.Value = false; Pc->InputKey(FInputKeyEventArgs::CreateSimulated(FKey(k.Key), IE_Released, 0.f)); }
 	if (LatePlay(Dt)) return;
 	if (Story::Card()) { if (b >= 20 && T > 2.5) Choose(b == 22 ? TEXT("Go to Ceres") : TEXT("Go on")); return; } static bool holding = false; if (P->Mode == EMode::Docked) { holding = false; if (Finger[1] && !G->Paused && All - FlewAt < 1) { Touch(1, false, Tip[1]); return; } if (T < 2 || All - FlewAt < 1.5) return; static int step = 0, forJob = -1; if (forJob != j) { forJob = j; step = 0; } auto seq = [&](std::initializer_list<const TCHAR*> s) { if (step < int(s.size())) { if (Choose(*(s.begin() + step))) step++; } else if (T > 8) step = 0; };
-		// -OreBuy: buy the Heron with whatever is in hand, put her away, bring her out again
+		// Exercise the actual correspondence buttons, including the receipt.
+  static const bool investigate = FParse::Param(FCommandLine::Get(), TEXT("OreInquiry"));
+  static const bool reverse = FParse::Param(FCommandLine::Get(), TEXT("OreReverse"));
+  static int part = 0, file = -1;
+  static double wait = 0;
+  if (investigate && j == 100) {
+   static int formStep = 0;
+   static double pauseUntil = 0;
+   if (All < pauseUntil) return;
+   switch (formStep) {
+    case 0:
+     if (Story::Claim() && Story::Asked()) {
+      Snap(TEXT("registry"));
+      ++formStep;
+      pauseUntil = All + 1;
+     }
+     break;
+    case 1:
+     if (Choose(reverse ? TEXT("name 3") : TEXT("name 1"))) {
+      ++formStep;
+      pauseUntil = All + 1;
+     }
+     break;
+    case 2:
+     if (HoldOn(TEXT("Sign it"))) {
+      Must(S.water == (reverse ? 3 : 1), TEXT("claim filed with chosen holder"));
+      Must(inquiry::Received(S, 3) && *inquiry::After(S), TEXT("final report and holder response available"));
+      ++formStep;
+      pauseUntil = All + 2;
+     }
+     break;
+    case 3:
+     if (Choose(TEXT("Back to the yard"))) {
+      ++formStep;
+      pauseUntil = All + 2;
+     }
+     break;
+    case 4:
+     if (SScreen::Where.Contains(TEXT("leadOpen")) && Choose(TEXT("leadOpen"))) {
+      ++formStep;
+      pauseUntil = All + 1;
+     }
+     break;
+    case 5:
+     Must(SScreen::Where.Contains(TEXT("leadBack")), TEXT("signed claim correspondence opens"));
+     Snap(TEXT("outcome"));
+     ++formStep;
+     pauseUntil = All + 1;
+     break;
+    default:
+     if (Choose(TEXT("leadBack"))) End();
+     break;
+   }
+   return;
+  }
+  const int lead = inquiry::Current(j);
+  if (investigate && lead >= 0 && j <= 20 && (!S.inquiry[lead] || part)) {
+   if (file != lead) {
+    file = lead; part = 0;
+    if (file > 0 && S.inquiry[file - 1])
+     Must(inquiry::Received(S, file - 1), TEXT("freight reply arrived"));
+   }
+   const int way = 1 + ((file + int(reverse)) % 2);
+   if (All < wait) return;
+   if (part == 0 && SScreen::Tab != PHome) { Choose(TEXT("Yard 3")); return; }
+   if (part == 1 || part == 3) {
+    Snap(part == 1 ? TEXT("question") : TEXT("answer"));
+    if (part == 3) Must(S.inquiry[file] == way, TEXT("investigation answer recorded"));
+    ++part; wait = All + .6; return;
+   }
+   if (Choose(part == 0 ? TEXT("leadOpen") : part == 2 ? (way == 1 ? TEXT("leadA") : TEXT("leadB")) : TEXT("leadBack"))) {
+    part = part == 4 ? 0 : part + 1; wait = All + .6;
+   }
+   return;
+  }
+  // -OreBuy: buy the Heron with whatever is in hand, put her away, bring her out again
 		static const bool buy = FParse::Param(FCommandLine::Get(), TEXT("OreBuy")); static int at = 0; if (buy && at < 10) { static const TCHAR* Q[] = {TEXT("Workshop"), TEXT("wFleet"), TEXT("u Heron"), TEXT("Fit"), TEXT("u Wren"), TEXT("Swap"), TEXT("u Heron"), TEXT("Swap"), TEXT("Yard 3"), nullptr}; static double gap = 0; gap += Dt; if (at == 0) { S.has[int(U::Fabrication)] = true; S.cash = FMath::Max(S.cash, 70000.); S.store[int(Item::Frame)] = FMath::Max(S.store[int(Item::Frame)], 4.); } if (gap < 1.6) return; if (at == 9) { Must(S.ship == 1 && P->Worn == 1 && S.has[int(U::Heron)], TEXT("the Heron is bought and on the pad")); at = 10; Stuck = 0; return; } if (Choose(Q[at])) { Snap(FString::Printf(TEXT("buy%d"), at)); if (at == 6) Must(S.ship == 0, TEXT("the Wren came back out")); gap = 0; at++; } return; }
 		switch (j) { case 0: case 1: seq({TEXT("Launch")}); break; case 9: case 10: case 15: case 18: case 19: seq({TEXT("Yard 3"), TEXT("Launch")}); break; case 11: break;
 			case 12: { static bool gave = false; if (!gave) { gave = true; for (auto q : SailNeed(S.sails)) if (q.n > 0) S.store[int(q.item)] += q.n; Note(TEXT("given the parts for a sail")); } seq({TEXT("Awning"), TEXT("Deliver"), TEXT("Send the sail")}); break; }
