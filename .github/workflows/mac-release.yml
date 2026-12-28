@@ -1,0 +1,79 @@
+name: Mac release
+on:
+  workflow_dispatch:
+    inputs:
+      route:
+        description: Delivery route
+        required: true
+        type: choice
+        options: [dmg, testflight]
+      digest:
+        description: SHA-256 from tools/stage_mac.sh
+        required: true
+        type: string
+      revision:
+        description: Tested main commit
+        required: true
+        type: string
+
+permissions:
+  contents: write
+concurrency:
+  group: mac-release-${{ inputs.route }}-${{ inputs.digest }}
+  cancel-in-progress: false
+
+jobs:
+  sign:
+    if: github.ref == 'refs/heads/main' && github.sha == inputs.revision
+    runs-on: macos-latest
+    timeout-minutes: 75
+    env:
+      ROUTE: ${{ inputs.route }}
+      DIGEST: ${{ inputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            Game/Config
+      - name: Verify staged build before unlocking signing keys
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          [[ "$ROUTE" == dmg || "$ROUTE" == testflight ]]
+          version=$(tools/bump_version.sh --current)
+          stage="stage-$version-$ROUTE-${DIGEST:0:12}"
+          [[ $(gh release view "$stage" --json isDraft --jq .isDraft) == true ]]
+          gh release download "$stage" --pattern input.zip --dir "$RUNNER_TEMP"
+          echo "$DIGEST  $RUNNER_TEMP/input.zip" | shasum -a 256 -c -
+          mkdir -p Build/Mac
+          ditto -x -k "$RUNNER_TEMP/input.zip" Build/Mac
+          codesign --verify --strict --deep "Build/Mac/Clean Split.app"
+          echo "STAGE=$stage" >> "$GITHUB_ENV"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Sign and deliver to Apple
+        env:
+          CERT: ${{ inputs.route == 'dmg' && secrets.APPLE_DEVID_P12 || secrets.APPLE_CERTS_P12 }}
+          PASSWORD: ${{ inputs.route == 'dmg' && secrets.APPLE_DEVID_PASSWORD || secrets.APPLE_CERTS_PASSWORD }}
+          PROFILE: ${{ inputs.route == 'testflight' && secrets.APPLE_MAC_PROFILE || '' }}
+          KEY: ${{ secrets.ASC_KEY_P8 }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+        run: bash tools/mac_ci.sh
+      - name: Prepare unpublished GitHub download
+        if: inputs.route == 'dmg'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION" "Build/store/Clean-Split-$VERSION.dmg" \
+            --draft --target "$GITHUB_SHA" --title "Clean Split $VERSION" \
+            --notes "Open the disk image and drag Clean Split into Applications."
+      - name: Discard temporary input after successful delivery
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ $(gh release view "$STAGE" --json isDraft --jq .isDraft) == true ]]
+          gh release delete "$STAGE" --yes
