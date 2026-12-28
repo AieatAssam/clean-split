@@ -6,7 +6,7 @@ on:
         description: Delivery route
         required: true
         type: choice
-        options: [dmg, testflight]
+        options: [verify, dmg, testflight]
       digest:
         description: SHA-256 from tools/stage_mac.sh
         required: true
@@ -19,7 +19,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: mac-release-${{ inputs.route }}-${{ inputs.digest }}
+  group: mac-release-${{ inputs.route }}
   cancel-in-progress: false
 
 jobs:
@@ -37,13 +37,15 @@ jobs:
           sparse-checkout: |
             tools
             Game/Config
+            tests
       - name: Verify staged build before unlocking signing keys
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           [[ "$DIGEST" =~ ^[a-f0-9]{64}$ ]]
-          [[ "$ROUTE" == dmg || "$ROUTE" == testflight ]]
+          [[ "$ROUTE" == verify || "$ROUTE" == dmg || "$ROUTE" == testflight ]]
+          python3 -m unittest discover -s tests -p test_mac_release.py
           version=$(tools/bump_version.sh --current)
           stage="stage-$version-$ROUTE-${DIGEST:0:12}"
           [[ $(gh release view "$stage" --json isDraft --jq .isDraft) == true ]]
@@ -54,11 +56,23 @@ jobs:
           codesign --verify --strict --deep "Build/Mac/Clean Split.app"
           echo "STAGE=$stage" >> "$GITHUB_ENV"
           echo "VERSION=$version" >> "$GITHUB_ENV"
-      - name: Sign and deliver to Apple
+      - name: Developer ID disk image
+        if: inputs.route == 'verify' || inputs.route == 'dmg'
         env:
-          CERT: ${{ inputs.route == 'dmg' && secrets.APPLE_DEVID_P12 || secrets.APPLE_CERTS_P12 }}
-          PASSWORD: ${{ inputs.route == 'dmg' && secrets.APPLE_DEVID_PASSWORD || secrets.APPLE_CERTS_PASSWORD }}
-          PROFILE: ${{ inputs.route == 'testflight' && secrets.APPLE_MAC_PROFILE || '' }}
+          TARGET: dmg
+          CERT: ${{ secrets.APPLE_DEVID_P12 }}
+          PASSWORD: ${{ secrets.APPLE_DEVID_PASSWORD }}
+          KEY: ${{ secrets.ASC_KEY_P8 }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+        run: bash tools/mac_ci.sh
+      - name: Mac App Store installer
+        if: inputs.route == 'verify' || inputs.route == 'testflight'
+        env:
+          TARGET: testflight
+          CERT: ${{ secrets.APPLE_CERTS_P12 }}
+          PASSWORD: ${{ secrets.APPLE_CERTS_PASSWORD }}
+          PROFILE: ${{ secrets.APPLE_MAC_PROFILE }}
           KEY: ${{ secrets.ASC_KEY_P8 }}
           KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ISSUER: ${{ secrets.ASC_ISSUER_ID }}

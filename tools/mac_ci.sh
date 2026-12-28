@@ -24,12 +24,19 @@ export API_PRIVATE_KEYS_DIR="$tmp"
 export KEY_FILE="$tmp/AuthKey_$KEY_ID.p8"
 printf '%s\n' "$KEY" > "$KEY_FILE"
 unset KEY CERT PASSWORD
-case "$ROUTE" in
-    dmg) tools/mac_dmg.sh --notarize ;;
-    testflight)
+case "$TARGET:$ROUTE" in
+    dmg:verify)
+        tools/mac_dmg.sh --local
+        xcrun notarytool history --key "$KEY_FILE" --key-id "$KEY_ID" --issuer "$ISSUER" > /dev/null ;;
+    dmg:dmg) tools/mac_dmg.sh --notarize ;;
+    testflight:verify|testflight:testflight)
         printf '%s' "${PROFILE:?}" | base64 -D > "$tmp/mac.provisionprofile"
         unset PROFILE
         REUSE_BUILD=1 tools/store_build.sh mac "$tmp/mac.provisionprofile" "$VERSION"
+        if [[ $ROUTE == verify ]]; then
+            echo "Verified both packages for $VERSION. No submission requested."
+            exit 0
+        fi
         xcrun altool --upload-package "Build/store/clean-split-$VERSION.pkg" \
             --api-key "$KEY_ID" --api-issuer "$ISSUER" 2>&1 | tee "$tmp/upload.log"
         if grep -q ERROR "$tmp/upload.log"; then exit 1; fi ;;

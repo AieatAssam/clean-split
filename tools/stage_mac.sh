@@ -3,8 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 case "${1:-}" in
-    dmg|testflight) ;;
-    *) echo "Usage: tools/stage_mac.sh dmg|testflight" >&2; exit 2 ;;
+    verify|dmg|testflight) ;;
+    *) echo "Usage: tools/stage_mac.sh verify|dmg|testflight" >&2; exit 2 ;;
 esac
 repo=AieatAssam/clean-split
 sha=$(git rev-parse HEAD)
