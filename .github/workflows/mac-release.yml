@@ -8,8 +8,8 @@ on:
         type: choice
         options: [verify, dmg, testflight]
       digest:
-        description: SHA-256 from tools/stage_mac.sh
-        required: true
+        description: SHA-256 from tools/stage_mac.sh (leave blank for verify)
+        required: false
         type: string
       revision:
         description: Tested main commit
@@ -38,15 +38,21 @@ jobs:
             tools
             Game/Config
             tests
-      - name: Verify staged build before unlocking signing keys
+      - name: Verify build before unlocking signing keys
+        id: prepare
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          [[ "$DIGEST" =~ ^[a-f0-9]{64}$ ]]
           [[ "$ROUTE" == verify || "$ROUTE" == dmg || "$ROUTE" == testflight ]]
           python3 -m unittest discover -s tests -p test_mac_release.py
           version=$(tools/bump_version.sh --current)
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          if [[ "$ROUTE" == verify ]]; then
+            bash tests/mac_fixture.sh
+            exit 0
+          fi
+          [[ "$DIGEST" =~ ^[a-f0-9]{64}$ ]]
           stage="stage-$version-$ROUTE-${DIGEST:0:12}"
           [[ $(gh release view "$stage" --json isDraft --jq .isDraft) == true ]]
           gh release download "$stage" --pattern input.zip --dir "$RUNNER_TEMP"
@@ -55,7 +61,6 @@ jobs:
           ditto -x -k "$RUNNER_TEMP/input.zip" Build/Mac
           codesign --verify --strict --deep "Build/Mac/Clean Split.app"
           echo "STAGE=$stage" >> "$GITHUB_ENV"
-          echo "VERSION=$version" >> "$GITHUB_ENV"
       - name: Developer ID disk image
         if: inputs.route == 'verify' || inputs.route == 'dmg'
         env:
@@ -67,7 +72,7 @@ jobs:
           ISSUER: ${{ secrets.ASC_ISSUER_ID }}
         run: bash tools/mac_ci.sh
       - name: Mac App Store installer
-        if: inputs.route == 'verify' || inputs.route == 'testflight'
+        if: (success() && inputs.route == 'testflight') || (!cancelled() && inputs.route == 'verify' && steps.prepare.outcome == 'success')
         env:
           TARGET: testflight
           CERT: ${{ secrets.APPLE_CERTS_P12 }}
@@ -86,6 +91,7 @@ jobs:
             --draft --target "$GITHUB_SHA" --title "Clean Split $VERSION" \
             --notes "Open the disk image and drag Clean Split into Applications."
       - name: Discard temporary input after successful delivery
+        if: inputs.route != 'verify'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

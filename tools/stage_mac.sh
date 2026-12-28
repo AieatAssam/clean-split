@@ -3,7 +3,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 case "${1:-}" in
-    verify|dmg|testflight) ;;
+    verify)
+        exec gh workflow run mac-release.yml -R AieatAssam/clean-split --ref main \
+            -f route=verify -f revision="$(gh api repos/AieatAssam/clean-split/commits/main --jq .sha)" ;;
+    dmg|testflight) ;;
     *) echo "Usage: tools/stage_mac.sh verify|dmg|testflight" >&2; exit 2 ;;
 esac
 repo=AieatAssam/clean-split
