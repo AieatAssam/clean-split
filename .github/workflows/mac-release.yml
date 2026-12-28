@@ -25,13 +25,13 @@ concurrency:
 jobs:
   sign:
     if: github.ref == 'refs/heads/main' && github.sha == inputs.revision
-    runs-on: xcode-27
+    runs-on: macos-latest
     timeout-minutes: 75
     env:
       ROUTE: ${{ inputs.route }}
       DIGEST: ${{ inputs.digest }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           sparse-checkout: |
@@ -50,17 +50,20 @@ jobs:
           echo "VERSION=$version" >> "$GITHUB_ENV"
           if [[ "$ROUTE" == verify ]]; then
             bash tests/mac_fixture.sh
-            exit 0
+            mv "Build/Mac/Clean Split.app" "$RUNNER_TEMP/Clean Split.app"
+            ditto -c -k --keepParent "$RUNNER_TEMP/Clean Split.app" "$RUNNER_TEMP/input.zip"
+            DIGEST=$(shasum -a 256 "$RUNNER_TEMP/input.zip" | awk '{print $1}')
+          else
+            [[ "$DIGEST" =~ ^[a-f0-9]{64}$ ]]
+            stage="stage-$version-$ROUTE-${DIGEST:0:12}"
+            [[ $(gh release view "$stage" --json isDraft --jq .isDraft) == true ]]
+            gh release download "$stage" --pattern input.zip --dir "$RUNNER_TEMP"
+            echo "STAGE=$stage" >> "$GITHUB_ENV"
           fi
-          [[ "$DIGEST" =~ ^[a-f0-9]{64}$ ]]
-          stage="stage-$version-$ROUTE-${DIGEST:0:12}"
-          [[ $(gh release view "$stage" --json isDraft --jq .isDraft) == true ]]
-          gh release download "$stage" --pattern input.zip --dir "$RUNNER_TEMP"
           echo "$DIGEST  $RUNNER_TEMP/input.zip" | shasum -a 256 -c -
           mkdir -p Build/Mac
           ditto -x -k "$RUNNER_TEMP/input.zip" Build/Mac
           codesign --verify --strict --deep "Build/Mac/Clean Split.app"
-          echo "STAGE=$stage" >> "$GITHUB_ENV"
       - name: Developer ID disk image
         if: inputs.route == 'verify' || inputs.route == 'dmg'
         env:
