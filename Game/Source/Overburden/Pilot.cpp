@@ -340,7 +340,29 @@ void AOrePawn::Tick(float Dt) {
 	if (Mode == EMode::Flying) Fly(Dt);
 	else if (Mode == EMode::Transit) { static const bool always = FParse::Param(FCommandLine::Get(), TEXT("OreRun")); const double top = 1 + 7 * FMath::SmoothStep(.12, .20, Leg) * (1 - FMath::SmoothStep(.66, .78, Leg)), from = Leg; LegRun = FMath::Min(FMath::FInterpTo(LegRun, WantRun || always ? 8. : 1., Dt, 2.2f), top); /* the button makes the clock run, not the ship: faster through the middle, and back to an even pace before she turns to arrive */
 		Leg = FMath::Min(1., Leg + Dt / LegTime * FMath::Min(LegRun, 8.) * FMath::Lerp(Pace(Leg), 1., FMath::Clamp((LegRun - 1) / 2, 0., 1.))); Owed = (Leg - from) * LegOld; double a = FMath::Clamp(Leg, 0., 1.), e = Along(a); { const double D = FVector::Dist(LegA, LegB) / 100; LegFar = D * (1 - e); LegSpeed = Dt > 0 ? D * (e - Along(from)) / Dt / FMath::Clamp(LegRun, 1., 8.) : 0; LegLeft = 0; for (double x = Leg + .005; x < 1; x += .01) { const double most = 1 + 7 * FMath::SmoothStep(.12, .20, x) * (1 - FMath::SmoothStep(.66, .78, x)), r = FMath::Min(LegRun, most); LegLeft += .01 * LegTime / (r * FMath::Lerp(Pace(x), 1., FMath::Clamp((r - 1) / 2, 0., 1.))); } } FVector p = FMath::Lerp(LegA, LegB, e) + LegUp * FMath::Sin(e * PI), n = FMath::Lerp(LegA, LegB, FMath::Min(1., e + .002)) + LegUp * FMath::Sin(FMath::Min(1., e + .002) * PI), dir = (n - p).GetSafeNormal(); if (dir.IsNearlyZero()) dir = Fore(); FQuat fwd = dir.ToOrientationQuat(); if (g->Rocks.IsValidIndex(Hop)) fwd = FRotationMatrix::MakeFromXZ(g->Rocks[Hop].Home - p, GetActorUpVector()).ToQuat();  /* she keeps her bow on the rock and goes sideways, so the engine never points at it */ double in = FMath::SmoothStep(0., Hop >= 0 ? .3 : .12, a), out = FMath::SmoothStep(.80, .97, a); SetActorLocationAndRotation(p, FQuat::Slerp(FQuat::Slerp(LegQA, fwd, in), LegQB, out)); Flames(Dt, FVector::ZeroVector); Cool(S, Owed, false); if (Leg >= 1) { LegRun = 1; SightR = 0;  Mode = EMode::Flying; Look = LegQB.Rotator(); Vel = FVector::ZeroVector; FreeAt = g->Clock; if (!Homeward) { S.sites[Target].saved = true; Near = Target; PaidFor = -2; } if (Homeward && Has(S, U::HomeRun)) DoDock(); } }
-	else if (Mode == EMode::Docking) { { const double from = DockT; DockT = FMath::Min(1., DockT + Dt / LegTime); Owed = (DockT - from) * LegOld; } double e = FMath::SmoothStep(0., 1., FMath::Min(1., DockT)); FVector end = Berth(Worn), mid = end + FVector(0, 0, 2600); FVector p = FMath::Lerp(FMath::Lerp(LegA, mid, e), FMath::Lerp(mid, end, e), e); SetActorLocationAndRotation(p, FQuat::Slerp(LegQA, FRotator(0, 125, 0).Quaternion(), FMath::SmoothStep(0., .8, DockT))); Flames(Dt, FVector::UpVector * .4); if (DockT >= 1) { Mode = EMode::Docked; PaidFor = -2; Shake = .3; g->Sound(TEXT("Clank"), 1, .6f); double n = Dock(S); double f = Refuel(S); (void)f; Repair(S); Refresh(S); g->SyncRocks(); Retarget(); Relieved.Reset(); for (int i = g->Pieces.Num() - 1; i >= 0; i--) { g->Pieces[i].C->DestroyComponent(); } g->Pieces.Reset(); bCrack = false; HotRock = -1; Near = -1; SScreen::Open = true; SScreen::Tab = PHome; g->Say(n > .05 ? FString::Printf(TEXT("%.1f t landed. Tank full, hull checked"), n) : FString(TEXT("Docked"))); g->SaveGame(); } }
+	else if (Mode == EMode::Docking) { { const double from = DockT; DockT = FMath::Min(1., DockT + Dt / LegTime); Owed = (DockT - from) * LegOld; } double e = FMath::SmoothStep(0., 1., FMath::Min(1., DockT)); FVector end = Berth(Worn), mid = end + FVector(0, 0, 2600); FVector p = FMath::Lerp(FMath::Lerp(LegA, mid, e), FMath::Lerp(mid, end, e), e); SetActorLocationAndRotation(p, FQuat::Slerp(LegQA, FRotator(0, 125, 0).Quaternion(), FMath::SmoothStep(0., .8, DockT))); Flames(Dt, FVector::UpVector * .4); if (DockT >= 1) { Mode = EMode::Docked; PaidFor = -2; Shake = .3; g->Sound(TEXT("Clank"), 1, .6f);
+#if !UE_BUILD_SHIPPING
+			const double start = FPlatformTime::Seconds();
+#endif
+			const double n = Dock(S);
+			Refuel(S); Repair(S); Refresh(S);
+#if !UE_BUILD_SHIPPING
+			const double refreshed = FPlatformTime::Seconds();
+#endif
+			g->SyncRocks();
+#if !UE_BUILD_SHIPPING
+			const double synced = FPlatformTime::Seconds();
+#endif
+			Retarget(); Relieved.Reset(); for (int i = g->Pieces.Num() - 1; i >= 0; i--) { g->Pieces[i].C->DestroyComponent(); } g->Pieces.Reset(); bCrack = false; HotRock = -1; Near = -1; SScreen::Open = true; SScreen::Tab = PHome; g->Say(n > .05 ? FString::Printf(TEXT("%.1f t landed. Tank full, hull checked"), n) : FString(TEXT("Docked")));
+#if !UE_BUILD_SHIPPING
+			const double saving = FPlatformTime::Seconds();
+#endif
+			g->SaveGame();
+#if !UE_BUILD_SHIPPING
+			UE_LOG(LogTemp, Display, TEXT("OREDOCK rules %.1f rocks %.1f cleanup %.1f save %.1f ms"),
+				(refreshed-start)*1000, (synced-refreshed)*1000, (saving-synced)*1000, (FPlatformTime::Seconds()-saving)*1000);
+#endif
+		} }
 	else Flames(Dt, FVector::ZeroVector);
 	if (Mode != EMode::Flying) Heating = false; Knocks(Dt); Arms(Dt); Stow(Dt); Camera(Dt); if (HabHum) HabHum->SetVolumeMultiplier(Mode == EMode::Docked ? .35f : Still || Waiting ? .0001f : .06f); { const float dark = 1 - World::Lit(); const float soft = float(Story::Lamps());  /* a white suit in the beam */ FHitResult near; FCollisionQueryParams mine; mine.AddIgnoredActor(this); const FVector from = Lamp->GetComponentLocation(); const float gap = GetWorld()->LineTraceSingleByChannel(near, from, from + Lamp->GetForwardVector() * 5000, ECC_Visibility, mine) ? near.Distance : 5000; Dimmer = FMath::FInterpTo(Dimmer, FMath::Clamp(FMath::Pow(gap / 4200, 1.7f), .035f, 1.f), Dt, 3);  /* turned down as the rock comes close, so that a pale break keeps its grain */ Lamp->SetIntensity((2600 + 17000 * dark) * soft * Dimmer); Lamp2->SetIntensity((1300 + 8000 * dark) * soft * Dimmer);
 		{ static bool low = false; static FRotator was = Lamp2->GetRelativeRotation(); const auto& K = Baskets[Worn]; const bool on = Mode == EMode::Flying && Lean > .5f; const FTransform X(GetActorQuat(), GetActorLocation()); double side = 1; for (const auto& c : G()->Pieces) if (c.Stow > 0 && Worn == 2 && c.StowP.Y < 0) side = -1; auto turned = [&](FVector v) { v.Y *= side; return v; };

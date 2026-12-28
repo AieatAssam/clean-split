@@ -334,15 +334,15 @@ void Story::Start(AOreGameMode* g, AOrePawn* p, bool again) {
 	Bind(g, p); Pack(true); Replay = again; if (!again) Opened = 1; Away = true; Kept = g->S; State s; s.sites.clear(); s.wrecks.clear(); s.board.clear(); s.news.clear(); s.rng = 4711; s.sites.push_back(Site{Rock::Rubble, 0, Grade::Normal, 0, 0, 8000, 12, 80, Item::Rock, 0}); s.sites[0].saved = true; g->S = s; for (auto& q : g->Pieces) q.C->DestroyComponent(); g->Pieces.Reset(); Film::Globe(g, p, true); g->SyncRocks(); g->Toast.Reset();
 	const V3 n = (Sun + V3(-.55, -.35, -.55)).GetSafeNormal(); p->Mode = EMode::Flying; SScreen::Open = false; p->Vel = V3::ZeroVector; p->bCrack = false; p->HotRock = -1; p->Target = 0; p->Work = false; p->SetActorLocation(Here + n * 15500); const FRotator r = (-n).Rotation() + FRotator(9, -26, 0); p->Look = r; p->SetActorRotation(r); p->CamPos = V3(1e12); Knocks = Cuts = Fails = 0; Cut = false; E = FEnd(); Homing = false; Gone = -1; Blink = -1; Framed = false; C = FCard(); C.Text = {TEXT("Eighteen months earlier."), TEXT("Low orbit, near Earth. Gunnel Niemi's boat, the Wren.")}; To(0); Input::Clear();
 }
-static void Leave() {
+static void Leave(bool voyage = false) {
 	if (!Away) return; Away = false; Pack(false);
-	Strike(); Film::Globe(G.Get(), P.Get(), false); for (auto& q : G->Pieces) q.C->DestroyComponent(); G->Pieces.Reset(); G->S = Kept; G->SyncRocks(); auto* p = P.Get(); p->Mode = EMode::Docked; p->Vel = V3::ZeroVector; p->bCrack = false; p->HotRock = -1; p->Near = -1; p->Heating = false; p->Target = 0; p->SetActorLocationAndRotation(AOreGameMode::Pad() + V3(0, 0, 420), FRotator(0, 125, 0)); p->CamPos = V3(1e12); SScreen::Tab = PHome; SScreen::Open = true;
+	Strike(); Film::Globe(G.Get(), P.Get(), false, !voyage); for (auto& q : G->Pieces) q.C->DestroyComponent(); G->Pieces.Reset(); G->S = Kept; G->SyncRocks(); auto* p = P.Get(); p->Mode = EMode::Docked; p->Vel = V3::ZeroVector; p->bCrack = false; p->HotRock = -1; p->Near = -1; p->Heating = false; p->Target = 0; p->SetActorLocationAndRotation(AOreGameMode::Pad() + V3(0, 0, 420), FRotator(0, 125, 0)); p->CamPos = V3(1e12); SScreen::Tab = PHome; SScreen::Open = true;
 }
 static void Finish() { Leave(); B = -1; Blink = -1; C = Story::FCard(); Unstage(); if (Replay) return; Story::Set(0); G->SaveGame(); }
 void Story::Skip() { if (B < 0) return; Hush(); if (B < 20) Leave(); Finish(); }
 void Story::Jump(int b) {  // for the test pilot: stand where that step starts
 	if (B < 0) return; Hush(); if (b >= 3) { const V3 n = (P->GetActorLocation() - Here).GetSafeNormal(); P->SetActorLocation(Here + n * 5400); P->Look = (-n).Rotation(); P->SetActorRotation(P->Look); P->CamPos = V3(1e12); } if (b >= 5) G->S.sites[0].heard = 4; To(b == 9 || b == 10 ? 8 : b); }  /* the scene is one piece: it is set up at its first step */
-void Story::Go() { if (B < 20) return; if (++B > 22 || (Replay && B > 20)) { Hush(); if (Replay) Finish(); else { Leave(); To(23); C = FCard(); Film::Start(G.Get(), P.Get(), Film::Voyage, Film::Voyage + 1); } } else { T = 0; if (B == 22) Speak(TEXT("Gunnel's log"), TEXT("Number fourteen. Drilled already. Not on any claim. Ask Rosa."), TEXT("Vo14")); } }
+void Story::Go() { if (B < 20) return; if (++B > 22 || (Replay && B > 20)) { Hush(); if (Replay) Finish(); else { Leave(true); To(23); C = FCard(); Film::Start(G.Get(), P.Get(), Film::Voyage, Film::Voyage + 1); } } else { T = 0; if (B == 22) Speak(TEXT("Gunnel's log"), TEXT("Number fourteen. Drilled already. Not on any claim. Ask Rosa."), TEXT("Vo14")); } }
 void Story::Let(int h) { How = h; Did = true; } void Story::Sounded() { Knocks++; }
 bool Story::Shows(int) { return B < 0 || B == 7; }
 bool Story::Can(EAct a) { if (B < 0) return true; switch (a) { case EAct::Sound: return (B >= 4 && B < 8) || (B == 9 && !E.Step); case EAct::Cut: return (B >= 5 && B < 8) || (B == 10 && E.Step == 1); case EAct::LetGo: return B >= 5 && B < 8; case EAct::Catch: return (B >= 6 && B < 8) || (B >= 8 && B < 11 && Framed && !E.Who); case EAct::Stop: return B >= 3 && B < 8; case EAct::View: return B < 8; case EAct::Go: case EAct::Home: case EAct::Use: case EAct::Rig: case EAct::Ping: case EAct::Chart: case EAct::Tow: return false; default: return true; } }
@@ -377,16 +377,41 @@ static void Dig(FRock& r) {  // what was taken out from inside: a way in under t
 }
 static FTransform Six; static TWeakObjectPtr<UStaticMeshComponent> Left6, Walls; static TWeakObjectPtr<UPrimitiveComponent> Hid;  // number six from inside: where it stands, what was left in it, the walls the lens sees, and the rock they stand in for
 static double Bare = 0;  // the room is open and still unfurnished: seconds it has waited for its walls to be solid to the touch
+// Keep the rock's dynamic mesh on the render thread throughout the cut.
+static void MaskRoomPart(UPrimitiveComponent* part, bool hide) {
+	if (!part || !G.IsValid()) return;
+	if (auto* pc = G->GetWorld()->GetFirstPlayerController()) {
+		TWeakObjectPtr<UPrimitiveComponent> key(part);
+		if (hide) pc->HiddenPrimitiveComponents.AddUnique(key);
+		else pc->HiddenPrimitiveComponents.RemoveSingleSwap(key);
+	}
+}
 static void Furnish(FRock& r) {  // what they left behind: the riser to the cap, the rack and its bottles. It stands on the floor under the way in, and stays there
-	FHitResult h; const V3 floor = r.Mesh->LineTraceComponent(h, Room, Room + Deep * 1200, FCollisionQueryParams(NAME_None, true)) ? h.ImpactPoint : Room + Deep * 400; Six = FTransform(FRotationMatrix::MakeFromZX(-Deep, Side6).ToQuat(), floor + Deep * 6); Left6 = G->Put(G->Mesh(TEXT("/Game/Film/SM_SixRig")), Six, false); Left6->SetVisibility(false); Gear.Add(Left6);
+	FHitResult h; const V3 floor = r.Mesh->LineTraceComponent(h, Room, Room + Deep * 1200, FCollisionQueryParams(NAME_None, true)) ? h.ImpactPoint : Room + Deep * 400; Six = FTransform(FRotationMatrix::MakeFromZX(-Deep, Side6).ToQuat(), floor + Deep * 6); Left6 = G->Put(G->Mesh(TEXT("/Game/Film/SM_SixRig")), Six, false); Gear.Add(Left6);
+	// Register both interior meshes while the camera is still outside.
+	Walls = G->Put(G->Mesh(TEXT("/Game/Film/SM_SixRoom")), Six, false);
+	Walls->bCastShadowAsTwoSided = true;
+	for (auto part : {Left6, Walls}) {
+		part->SetLightingChannels(false, true, false);
+		MaskRoomPart(part.Get(), true);
+	}
 	UE_LOG(LogTemp, Display, TEXT("OREPLAY scene: the room is %.1f m across, its floor %.1f m under the middle"), RoomR / 50, V3::Dist(floor, Room) / 100);
 }
-static void Inside(FRock& r, bool in) {  // the lens is in the room: walls with the marks of the tools on them take the place of the rock, and only the lamp that came in with us reaches them
-	for (auto& c : {Left6, Walls}) if (c.IsValid()) c->SetLightingChannels(!in, in, false); if (Torch.IsValid()) Torch->SetLightingChannels(!in, in, false); if (Left6.IsValid()) Left6->SetVisibility(in); if (!in) return;
-	auto* w = G->Put(G->Mesh(TEXT("/Game/Film/SM_SixRoom")), Six, false); w->SetLightingChannels(false, true, false); w->bCastShadowAsTwoSided = true; w->MarkRenderStateDirty(); Walls = w; Hid = r.Mesh; r.Mesh->SetHiddenInGame(true);
+static void Inside(FRock& r) {
+	if (!Walls.IsValid()) return;
+	if (Torch.IsValid()) Torch->SetLightingChannels(false, true, false);
+	MaskRoomPart(Left6.Get(), false);
+	MaskRoomPart(Walls.Get(), false);
+	Hid = r.Mesh;
+	MaskRoomPart(Hid.Get(), true);
 }
 static double Cut14 = 1e9;  // when the lens goes from the ice to the wide view: once the lid is well off it
-static void EndShow() { if (!Show) return; Show = 0; if (Hid.IsValid()) Hid->SetHiddenInGame(false); Hid.Reset(); if (Walls.IsValid()) Walls->DestroyComponent(); Walls.Reset(); if (Left6.IsValid()) Left6->SetLightingChannels(true, false, false); if (Left6.IsValid()) Left6->SetVisibility(false); if (Torch.IsValid()) Torch->DestroyComponent(); Torch.Reset(); Unstage(); }
+static void EndShow() { if (!Show) return; Show = 0;
+	// A skip can arrive on either side of the cut.
+	MaskRoomPart(Hid.Get(), false);
+	MaskRoomPart(Left6.Get(), false);
+	MaskRoomPart(Walls.Get(), false);
+	Hid.Reset(); if (Walls.IsValid()) Walls->DestroyComponent(); Walls.Reset(); if (Left6.IsValid()) Left6->SetLightingChannels(true, false, false); if (Left6.IsValid()) Left6->SetVisibility(false); if (Torch.IsValid()) Torch->DestroyComponent(); Torch.Reset(); Unstage(); }
 static void Begin(int mark) {
 	const int k = Marked(G->S, mark); if (k < 0 || !G->Rocks.IsValidIndex(k) || !G->Rocks[k].Solid || P->Mode != EMode::Flying) return; auto& r = G->Rocks[k]; const auto X = r.Mesh->GetComponentTransform(); Show = mark; ShowT = 0; Bare = 0; Cut14 = 1e9; Mouth = X.TransformPosition(r.Cut.At); Up6 = X.TransformVectorNoScale(r.Cut.Out).GetSafeNormal(); V3 s = V3::VectorPlaneProject(Sun, Up6).GetSafeNormal(); if (s.IsZero()) s = V3::VectorPlaneProject(V3::UpVector, Up6).GetSafeNormal(); Side6 = -s; Hush(); P->bCrack = P->Heating = false; P->HotRock = -1; if (mark == 6) { Dig(r); for (auto* m : {TEXT("/Game/Film/SM_SixRoom"), TEXT("/Game/Film/SM_SixRig")}) G->Mesh(m); }  /* loaded now, not at the cut */
 }
@@ -398,7 +423,7 @@ static void Scene(float Dt) {  // nothing is said, and nothing is on the glass
 		if (!Torch.IsValid() && t > 2) { auto* l = NewObject<USpotLightComponent>(G->Stage); l->SetupAttachment(G->Stage->GetRootComponent()); l->SetMobility(EComponentMobility::Movable); l->SetIntensityUnits(ELightUnits::Candelas); l->SetIntensity(1100); l->SetAttenuationRadius(5000); l->SetInnerConeAngle(20); l->SetOuterConeAngle(44); l->SetSourceRadius(6); l->SetLightColor(FLinearColor(1, .95f, .88f)); l->SetCastShadows(true); l->RegisterComponent(); G->Stage->AddInstanceComponent(l); Torch = l; }  // the boat's work lamp, let down to the hole
 		if (t < 3.6) { const double e = t / 3.6; const V3 at = Mouth + Up6 * 700 + across * 120; if (Torch.IsValid()) { Torch->SetIntensity(float(300 * Soft((t - 2) / 1.3))); Torch->SetWorldLocationAndRotation(at, (Mouth - at).Rotation()); } Eye(Mouth + Up6 * (900 - 150 * e) + Side6 * (560 - 90 * e) + across * 160, Mouth + Up6 * 60, 44); }
 		else {  // out of the way in and down across the room, to stand in front of what they left
-			if (once(3.6)) { Snip(); Inside(r, true); } const double u = Soft((t - 3.6) / 5.8), v = 1 - u, sway = FMath::Sin((t - 3.6) * .8); const double hand6 = Left6.IsValid() && Left6->GetStaticMesh() && Left6->GetStaticMesh()->GetBounds().Origin.Y > 0 ? 1 : -1; auto in6 = [&](V3 q) { q.Y *= hand6; return Six.TransformPosition(q); };  /* the modelling program counts the other way along Y */ const V3 at = V3(25, -55, 740) * (v * v * v) + V3(50, -90, 520) * (3 * v * v * u) + V3(130, -260, 390) * (3 * v * u * u) + V3(104, -272, 178) * (u * u * u), see = FMath::Lerp(V3(-35, 130, 90), V3(-20, 130, 136), u) + V3(6 * (t - 9.4) * (t > 9.4), 0, 0);
+			if (once(3.6)) { Snip(); Inside(r); } const double u = Soft((t - 3.6) / 5.8), v = 1 - u, sway = FMath::Sin((t - 3.6) * .8); const double hand6 = Left6.IsValid() && Left6->GetStaticMesh() && Left6->GetStaticMesh()->GetBounds().Origin.Y > 0 ? 1 : -1; auto in6 = [&](V3 q) { q.Y *= hand6; return Six.TransformPosition(q); };  /* the modelling program counts the other way along Y */ const V3 at = V3(25, -55, 740) * (v * v * v) + V3(50, -90, 520) * (3 * v * v * u) + V3(130, -260, 390) * (3 * v * u * u) + V3(104, -272, 178) * (u * u * u), see = FMath::Lerp(V3(-35, 130, 90), V3(-20, 130, 136), u) + V3(6 * (t - 9.4) * (t > 9.4), 0, 0);
 			const V3 lamp = V3(FMath::Lerp(60., 250., u * u), -70 + 8 * sway, FMath::Lerp(690., 310., u)), aim = FMath::Lerp(V3(-40, 120, 60), V3(-40 + 14 * sway, 180, 130), u); if (Torch.IsValid()) { const V3 w = in6(lamp); Torch->SetIntensity(FMath::Lerp(230., 300., u)); Torch->SetInnerConeAngle(10); Torch->SetOuterConeAngle(46); Torch->SetWorldLocationAndRotation(w, (in6(aim) - w).Rotation()); }  /* the lamp goes to the side, so that the marks on the walls stand out */
 			Eye(in6(at), in6(see), FMath::Lerp(64., 76., u), .25, Six.TransformVectorNoScale(V3(-.05 * u, 0, 1)));
 		}

@@ -59,7 +59,7 @@ void UEarlyShips::Tick(float Dt) {
 		auto take = [&](const TCHAR* folder, std::initializer_list<const TCHAR*> starts) { TArray<FAssetData> all; reg.GetAssetsByPath(FName(folder), all); for (const auto& a : all) { const FString n = a.AssetName.ToString(); for (const TCHAR* s : starts) if (n.StartsWith(s)) { want.Add(a.GetSoftObjectPath()); break; } } };
 		take(TEXT("/Game/Meshes"), {TEXT("SM_Wren_"), TEXT("SM_Heron_"), TEXT("SM_Auk_"), TEXT("SM_Tern_"), TEXT("SM_Pelican_")});
 		take(TEXT("/Game/Yard/Keeps"), {TEXT("SM_KpFt")});
-		take(TEXT("/Game/Yard"), {TEXT("SM_Goods"), TEXT("SM_Smelter"), TEXT("SM_Conveyor"), TEXT("SM_Silo"),
+		take(TEXT("/Game/Yard"), {TEXT("SM_Wreck"), TEXT("SM_Goods"), TEXT("SM_Smelter"), TEXT("SM_Conveyor"), TEXT("SM_Silo"),
    TEXT("SM_GlassFurnace"), TEXT("SM_PolymerReactor"), TEXT("SM_Separator"), TEXT("SM_Fabricator"),
    TEXT("SM_Assembly"), TEXT("SM_SinterPress"), TEXT("SM_Watch"), TEXT("SM_Electrolyser")});
 		take(TEXT("/Game/Play"), {TEXT("Y_lamp"), TEXT("SM_Ball")});
@@ -78,8 +78,14 @@ void UEarlyShips::Tick(float Dt) {
    registry.GetAssetsByPath(FName(folder), files);
    for (const auto& file : files) {
     const auto name = file.AssetName.ToString();
+    // The historical sets are only used by opening shots 0–2.
+    if (name == TEXT("SM_Dunes") || name == TEXT("SM_Prints") || name == TEXT("SM_Moon") ||
+        name == TEXT("SM_Flyer") || name == TEXT("SM_Lander") || name == TEXT("SM_Sputnik") ||
+        name == TEXT("SM_Rail") || name == TEXT("SM_Prop")) continue;
     if ((name.StartsWith(TEXT("SM_")) && file.PackagePath == FName(TEXT("/Game/Film"))) ||
-        name.StartsWith(TEXT("Y_")) || name == TEXT("M_air") || name == TEXT("M_planet"))
+        name == TEXT("Y_moon") || name == TEXT("Y_bell") || name == TEXT("Y_plume") ||
+        name == TEXT("Y_sundisc") || name == TEXT("M_flame") || name == TEXT("M_glow") ||
+        name == TEXT("M_air") || name == TEXT("M_planet"))
      paths.Add(file.GetSoftObjectPath());
    }
   }

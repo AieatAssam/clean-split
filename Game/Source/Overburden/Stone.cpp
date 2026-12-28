@@ -24,6 +24,29 @@ static int32 OldLip = 0; static FAutoConsoleVariableRef OldLipVar(TEXT("ob.OldLi
 static constexpr int32 OldCut = 0, OldLip = 0;
 #endif
 std::atomic<bool> Stone::Calm{false};
+
+// A split can schedule fragments after the pilot has already left the rock.
+// Keep task handles even when the corresponding future has been discarded.
+static FCriticalSection StoneLock;
+static TArray<UE::Tasks::FTask> StoneJobs;
+void Stone::Track(UE::Tasks::FTask task) {
+	FScopeLock lock(&StoneLock);
+	StoneJobs.RemoveAllSwap([](const UE::Tasks::FTask& job) { return job.IsCompleted(); });
+	StoneJobs.Add(MoveTemp(task));
+}
+void Stone::FinishJobs() {
+	// Never hold the lock across Wait. A worker may enqueue the second half
+	// of a split while we wait for the first half to finish.
+	for (;;) {
+		TArray<UE::Tasks::FTask> pending;
+		{
+			FScopeLock lock(&StoneLock);
+			if (StoneJobs.IsEmpty()) return;
+			pending = MoveTemp(StoneJobs);
+		}
+		for (auto& job : pending) job.Wait();
+	}
+}
 Stone::Brisk::Brisk() : T(IsInGameThread() || Calm ? nullptr : FRunnableThread::GetRunnableThread()), Was(T ? T->GetThreadPriority() : TPri_Normal) { if (T && Was != TPri_Normal) T->SetThreadPriority(TPri_Normal); }
 void Stone::Brisk::Up() { if (Calm) return; const auto* job = LowLevelTasks::FTask::GetActiveTask(); if (auto* t = job && job->IsBackgroundTask() ? FRunnableThread::GetRunnableThread() : nullptr; t && t->GetThreadPriority() != TPri_Normal) t->SetThreadPriority(TPri_Normal); }  // from inside the engine's own loops, which borrow other workers. The scheduler sets them back itself after each task
 Stone::Brisk::~Brisk() { if (T && Was != TPri_Normal) T->SetThreadPriority(Was); }

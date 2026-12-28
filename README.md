@@ -34,7 +34,18 @@ FROM=0 TO=200 LIMIT=1800 NOSHOT=1 RES=1280x720 EXEC="t.MaxFPS 60" OREX="-OreEarn
 python3 tools/campaign_stalls.py "$TMPDIR/overburden/hands-keys-1280x720-0.log"
 ```
 
-The editor pilot starts a new save, takes normal job payments and plays the story flights. Between jobs it uses the pacing simulator to mine, return cargo, pay costs and run the yard on the same save. It cannot buy finished goods or submit a shared build. The pilot delivers each full bill and collects its fee in the Charter menu. Each `factory job` log entry gives the number of simulated material runs and cumulative estimated hours. Those trips run in batches, so the editor clock covers only the rendered playthrough. The frame report includes startup, film, fade and gameplay pauses over 50 ms.
+The editor pilot starts a new save, takes normal job payments and plays the story flights. Between jobs it uses the pacing simulator to mine, return cargo, pay costs and run the yard on the same save. It cannot buy finished goods or submit a shared build. The pilot delivers each full bill and collects its fee in the Charter menu. Each `factory job` log entry gives the number of simulated material runs and cumulative estimated hours. Those trips run in batches, so the editor clock covers only the rendered playthrough. The frame report includes startup, film, fade and gameplay pauses over 50 ms. It lists the game-thread cost of each landing separately, including the rules, rock updates, cleanup and save. For a shorter replay of the room reveal and freight return, use `FROM=110 TO=112 OREX="-OreInquiry"` in the command above. This starts from a staged checkpoint. Leave screenshots off for timing runs.
+
+To measure the packaged Mac game without the editor, use the test pilot's wall-clock report. This example runs from the log card to the first mining site and exits while rock processing can still be active. Confirm the process exits successfully as well as checking the report. For the freight mission, change the range to 110 through 112.
+
+```sh
+tag="profile-$$-$(date +%s)"
+"Build/Mac/Clean Split.app/Contents/MacOS/Overburden-Mac-Shipping" /Game/Maps/Play \
+  -game -RenderOffscreen -ResX=1280 -ResY=720 -ForceRes -OrePlay -OreHand=keys \
+  -OreFrom=21 -OreTo=100 -OreInquiry -OreNoShot -OreSave="$tag" -OreTag="$tag" \
+  -OreSeed=4242 -nosound -unattended -nosplash &&
+python3 tools/campaign_stalls.py "$HOME/Library/Containers/com.overburden.game/Data/Library/Application Support/Epic/Overburden/Saved/OreShots/play_keys$tag/play.txt"
+```
 
 For a standalone economy test, compile `tests/pacing.cpp` with `Game/Source/Overburden/Rules/Rules.cpp` under C++20 and run the executable with `factory 4242`. This route starts without Rosa's tutorial or job payments. Change the seed to check different sequences of market events and mining outcomes.
 

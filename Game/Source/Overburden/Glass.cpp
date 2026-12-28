@@ -95,12 +95,19 @@ void UGlassLook::Mirror(AOrePawn* p, float Dt) {
 		for (auto& c : Crews) { auto* q = c.Cab.Get(); if (!q || q->GetOwner() == p || !q->IsVisible() || q->bHiddenInGame) continue; const double d = FVector::Dist(q->Bounds.Origin, eye); if (d < best) { best = d; cab = q; } }
 		static UMaterialParameterCollection* env = nullptr; if (!env) { env = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Play/MPC_Env")); if (env) env->AddToRoot(); }
 		if (cab && env) { const FLinearColor s = UKismetMaterialLibrary::GetVectorParameterValue(w, env, TEXT("EnvSun")); want = FString::Printf(TEXT("film|%d|%.2f,%.2f,%.2f"), hull, s.R, s.G, s.B); }
-	} else if (p->Mode == EMode::Docked) want = FString::Printf(TEXT("pad|%d"), hull);
+	} else if (p->Mode == EMode::Docked) want = FString::Printf(TEXT("pad|%d|%d|%d|%d"), hull, int(g->S.phase), int(g->S.yard.size()), int(g->S.sails));
 	else if (p->Mode == EMode::Flying) {
 		for (int i = 0; i < int(g->S.sites.size()) && i < g->Rocks.Num(); i++) { auto* m = g->Rocks[i].Mesh; if (m && m->IsVisible() && FVector::Dist(p->GetActorLocation(), m->Bounds.Origin) - g->S.sites[i].radius * 100 < 4000) want = FString::Printf(TEXT("rock|%d|%d"), hull, i); }
 	}
 	const bool busy = !film && (p->Cutting || p->Heating || p->Work);  /* never while she is cutting */
 	if (Face < 0) {
+		// After one mining stop the other atlas often still holds this berth.
+		// Never swap into a partial capture (its key is cleared at face zero).
+		if (want.StartsWith(TEXT("pad|")) && Have[1 - Front] == want && Have[Front] != want && cab &&
+			FVector::DistSquared(cab->Bounds.Origin, FVector(Mid[1-Front])) < 100.) {
+			Front = 1 - Front;
+			Still = 0;
+		}
 		/* at a rock only once she has slowed, and again when she has come well on from where the last one was taken */
 		const bool rock = want.StartsWith(TEXT("rock")); const bool stale = want != Have[Front] || (rock && cab && FVector::Dist(cab->Bounds.Origin, FVector(Mid[Front].X, Mid[Front].Y, Mid[Front].Z)) > 1200);
 		if (!want.IsEmpty() && stale && !busy && cab && (!rock || p->Vel.Size() < 150) && FMath::Abs(Mix - Front) < .001f) {
@@ -133,7 +140,13 @@ void UGlassLook::Mirror(AOrePawn* p, float Dt) {
 	}
 	/* over to the new one without a jump; a picture of another boat, or of the film, is put away */
 	Mix = FMath::FInterpConstantTo(Mix, float(Front), Dt, film ? 2.5f : 1.f);
-	for (int i = 0; i < 2; i++) { const bool good = !Have[i].IsEmpty() && Have[i].Contains(FString::Printf(TEXT("|%d"), hull)) && (film ? Have[i] == want : !Have[i].StartsWith(TEXT("film"))); Weight[i] = FMath::FInterpConstantTo(Weight[i], good ? 1.f : 0.f, Dt, film ? 4.f : 1.5f); }
+	const FString padKey = FString::Printf(TEXT("pad|%d|"), hull);
+	const FString rockKey = FString::Printf(TEXT("rock|%d|"), hull);
+	for (int i = 0; i < 2; i++) {
+		const bool good = film ? (!want.IsEmpty() && Have[i] == want)
+			: Have[i].StartsWith(padKey) || Have[i].StartsWith(rockKey);
+		Weight[i] = FMath::FInterpConstantTo(Weight[i], good ? 1.f : 0.f, Dt, film ? 4.f : 1.5f);
+	}
 	auto give = [&](UStaticMeshComponent* c) { auto four = [c](int at, const FVector4& v) { c->SetCustomPrimitiveDataVector4(at, v); }; four(4, FVector4(Mid[0].X, Mid[0].Y, Mid[0].Z, Weight[0])); four(8, Box[0]); four(12, FVector4(Mid[1].X, Mid[1].Y, Mid[1].Z, Weight[1])); four(16, Box[1]); four(20, FVector4(Mix, 0, 0, 0)); };
 	for (auto& c : Crews) if (auto* q = c.Cab.Get()) give(q);
 	/* what a capture costs, as the worst frame while it is being taken against the frames before it */
