@@ -88,7 +88,17 @@ constexpr double LoadShare = .3;  // of the best rock for that ore, so that a lo
 std::string OneMore(const State& s) {
 	using namespace ahead; 	if (s.book.trips < 1) return ""; State t = s; t.news.clear(); double left = std::max(0., StoreCap(s) - Stored(s)), all = 0; for (double x : s.book.haul) all += x; const double fit = all > left ? left / all : 1; for (int i = 0; i < NRaw; i++) t.store[i] += s.book.haul[i] * fit; for (int i = 0; i < NRocks; i++) t.know[i] += 2 * std::floor(s.book.learn[i]);
 	std::string best; double top = 0; auto say = [&](double weight, const std::string& x) { if (weight > top) { top = weight; best = x; } };
-	for (int i = 0; i < NUnlocks; i++) { const auto& d = Unlocks[i]; if (!Allows(s, U(i)) || !CanUnlock(s, U(i)) || Rank(t, d.rock) < d.rank || t.store[int(d.part)] < d.parts) continue; State q = t; for (int k = 1; k < NRaw; k++) { const double keep = k == int(d.part) ? d.parts : 0, n = std::min(s.book.haul[k] * fit * Sure, q.store[k] - keep); if (n > 0) Sell(q, Item(k), n); } if (!CanUnlock(q, U(i))) say(d.credits, "One more load buys " + Title(U(i)) + "."); }
+	for (int i = 0; i < NUnlocks; i++) { const auto& d = Unlocks[i]; if (!Allows(s, U(i)) || !CanUnlock(s, U(i)) || Rank(t, d.rock) < d.rank || t.store[int(d.part)] < d.parts) continue;
+		// A single rich seam can keep the rolling average high for several trips.
+		const int part = int(d.part);
+		if (part < NRaw && d.parts > s.store[part] &&
+			s.store[part] + std::min(s.slip.ore[part], s.book.haul[part] * fit) * Sure < d.parts) continue;
+		if (d.parts > s.store[part]) {
+			if (s.cash >= d.credits && Rank(s, d.rock) >= d.rank)
+				say(d.credits, "Bring back " + Of(d.part, std::ceil(d.parts - s.store[part])) + " for " + Title(U(i)) + ".");
+			continue;
+		}
+		State q = t; for (int k = 1; k < NRaw; k++) { const double keep = k == int(d.part) ? d.parts : 0, n = std::min(s.book.haul[k] * fit * Sure, q.store[k] - keep); if (n > 0) Sell(q, Item(k), n); } if (!CanUnlock(q, U(i))) say(d.credits, "One more load buys " + Title(U(i)) + "."); }
 	auto need = [&](const std::array<Stack, 4>& want, const std::array<double, 4>& given) { bool was = true, now = true; for (int k = 0; k < 4; k++) if (want[k].n > 0) { const double m = want[k].n - given[k] - 1e-6; was &= s.store[int(want[k].item)] >= m; now &= t.store[int(want[k].item)] >= m; } return now && !was; };
 	if (s.phase < NPhases && need(Phases[s.phase].need, s.given)) say(1e7, std::string("One more load finishes the ") + Low(Phases[s.phase].name) + "."); if (s.phase > 0 && s.sails < NSails && need(SailNeed(s.sails), s.sailGiven)) say(SailReward(s) * .5, "One more load finishes lead sail " + std::to_string(s.sails + 1) + ".");
 	if (Has(s, U::Works)) for (int w = 0; w < NWorks; w++) if (const int k = s.works[w].stage; k < NStages && need(Works_[w].stages[k].need, s.works[w].given)) say(WorkReward(w, k), std::string("One more load has everything for the ") + Works_[w].name + ", " + Low(Works_[w].stages[k].name) + ".");

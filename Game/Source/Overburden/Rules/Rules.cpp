@@ -96,7 +96,9 @@ void Sound(State& s, Crack& c, Site* site, int points) {
 }
 std::string Echo(const State& s, const Site& t) {
 	if (t.mark && t.heard >= 4 && t.mark != 11) return t.mark == 6 ? "Hollow" : "Solid ice"; if (t.mark && t.heard > 0 && t.mark != 11) return "Odd echo";
-	int h = t.heard; if (h < 1) return Has(s, U::DeepEar) && t.vein != Item::Rock ? std::string(TierNames[int(Items[int(t.vein)].tier)]) + " echo" : "Not sounded"; if (t.vein == Item::Rock || t.left <= 0) return h < 2 ? "Faint echo" : "No vein";
+	if (t.saved && t.zone > 0 && t.vein != Item::Rock && t.left > 0 && t.heard < 4 && t.named < 0 && !t.mark && Has(s, U::Fabrication))
+  return std::string(Items[int(t.vein)].name) + ". Sound four times for tonnage.";
+ int h = t.heard; if (h < 1) return Has(s, U::DeepEar) && t.vein != Item::Rock ? std::string(TierNames[int(Items[int(t.vein)].tier)]) + " echo" : "Not sounded"; if (t.vein == Item::Rock || t.left <= 0) return h < 2 ? "Faint echo" : "No vein";
 	if (h < 2) return "Faint echo"; auto tier = std::string(TierNames[int(Items[int(t.vein)].tier)]); if (h < 4) return tier + " vein"; char b[96]; std::snprintf(b, 96, "%s, about %.2g t", Items[int(t.vein)].name, t.left); return b;
 }
 bool Heat(State& s, Crack& c, double dt, double focus) {
@@ -180,23 +182,93 @@ bool Joins(const State& s, M m, int x, int y, int turn) {
 	const Machine me{m, x, y, turn}; for (size_t k = 0; k < q.size(); k++) if (Carries(s.yard[q[k]].type)) { if (Touch(s.yard[q[k]], me, 0)) return true; for (int j = 0; j < n; j++) if (!live[j] && Touch(s.yard[q[k]], s.yard[j], 0)) { live[j] = 1; q.push_back(j); } } return false;
 }
 static void Trouble(State&, double); static void Work(State&, Outpost&, double); static void Late(State&, double);
+// Between opening the Shade and deploying the first rig, a drone batch
+// must not spend the parts needed at the far end of the flight.
+static double RigStock(const State& s, Item item) {
+ if (s.phase != 2 || !s.outposts.empty() || !Has(s, U::Outposts)) return 0;
+ return item == Item::Frame ? 3 : item == Item::Motor ? 1 : 0;
+}
+// Decimal recipes can leave 1.1999999999999997 t for a 1.2 t batch.
+bool HasInputs(const State& s, const RecipeDef& r) {
+ for (auto input : r.in)
+  if (input.n > 0 && s.store[int(input.item)] - RigStock(s,input.item) + 1e-8 < input.n) return false;
+ return true;
+}
+static bool StartBatch(State& s, const RecipeDef& r) {
+ if (!HasInputs(s, r)) return false;
+ for (auto input : r.in) if (input.n > 0) {
+  auto& stock = s.store[int(input.item)];
+  stock = std::max(0., stock - input.n);
+ }
+ return true;
+}
+// Work back from finished goods to ore, rounding up whole batches. Credit
+// each unit in stock or in a running machine once, even across shared inputs.
+std::array<double,NItems> OrderShortfall(const State& s) {
+ std::array<double,NItems> missing{};
+ if (s.phase >= NPhases) return missing;
+ auto free = s.store;
+ for (auto part : {Item::Frame, Item::Motor}) free[int(part)] = std::max(0., free[int(part)] - RigStock(s,part));
+ for (const auto& m : s.yard) if (m.recipe >= 0 && m.has) {
+  const auto& r = Recipes[m.recipe];
+  free[int(r.out)] += r.n;
+ }
+ auto require = [&](auto&& self, Item item, double n) -> void {
+  const int i = int(item);
+  free[i] -= n;
+  if (free[i] >= -1e-8) return;
+  for (int k = 0; k < FirstAlt; ++k) {
+   const auto& r = Recipes[k];
+   if (r.out != item) continue;
+   const double batches = std::ceil((-free[i] - 1e-8) / r.n);
+   free[i] += batches * r.n;
+   missing[i] += batches * r.n;
+   for (auto q : r.in) if (q.n > 0) self(self, q.item, batches * q.n);
+   return;
+  }
+  missing[i] = -free[i];
+ };
+ for (int k = 0; k < 4; ++k) {
+  auto q = Phases[s.phase].need[k];
+  if (q.n > s.given[k]) require(require, q.item, q.n - s.given[k]);
+ }
+ return missing;
+}
 void Tick(State& s, double dt) {
 	if (dt <= 0) return; s.hours += dt; int n = int(s.yard.size()); std::vector<char> live(n, 0); std::vector<int> q;
 	for (int i = 0; i < n; i++) if (s.yard[i].type == M::Hopper) { live[i] = 1; q.push_back(i); }
 	auto carries = [&](int i) { M t = s.yard[i].type; return t == M::Conveyor || t == M::Hopper || t == M::Silo; };
 	for (size_t k = 0; k < q.size(); k++) if (carries(q[k])) for (int j = 0; j < n; j++) if (!live[j] && Touch(s.yard[q[k]], s.yard[j], 0)) { live[j] = 1; q.push_back(j); }
-	double make = 0, use = 0; std::vector<char> on(n, 0); std::vector<double> cool(n, 0);
+	const bool queue = s.queueOrder && s.phase < NPhases;
+ auto pending = queue ? OrderShortfall(s) : std::array<double,NItems>{};
+ double make = 0, use = 0; std::vector<char> on(n, 0); std::vector<double> cool(n, 0);
 	for (int i = 0; i < n; i++) {
 		auto& m = s.yard[i]; const auto& d = Machines[int(m.type)]; m.rate = 0; m.why = ""; if (m.health < .35) { m.why = "Damaged"; continue; } if (s.shut && m.type != M::Radiator && m.type != M::Conveyor && d.power < 0) { m.why = "Shut down"; continue; }
 		if (d.power > 0) { make += d.power * (m.type == M::Solar && s.dust > 0 && !Near(s, i, M::Fence, 5) ? .5 : 1) * (m.type == M::Solar ? 1 + .25 * Stage(s, 0) : 1); on[i] = 1; m.rate = 1; continue; }
 		if (m.type == M::Conveyor || m.type == M::Radiator || m.type == M::Net || m.type == M::Wall || m.type == M::Decoy) continue; if (m.type == M::Fence || m.type == M::Vault || m.type == M::Watch) { on[i] = 1; use -= d.power; continue; } if (!live[i]) { m.why = "Not joined to a hopper"; continue; }
 		if (m.type == M::AutoCutter && StoreCap(s) - Stored(s) < 1) { m.why = "Storage full"; continue; }
-		if (m.recipe >= 0 && Has(s, U::Foreman) && !m.has) {  // move to whatever is furthest below its stock level
-			double worst = 1; for (int r = 0; r < int(Recipes.size()); r++) { int o = int(Recipes[r].out); if (Recipes[r].at != m.type || !RecipeAllowed(s, r) || s.keep[o] <= 0) continue; bool ok = true; for (auto x : Recipes[r].in) ok &= s.store[int(x.item)] >= x.n; double f = s.store[o] / s.keep[o]; if (ok && f < worst) { worst = f; m.recipe = r; } }
+		if (queue && m.recipe >= 0 && !m.has) {
+   int next = -1;
+   for (int k = FirstAlt - 1; k >= 0; --k) {
+    const auto& r = Recipes[k];
+    if (r.at != m.type || pending[int(r.out)] <= 1e-8) continue;
+    if (HasInputs(s,r)) { next = k; break; }
+   }
+   if (next < 0) { m.why = "Waiting for charter work"; continue; }
+   m.recipe = next;
+  }
+  if (!queue && m.recipe >= 0 && Has(s, U::Foreman) && !m.has) {  // move to whatever is furthest below its stock level
+			double worst = 1; for (int r = 0; r < int(Recipes.size()); r++) { int o = int(Recipes[r].out); if (Recipes[r].at != m.type || !RecipeAllowed(s, r) || s.keep[o] <= 0) continue; bool ok = HasInputs(s, Recipes[r]); double f = s.store[o] / s.keep[o]; if (ok && f < worst) { worst = f; m.recipe = r; } }
 		}
 		if (m.recipe >= 0 && !m.has) {
 			const auto& r = Recipes[m.recipe]; if (int(r.out) < int(Item::Frame) && StoreCap(s) - Stored(s) < r.n && r.n > r.in[0].n) { m.why = "Storage full"; continue; }
-			bool ok = true; for (auto x : r.in) if (x.n > 0 && s.store[int(x.item)] < x.n) { ok = false; m.why = "Waiting for input"; } if (!ok) continue; for (auto x : r.in) s.store[int(x.item)] -= x.n; m.has = true;
+			if (!StartBatch(s, r)) {
+    m.why = "Waiting for input";
+    for (auto input : r.in) if (input.n > 0 && RigStock(s,input.item) > 0 && s.store[int(input.item)] >= input.n && s.store[int(input.item)] < input.n + RigStock(s,input.item))
+     m.why = "Parts reserved for first rig";
+    continue;
+   }
+   m.has = true; if (queue) pending[int(r.out)] -= r.n;
 		}
 		on[i] = 1; use -= d.power * std::pow(m.clock, 1.32);
 	}
@@ -209,11 +281,15 @@ void Tick(State& s, double dt) {
 		auto& m = s.yard[i]; const auto& d = Machines[int(m.type)]; double h = d.heat > 0 ? std::clamp(cool[i] / (d.heat * std::pow(m.clock, 1.32)), .2, 1.) : 1; m.rate = h * (d.power < 0 ? p : 1) * m.clock; if (h < .99) m.why = "Running hot: add radiators"; else if (d.power < 0 && p < .99) m.why = "Short of power";
 		if (m.type == M::AutoCutter) { static const double mix[5] = {.3, .16, .2, .14, .2}; for (int k = 0; k < 5; k++) s.store[k] += mix[k] * .16 * dt * m.rate; s.wake += .05 * dt; }
 		if (m.recipe < 0) continue; const auto& r = Recipes[m.recipe]; m.done += dt * m.rate * Pace(s, m.type) / r.hours; s.wake += .02 * dt * m.rate;
-		while (m.done >= 1 && m.has) { m.done -= 1; s.store[int(r.out)] += r.n; s.made[int(r.out)] += r.n; m.has = true; for (auto x : r.in) if (x.n > 0 && s.store[int(x.item)] < x.n) m.has = false; if (m.has) for (auto x : r.in) s.store[int(x.item)] -= x.n; else m.done = 0; }
+		while (m.done >= 1 && m.has) { m.done -= 1; s.store[int(r.out)] += r.n; s.made[int(r.out)] += r.n; m.has = !queue && StartBatch(s, r); if (!m.has) m.done = 0; }
 	}
 	bool driver = false; for (int i = 0; i < n; i++) driver |= s.yard[i].type == M::MassDriver && s.yard[i].rate > .5;
 	for (int i = 0; i < NItems; i++) s.demand[i] = std::min(1., s.demand[i] + .003 * dt * (driver ? 2 : 1) * Water(s).market);
-	if (Has(s, U::StandingOrders)) for (int i = int(Item::Water); i < NItems; i++) if (s.keep[i] > 0 && i != int(Item::Drone) && s.store[i] > s.keep[i] && s.demand[i] > .6) Sell(s, Item(i), std::min(s.store[i] - s.keep[i], Items[i].depth * .02 * dt));
+	if (!queue && Has(s, U::StandingOrders)) for (int i = int(Item::Water); i < NItems; ++i) {
+  const double extra = s.store[i] - std::max(s.keep[i], RigStock(s,Item(i)));
+  if (s.keep[i] > 0 && i != int(Item::Drone) && extra > 0 && s.demand[i] > .6)
+   Sell(s, Item(i), std::min(extra, Items[i].depth * .02 * dt));
+ }
 	Late(s, dt); Trouble(s, dt); for (auto& o : s.outposts) Work(s, o, dt);
 	if (s.split) for (auto& m : s.yard) m.health = std::min(1., m.health + .004 * dt);
 	if (s.drones[2] > 0) for (auto& m : s.yard) m.health = std::min(1., m.health + .01 * dt * s.drones[2]);
@@ -316,7 +392,7 @@ bool Assign(State& s, int j, int d) {
 // ---------------------------------------------------------------- the field
 double Dist(const Site& t) { return std::sqrt(t.x * t.x + t.y * t.y + t.z * t.z); }
 static Item Vein(State& s, Rock r, int zone) {
-	const auto& z = Zones[zone]; const double ear = 1 + .06 * Stage(s, 4); if (Rand(s) > z.vein * ear) return Item::Rock; double w[8], sum = 0; for (int i = 0; i < 8; i++) { w[i] = Rocks[int(r)].veins[i] * z.tier[int(Items[5 + i].tier)] * (Items[5 + i].tier >= Tier::Rare ? 1 + .12 * Stage(s, 4) : 1); sum += w[i]; }
+	const auto& z = Zones[zone]; const double ear = 1 + .06 * Stage(s, 4); if (Rand(s) > z.vein * ear) return Item::Rock; double w[8], sum = 0; for (int i = 0; i < 8; i++) { w[i] = Rocks[int(r)].veins[i] * z.tier[int(Items[5 + i].tier)] * (Items[5 + i].tier >= Tier::Rare ? 1 + .16 * Stage(s, 4) : 1); sum += w[i]; }
 	double k = Rand(s) * sum; for (int i = 0; i < 8; i++) { if (w[i] > 0 && k < w[i]) return Item(5 + i); k -= w[i]; } return Item::Rock;
 }
 Spot Place(State& s, int zone) {  // the Shoals ring the yard; every region past them lies one way out, so it is a place and not a distance
@@ -328,7 +404,7 @@ static Site NewSite(State& s, int zone) {
 	static const double odds[NZones][NRocks] = {{.40, .24, .20, .16, 0, 0}, {.16, .20, .18, .20, .18, .08}, {.10, .20, .16, .22, .16, .16}, {.06, .18, .14, .22, .20, .20}};
 	double k = Rand(s); int r = 0; while (r < NRocks - 1 && k > odds[zone][r]) k -= odds[zone][r++]; Site t{Rock(r), zone, Grade::Normal, 0, 0, 0, 0, 0}; k = Rand(s); t.grade = k < .3 ? Grade::Poor : k < .82 ? Grade::Normal : Grade::Rich;
 	const Spot at = Place(s, zone); t.x = at.x; t.y = at.y; t.z = at.z; t.radius = 7 + 16 * Rand(s) * Rand(s); t.tonnes = 24 + t.radius * 5; t.vein = Vein(s, t.rock, zone);
-	if (t.vein != Item::Rock) { static const double size[] = {0, 5, 2.6, .3, .07}; t.left = size[int(Items[int(t.vein)].tier)] * (.6 + .8 * Rand(s)) * (t.grade == Grade::Rich ? 1.5 : 1); } t.heard = (Stage(s, 4) + 1) / 2; return t;
+	if (t.vein != Item::Rock) { static const double size[] = {0, 9, 4, .3, .07}; t.left = size[int(Items[int(t.vein)].tier)] * (.6 + .8 * Rand(s)) * (t.grade == Grade::Rich ? 1.5 : 1); } t.heard = (Stage(s, 4) + 1) / 2; return t;
 }
 // Gunnel's marked rocks: one in each region past the Shoals. Saves from before they existed get them when they load.
 static void Marks(State& s) {
@@ -347,7 +423,31 @@ void MakeField(State& s, int zone) {
   }
   }  // a fair first rock with something to find, and the iron for the smelter, on the chart from the start
 	for (int i = 0; i < 3; i++) { const Spot at = Place(s, zone); int p = FirstAlt + int(Rand(s) * (NRecipes - FirstAlt)), q; do q = FirstAlt + int(Rand(s) * (NRecipes - FirstAlt)); while (q == p); s.wrecks.push_back({zone, at.x, at.y, at.z, p, q}); }
-	s.fieldsMade = zone + 1; Marks(s);
+	// The construction survey identifies industrial seams, not their grade.
+ // Keep the host rock and vein compatible. No soundings or cargo are credited.
+ const auto seam = [&](int slot, Rock host, Item mineral, double tonnes) {
+  auto& site = s.sites[s.sites.size() - 1 - slot];
+  site.saved = true;
+  site.rock = host;
+  site.vein = mineral;
+  site.left = tonnes;
+ };
+ if (zone == 1) {
+  seam(0, Rock::Metal, Item::Sulfide, 14);
+  seam(1, Rock::Icy, Item::Ammonia, 6);
+ } else if (zone == 2) {
+  seam(0, Rock::Metal, Item::Chromite, 14);
+  seam(1, Rock::Monolith, Item::RareEarth, 6);
+  seam(2, Rock::Rubble, Item::Sulfide, 14);
+ } else if (zone == 3) {
+  seam(0, Rock::Metal, Item::PgmOre, 8);
+  seam(1, Rock::Monolith, Item::Lonsdaleite, .4);
+  seam(2, Rock::Metal, Item::Chromite, 16);
+  seam(3, Rock::Rubble, Item::Sulfide, 10);
+  // A burst destroys diamond. Leave a second independent face to cut.
+  seam(4, Rock::Metal, Item::Lonsdaleite, .35);
+ }
+ s.fieldsMade = zone + 1; Marks(s);
 }
 static void Charted(State&);
 void Refresh(State& s) {
@@ -361,7 +461,7 @@ bool Give(State& s, int k, double n) {
 	if (s.phase >= NPhases || k < 0 || k > 3) return false; auto q = Phases[s.phase].need[k]; n = std::min({n, q.n - s.given[k], s.store[int(q.item)]}); if (n <= 0) return false; s.supplied += n * Items[int(q.item)].price; s.store[int(q.item)] -= n; s.given[k] += n; return true;
 }
 bool PhaseReady(const State& s) { if (s.phase >= NPhases) return false; for (int k = 0; k < 4; k++) if (s.given[k] + 1e-6 < Phases[s.phase].need[k].n) return false; return true; }
-static bool FinishPhase(State& s, double fee) { Earn(s, fee); s.news.push_back({std::string(Phases[s.phase].name) + " finished. " + Phases[s.phase].what, s.hours}); s.phase++; Fresh(s); s.given.fill(0); if (s.phase < NZones) MakeField(s, s.phase); return true; }
+static bool FinishPhase(State& s, double fee) { s.queueOrder = false; Earn(s, fee); s.news.push_back({std::string(Phases[s.phase].name) + " finished. " + Phases[s.phase].what, s.hours}); s.phase++; Fresh(s); s.given.fill(0); if (s.phase < NZones) MakeField(s, s.phase); return true; }
 bool Advance(State& s) { return PhaseReady(s) && FinishPhase(s, Phases[s.phase].reward); }
 // Credit parts already delivered. The partner keeps other deliveries on site.
 double PartnerParts(const State& s) {
@@ -501,7 +601,24 @@ static std::string LeadFor(const State& s, const std::array<Stack, 4>& need, con
 }
 std::string Lead(const State& s, bool sail) {
 	if (sail ? s.sails >= NSails : s.phase >= NPhases) return "";
-	return sail ? LeadFor(s, SailNeed(s.sails), s.sailGiven, "Awning", "Everything is in. Send the sail.") : LeadFor(s, Phases[s.phase].need, s.given, "charter", "Everything is in. Finish it on the charter page.");
+	if (!sail && s.queueOrder && !PhaseReady(s)) {
+  const auto missing = OrderShortfall(s);
+  for (int k = 0; k < 4; ++k) {
+   const auto q = Phases[s.phase].need[k];
+   if (q.n > s.given[k] + 1e-6 && s.store[int(q.item)] >= q.n - s.given[k])
+    return "Deliver " + Much(q.item, q.n - s.given[k]) + " under Charter, To build.";
+  }
+  for (int k = 0; k < FirstAlt; ++k) {
+   const auto& r = Recipes[k];
+   if (missing[int(r.out)] <= 1e-6) continue;
+   if (std::none_of(s.yard.begin(), s.yard.end(), [&](const Machine& m) { return m.type == r.at; }))
+    return "For " + Lower(Items[int(r.out)].name) + ", " + (Allowed(s,r.at) ? "build" : "unlock") + " the " + Lower(Machines[int(r.at)].name) + ".";
+  }
+  for (int i = 1; i < NRaw; ++i) if (missing[i] > 1e-6)
+   return "Bring back " + Much(Item(i), missing[i]) + " for the charter queue.";
+  return "Check the deck for stalled machines. Deliver finished batches under Charter.";
+ }
+ return sail ? LeadFor(s, SailNeed(s.sails), s.sailGiven, "Awning", "Everything is in. Send the sail.") : LeadFor(s, Phases[s.phase].need, s.given, "charter", "Everything is in. Finish it on the charter page.");
 }
 std::string LeadWork(const State& s, int w) {
 	if (w < 0 || w >= NWorks || Stage(s, w) >= NStages) return "";
@@ -532,7 +649,19 @@ static void Late(State& s, double dt) {
 	if (Stage(s, 2)) { const double room = std::max(0., StoreCap(s) - Stored(s)), want = 12. * Stage(s, 2) - s.store[int(Item::Ice)]; if (want > 0) s.store[int(Item::Ice)] += std::min({want, room, .06 * Stage(s, 2) * dt}); }
 	if (s.line < 0 || !Has(s, U::SecondYard)) return;
 	const auto& r = Recipes[s.line]; const double go = std::max(0., dt - s.lineWait); s.lineWait = std::max(0., s.lineWait - dt); if (go <= 0) return;
-	auto take = [&]() { for (auto q : r.in) if (q.n > 0 && s.store[int(q.item)] - s.keep[int(q.item)] < q.n) return false; for (auto q : r.in) s.store[int(q.item)] -= q.n; return true; };
+	auto take = [&]() {
+  for (auto input : r.in) if (input.n > 0) {
+   const int i = int(input.item);
+   const double keep = std::max(s.keep[i], RigStock(s,input.item));
+   if (s.store[i] - keep + 1e-8 < input.n) return false;
+  }
+  if (!StartBatch(s,r)) return false;
+  for (auto input : r.in) if (input.n > 0) {
+   const int i = int(input.item);
+   s.store[i] = std::max({s.store[i], s.keep[i], RigStock(s,input.item)});
+  }
+  return true;
+ };
 	if (!s.lineHas) s.lineHas = take(); if (!s.lineHas) return; s.lineDone += go * LineRate / r.hours;
 	while (s.lineDone >= 1 && s.lineHas) { s.lineDone -= 1; s.store[int(r.out)] += r.n; s.made[int(r.out)] += r.n; s.lineHas = take(); } if (!s.lineHas) s.lineDone = 0;
 }
@@ -752,7 +881,7 @@ const char* CanMount(const State& s, int b, int w) {
 bool Mount(State& s, int b, int w) { if (CanMount(s, b, w)) return false; if (s.way[b]) s.cash -= Benches[b].fee; s.way[b] = w; s.fuel = std::min(s.fuel, TankCap(s)); return true; }
 // ---------------------------------------------------------------- save: named lines, so old saves survive new items
 std::string Save(const State& s) {
-	std::ostringstream o; o.precision(17); o << "overburden 1\n"; o << "n " << s.hours << ' ' << s.cash << ' ' << s.lien << ' ' << s.fuel << ' ' << s.hull << ' ' << s.toolHeat << ' ' << s.foam << ' ' << s.rng << ' ' << s.cracks << ' ' << s.clean << ' ' << s.bursts << ' ' << s.rescues << ' ' << s.filled << ' ' << s.streak << '\n'; o << "t " << int(s.threat) << ' ' << s.threatAt << ' ' << s.wake << ' ' << s.dust << ' ' << s.threatSide << ' ' << s.threatSize << ' ' << s.shut << ' ' << s.struck << ' ' << s.stopped << ' ' << s.stolen << ' ' << s.bright << '\n'; o << "h " << s.ship << ' ' << s.slabs << '\n'; o << "p " << s.phase << ' ' << s.fieldsMade << ' ' << s.given[0] << ' ' << s.given[1] << ' ' << s.given[2] << ' ' << s.given[3] << '\n';
+	std::ostringstream o; o.precision(17); o << "overburden 1\n"; o << "n " << s.hours << ' ' << s.cash << ' ' << s.lien << ' ' << s.fuel << ' ' << s.hull << ' ' << s.toolHeat << ' ' << s.foam << ' ' << s.rng << ' ' << s.cracks << ' ' << s.clean << ' ' << s.bursts << ' ' << s.rescues << ' ' << s.filled << ' ' << s.streak << '\n'; o << "t " << int(s.threat) << ' ' << s.threatAt << ' ' << s.wake << ' ' << s.dust << ' ' << s.threatSide << ' ' << s.threatSize << ' ' << s.shut << ' ' << s.struck << ' ' << s.stopped << ' ' << s.stolen << ' ' << s.bright << '\n'; o << "h " << s.ship << ' ' << s.slabs << '\n'; o << "p " << s.phase << ' ' << s.fieldsMade << ' ' << s.given[0] << ' ' << s.given[1] << ' ' << s.given[2] << ' ' << s.given[3] << '\n'; if (s.queueOrder) o << "queue 1\n";
 	for (auto& t : s.sites) o << "s " << int(t.rock) << ' ' << t.zone << ' ' << int(t.grade) << ' ' << t.x << ' ' << t.y << ' ' << t.z << ' ' << t.radius << ' ' << t.tonnes << ' ' << int(t.vein) << ' ' << t.left << ' ' << t.heard << ' ' << t.saved << ' ' << t.mark << '\n'; for (auto& w : s.wrecks) o << "w " << w.zone << ' ' << w.x << ' ' << w.y << ' ' << w.z << ' ' << w.a << ' ' << w.b << ' ' << w.done << '\n';
 	for (auto& p : s.outposts) { o << "o " << p.site << ' ' << p.shields << ' ' << p.stored << ' ' << p.health; for (double x : p.ore) o << ' ' << x; o << '\n'; } for (int i = 0; i < NRecipes; i++) if (s.drawings[i]) o << "r " << i << '\n'; for (int i = 0; i < NItems; i++) if (s.found[i]) o << "f " << i << '\n';
 	for (int i = 0; i < NItems; i++) o << "i " << i << ' ' << s.store[i] << ' ' << s.hold[i] << ' ' << s.demand[i] << ' ' << s.keep[i] << ' ' << s.made[i] << ' ' << s.mined[i] << '\n';
@@ -788,7 +917,8 @@ bool LoadState(State& out, const std::string& t) {
 		else if (k == "i") { l >> a; if (!ok(NItems)) return false; l >> s.store[a] >> s.hold[a] >> s.demand[a] >> s.keep[a] >> s.made[a] >> s.mined[a]; }
 		else if (k == "t") { l >> a; if (!ok(5)) return false; s.threat = Threat(a); l >> s.threatAt >> s.wake >> s.dust >> s.threatSide >> s.threatSize >> s.shut >> s.struck >> s.stopped >> s.stolen >> s.bright; }
 		else if (k == "a") { l >> s.sails >> s.supplied; for (double& x : s.sailGiven) l >> x; if (s.sails < 0 || s.sails > NSails) return false; }
-		else if (k == "p") { l >> s.phase >> s.fieldsMade >> s.given[0] >> s.given[1] >> s.given[2] >> s.given[3]; if (s.phase < 0 || s.phase > NPhases) return false; }
+		else if (k == "queue") l >> s.queueOrder;
+  else if (k == "p") { l >> s.phase >> s.fieldsMade >> s.given[0] >> s.given[1] >> s.given[2] >> s.given[3]; if (s.phase < 0 || s.phase > NPhases) return false; }
 		else if (k == "s") { Site q{}; int gr = 0, v = 0; l >> a >> q.zone >> gr >> q.x >> q.y >> q.z >> q.radius >> q.tonnes >> v >> q.left >> q.heard >> q.saved; if (!(l >> q.mark)) { q.mark = 0; l.clear(); } if (!ok(NRocks) || q.zone < 0 || q.zone >= NZones || gr < 0 || gr > 2 || v < 0 || v >= NRaw) return false; q.rock = Rock(a); q.grade = Grade(gr); q.vein = Item(v); s.sites.push_back(q); }
 		else if (k == "w") { Wreck w{}; l >> w.zone >> w.x >> w.y >> w.z >> w.a >> w.b >> w.done; if (w.a < FirstAlt || w.b < FirstAlt || w.a >= NRecipes || w.b >= NRecipes) return false; s.wrecks.push_back(w); }
 		else if (k == "o") { Outpost p{}; l >> p.site >> p.shields >> p.stored >> p.health; for (double& x : p.ore) l >> x; if (p.site < 0 || p.site >= int(s.sites.size())) return false; s.sites[p.site].outpost = true; s.outposts.push_back(p); }

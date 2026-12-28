@@ -78,9 +78,25 @@ void AOreGameMode::SkyOn(bool on) { StarsC->SetVisibility(on); SunC->SetVisibili
 void AOreGameMode::Dress(bool on) { CeresC->SetVisibility(on); World::Show(on); }
 void AOreGameMode::Opening(AOrePawn* p) { Film::Start(this, p); }
 void AOreGameMode::SyncYard() {
-	for (auto& c : YardC) if (c) c->DestroyComponent(); YardC.Reset(); static const TCHAR* N[] = {TEXT("Conveyor"), TEXT("Hopper"), TEXT("Silo"), TEXT("Solar"), TEXT("Radiator"), TEXT("Retort"), TEXT("Electrolyser"), TEXT("Smelter"), TEXT("GlassFurnace"), TEXT("SinterPress"), TEXT("PolymerReactor"), TEXT("Separator"), TEXT("Fabricator"), TEXT("Assembly"), TEXT("Hangar"), TEXT("MassDriver"), TEXT("AutoCutter"), TEXT("Reactor"), TEXT("Net"), TEXT("Wall"), TEXT("Fence"), TEXT("Vault"), TEXT("Watch"), TEXT("Decoy")}; static_assert(UE_ARRAY_COUNT(N) == NMachines);
+	// Preserve registered meshes, physics bodies and render proxies when a
+ // neighbour changes. A conveyor may have several arms at the same spot.
+ auto old = MoveTemp(YardC);
+ YardC.Reserve(old.Num());
+ auto retain = [&](UStaticMesh* mesh, const FTransform& pose) {
+  for (int i = 0; i < old.Num(); ++i) {
+   auto* part = old[i].Get();
+   if (IsValid(part) && part->GetStaticMesh() == mesh && part->GetComponentTransform().Equals(pose)) {
+    YardC.Add(part);
+    old.RemoveAtSwap(i, 1, EAllowShrinking::No);
+    return;
+   }
+  }
+  YardC.Add(Put(mesh, pose));
+ };
+  static const TCHAR* N[] = {TEXT("Conveyor"), TEXT("Hopper"), TEXT("Silo"), TEXT("Solar"), TEXT("Radiator"), TEXT("Retort"), TEXT("Electrolyser"), TEXT("Smelter"), TEXT("GlassFurnace"), TEXT("SinterPress"), TEXT("PolymerReactor"), TEXT("Separator"), TEXT("Fabricator"), TEXT("Assembly"), TEXT("Hangar"), TEXT("MassDriver"), TEXT("AutoCutter"), TEXT("Reactor"), TEXT("Net"), TEXT("Wall"), TEXT("Fence"), TEXT("Vault"), TEXT("Watch"), TEXT("Decoy")}; static_assert(UE_ARRAY_COUNT(N) == NMachines);
 	auto at = [&](int x, int y) { for (auto& m : S.yard) { int w, h; Size(m, w, h); if (x >= m.x && x < m.x + w && y >= m.y && y < m.y + h) return int(m.type); } return -1; };
-	for (auto& m : S.yard) { auto t = YardSpot(m.type, m.x, m.y, m.turn); YardC.Add(Put(Mesh(*(FString(TEXT("/Game/Yard/SM_")) + N[int(m.type)])), t)); if (m.type == M::Conveyor) { const int dx[] = {1, 0, -1, 0}, dy[] = {0, 1, 0, -1}; for (int k = 0; k < 4; k++) { int o = at(m.x + dx[k], m.y + dy[k]); if (o < 0 || Machines[o].power > 0 || o == int(M::Radiator) || o >= int(M::Net)) continue; YardC.Add(Put(Mesh(TEXT("/Game/Yard/SM_ConveyorArm")), FTransform(FRotator(0, k * 90, 0), t.GetLocation()))); } } }
+	for (auto& m : S.yard) { auto t = YardSpot(m.type, m.x, m.y, m.turn); retain(Mesh(*(FString(TEXT("/Game/Yard/SM_")) + N[int(m.type)])), t); if (m.type == M::Conveyor) { const int dx[] = {1, 0, -1, 0}, dy[] = {0, 1, 0, -1}; for (int k = 0; k < 4; k++) { int o = at(m.x + dx[k], m.y + dy[k]); if (o < 0 || Machines[o].power > 0 || o == int(M::Radiator) || o >= int(M::Net)) continue; retain(Mesh(TEXT("/Game/Yard/SM_ConveyorArm")), FTransform(FRotator(0, k * 90, 0), t.GetLocation())); } } }
+ for (auto& part : old) if (IsValid(part.Get())) part->DestroyComponent();
 }
 void AOreGameMode::SyncRigs() { for (auto& c : RigC) if (c) c->DestroyComponent(); RigC.Reset(); for (auto& o : S.outposts) { auto& r = Rocks[o.site]; FVector n = FVector(.4, .5, .77).GetSafeNormal(), c = r.Home, p = c + n * S.sites[o.site].radius * 100; FHitResult h; if (GetWorld()->LineTraceSingleByChannel(h, c + n * 9000, c, ECC_Visibility)) p = h.ImpactPoint; RigC.Add(Put(Mesh(TEXT("/Game/Yard/SM_Rig")), FTransform(FRotationMatrix::MakeFromZ(n).Rotator(), p + n * 60))); } }
 struct FLook { FLinearColor Tint; float Iron; }; static const FLook Looks[] = {{{1, 1, 1}, .25f}, {{.86f, .90f, .98f}, .15f}, {{1.75f, 1.95f, 2.15f}, .05f}, {{1.10f, .98f, .86f}, 1.f}, {{1.04f, 1, .94f}, .6f}, {{.92f, .90f, .86f}, .3f}};  // by class of rock

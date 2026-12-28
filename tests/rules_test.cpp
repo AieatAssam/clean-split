@@ -18,6 +18,67 @@ static bool Open(int i) { const U x = U(i); return Unlocks[i].playable || x == U
 #include "inquiry.h"
 int main() {
  InquiryTests();
+ { // The yard must not eat a motor while the Wren is en route to its first rig.
+   State s;
+   s.phase = 2;
+   s.has[int(U::Outposts)] = s.has[int(U::StandingOrders)] = true;
+   s.cash = RigCost;
+   s.store[int(Item::Frame)] = 4;
+   s.store[int(Item::Motor)] = 1;
+   s.store[int(Item::Circuit)] = 3;
+   s.keep[int(Item::Motor)] = .1;
+   s.sites[1].heard = 4;
+   for (const auto& r : Recipes) if (r.out == Item::Drone && !r.alt) {
+    CHECK(!HasInputs(s, r));
+    Tick(s, .25);
+    CHECK(s.store[int(Item::Motor)] == 1);
+    CHECK(Settle(s,1));
+    s.store[int(Item::Motor)] = .5;
+    CHECK(HasInputs(s, r));
+   }
+ }
+ {
+   State s;
+   for (const auto& r : Recipes) if (r.out == Item::CutHead && !r.alt) {
+    for (auto q : r.in) if (q.n > 0) s.store[int(q.item)] = std::nextafter(q.n, 0.);
+    CHECK(HasInputs(s,r));
+    s.store[int(Item::Alloy)] -= .001;
+    CHECK(!HasInputs(s,r));
+   }
+ }
+ { // The beacon needs steel both directly and as an input to the frames.
+   State s;
+   auto need = OrderShortfall(s);
+   CHECK(need[int(Item::Steel)] == 8 && need[int(Item::Glass)] == 1);
+   CHECK(std::abs(need[int(Item::IronOre)] - 12.8) < 1e-6);
+   s.store[int(Item::Frame)] = 2;
+   CHECK(Give(s,2,1));
+   s.store[int(Item::Steel)] = 4;
+   s.store[int(Item::Water)] = 5;
+   s.store[int(Item::Ice)] = 12;
+   s.queueOrder = true;
+   s.has[int(U::StandingOrders)] = true;
+   s.keep[int(Item::Steel)] = 1;
+   CHECK(Lead(s).find("Deliver") != std::string::npos);
+   State restored;
+   CHECK(LoadState(restored,Save(s)) && restored.queueOrder);
+   Tick(restored, .1);
+   CHECK(OrderShortfall(restored)[int(Item::Water)] == 0);
+   for (int i = 0; i < 200; ++i) Tick(restored,.1);
+   CHECK(restored.store[int(Item::Water)] == 6 && restored.store[int(Item::Steel)] == 4);
+   for (int i = 0; i < 3; ++i) CHECK(Give(restored,i,100));
+   CHECK(Advance(restored) && !restored.queueOrder);
+   for (int phase = 1; phase < NPhases; ++phase) {
+    if (phase > 1) MakeField(restored,phase);
+    restored.phase = phase;
+    const auto plan = OrderShortfall(restored);
+    CHECK(plan[int(Item::IronOre)] > 0);
+    if (phase == 3) {
+     CHECK(plan[int(Item::Lonsdaleite)] > 0);
+     CHECK(plan[int(Item::PgmOre)] > 0);
+    }
+   }
+ }
  { // Shared orders spend actual stock once and carry partial deliveries forward.
    State s;
    MakeField(s, 0);

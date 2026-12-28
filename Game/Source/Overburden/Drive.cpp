@@ -1,5 +1,8 @@
 // "-OrePlay -OreHand=keys|pad|touch": a stand-in player that only reads the prompt and the screen, and only presses real keys, sticks and glass. If it can finish, the prompts are enough.
 #include "Test.h"
+#if WITH_EDITOR
+#include "../../../tests/FactoryBot.h"
+#endif
 #include "Ore.h"
 #include "Film.h"
 #include "Buy.h"
@@ -220,6 +223,47 @@ void RunDrive(float Dt) {
    }
    return;
   }
+#if WITH_EDITOR
+  static const bool factory = FParse::Param(FCommandLine::Get(), TEXT("OreFactory"));
+  if (factory && !earned) { Must(false, TEXT("Factory requires OreEarned")); End(); return; }
+  if (factory && (j == 8 || j == 12 || j == 13 || j == 14 || j == 16 || j == 17 || j == 20)) {
+   static factorytest::Bot bot{{"factory", .045, 4, true, true, false}, State{}};
+   static int done = -1;
+   if (done == j && j == 16 && S.outposts.empty() &&
+       (S.store[int(Item::Frame)] < 3 || S.store[int(Item::Motor)] < 1 || S.cash < RigCost)) {
+    Must(false, TEXT("rig parts or cash lost during deployment")); End(); return;
+   }
+   if (done != j) {
+    bot.orderJob = j;
+    const int start = bot.sorties;
+    // Simulate only the repeated material runs. Keep one continuous state
+    // and return to the player's ship for the story flights and the rig.
+    const int ship = S.ship;
+    std::swap(bot.s, S);
+    while (!bot.finished() && bot.sorties - start < 800) {
+     bot.sortie();
+     bot.dock();
+    }
+    if (bot.s.ship != ship) ob::Swap(bot.s, ship);
+    const bool complete = bot.finished();
+    std::swap(bot.s, S);
+    Note(FString::Printf(TEXT("factory job %d, %d runs, %.2f h total, %.0f cr, %d machines"), j, bot.sorties - start, bot.t, S.cash, int(S.yard.size())));
+    if (!complete) { Must(false, TEXT("factory stalled")); End(); return; }
+    G->SyncRocks(); G->SyncYard(); G->SyncRigs();
+    done = j;
+    return;
+   }
+   if (j == 16) {
+    if (S.outposts.empty()) {
+     const int site = RigRun(S);
+     if (site < 0) { Must(false, TEXT("no rig site")); End(); return; }
+     P->Target = site; P->Launch();
+    }
+   } else if (j == 12) seq({TEXT("Awning"), TEXT("Send the sail")});
+   else if (j != 13) seq({TEXT("Charter"), TEXT("cTo build"), TEXT("Finish the works")});
+   return;
+  }
+#endif
   if (earned && j >= 3 && j <= 20) {
    if (!EarnedDock(j)) {
     if (step == 2 && j != 12) Snap(TEXT("share"));

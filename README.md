@@ -27,6 +27,17 @@ FROM=0 TO=200 LIMIT=5400 RES=960x540 OREX="-benchmark -fps=16 -OreInquiry -OreEa
 
 Look for `earned campaign complete` and `done, 0 failed`. The pilot flies, cuts and collects cargo with the input system. It uses the paid rules functions for dock purchases, sales, yard placement and sail deliveries. It selects shared builds on the Charter page and signs for the city. The fixed time step makes this a progression check. Use a real-time run for frame timings.
 
+For the full factory orders and real-time frame measurements, run
+
+```sh
+FROM=0 TO=200 LIMIT=1800 NOSHOT=1 RES=1280x720 EXEC="t.MaxFPS 60" OREX="-OreEarned -OreInquiry -OreFactory" tools/play.sh hands
+python3 tools/campaign_stalls.py "$TMPDIR/overburden/hands-keys-1280x720-0.log"
+```
+
+The editor pilot starts a new save, takes normal job payments and plays the story flights. Between jobs it uses the pacing simulator to mine, return cargo, pay costs and run the yard on the same save. It cannot buy finished goods or submit a shared build. The pilot delivers each full bill and collects its fee in the Charter menu. Each `factory job` log entry gives the number of simulated material runs and cumulative estimated hours. Those trips run in batches, so the editor clock covers only the rendered playthrough. The frame report includes startup, film, fade and gameplay pauses over 50 ms.
+
+For a standalone economy test, compile `tests/pacing.cpp` with `Game/Source/Overburden/Rules/Rules.cpp` under C++20 and run the executable with `factory 4242`. This route starts without Rosa's tutorial or job payments. Change the seed to check different sequences of market events and mining outcomes.
+
 Run `blender -b --factory-startup --python-exit-code 1 -P tests/tether_motion.py -- out=/tmp/rig-test` to check that both ankles stay within reach through two pulls on Gunnel’s line.
 
 ## Building from this repository

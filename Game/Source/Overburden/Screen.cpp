@@ -495,7 +495,36 @@ static FString Delivery(const State& s, const std::array<Stack, 4>& bill, const 
 }
 
 void SScreen::Charter() {
-	auto& S = G->S; float x, y, w, h; Panel(x, y, w, h, K.Phone ? FString() : FString(TEXT("Charter"))); const float bot = y + h; int& sub = Sub[PCharter]; sub = Tabs(x, y, w, {TEXT("To build"), TEXT("Contracts"), TEXT("Drawings"), TEXT("Share")}, sub, TEXT("c")); y += K.Tab + K.Pad * .7f;
+	auto& S = G->S; float x, y, w, h; Panel(x, y, w, h, K.Phone ? FString() : FString(TEXT("Charter"))); const float bot = y + h; int& sub = Sub[PCharter]; sub = Tabs(x, y, w, {TEXT("To build"), TEXT("Contracts"), TEXT("Drawings"), TEXT("Share"), TEXT("Queue")}, sub, TEXT("c")); y += K.Tab + K.Pad * .7f;
+ if (sub == 4) {
+  if (S.phase >= NPhases) { Wrap(x,y,w,TEXT("Charter complete."),K.Body,Enamel); return; }
+  y = Wrap(x,y,w,Str(Phases[S.phase].name),K.Head,Enamel) + K.Pad;
+  y = Wrap(x,y,w,TEXT("Finish current batches, then make only what this order needs. Auto-sales pause. Deliver under To build."),K.Body,Dim) + K.Pad;
+  const auto missing = OrderShortfall(S);
+  Begin(TEXT("shortfall"), x, y, w, bot - y - K.Btn - K.Pad);
+  y -= Roll.FindRef(ListKey);
+  bool listed = false;
+  for (int i = 0; i < NItems; ++i) if (missing[i] > 1e-6) {
+   listed = true;
+   FString action = i < NRaw ? TEXT("Mine") : TEXT("Make");
+   for (int k = 0; k < FirstAlt; ++k) {
+    const auto& r = Recipes[k];
+    if (int(r.out) != i) continue;
+    bool installed = false;
+    for (const auto& m : S.yard) installed |= m.type == r.at;
+    action = (installed ? FString() : Allowed(S,r.at) ? FString(TEXT("Build ")) : FString(TEXT("Unlock "))) + Str(Machines[int(r.at)].name);
+    break;
+   }
+   y = Wrap(x,y,w,action + TEXT("    ") + Much(Item(i),missing[i]),K.Label,i < NRaw ? Gold : Sky) + K.Pad * .35f;
+  }
+  if (!listed) y = Wrap(x,y,w,PhaseReady(S) ? TEXT("Collect payment under To build.") : TEXT("All materials are in store or in production."),K.Label,Sky);
+  End(y);
+  if (Btn(x,bot-K.Btn,w,K.Btn,S.queueOrder ? TEXT("Stop queue") : TEXT("Queue this order"),S.queueOrder || listed,true,FString(),TEXT("orderQueue"))) {
+   S.queueOrder = !S.queueOrder;
+   G->SaveGame();
+  }
+  return;
+ }
  if (sub == 3) {
   if (S.phase >= NPhases || PhaseReady(S)) {
    Wrap(x, y, w, S.phase >= NPhases ? TEXT("Charter complete.") : TEXT("All parts delivered. Collect the full fee under To build."), K.Body, Enamel);
@@ -561,7 +590,7 @@ void SScreen::Chart() {  // the field as it lies, seen from above and to one sid
  if (docked && on.Contains(P->Target)) labelRight = S.sites[P->Target].x < 0;
  Box(o.X - K.Line * 3, o.Y - K.Line * 3, K.Line * 6, K.Line * 6, Sky); Text(o.X + (labelRight ? 7 : -7) * K.Line, o.Y - K.Label * .6f, TEXT("Yard 3"), K.Label, Sky, labelRight ? 0 : 2, true); const FVector ps = P->GetActorLocation() / 100;
 	const int objective = Story::Destination(); int thumb = -1; const float reach = K.Phone ? 24.f : 34.f; if (K.Touch && !Input::Focus()) { float best = reach; for (int i : on) { const auto& t = S.sites[i]; const auto q = to(t.x, t.y, t.z); const float d = FMath::Sqrt(FMath::Square(q.X - Mouse.X) + FMath::Square(q.Y - Mouse.Y)); if (d < best) { best = d; thumb = i; } } }  // rocks lie closer together than a thumb is wide, so the nearest one is meant
-	for (int i : on) { const auto& t = S.sites[i]; const auto f = to(t.x, t.y, 0), q = to(t.x, t.y, t.z); const float r = (K.Phone ? 4 : 6) + t.radius * (K.Phone ? .12f : .26f); const bool sel = P->Target == i, rare = t.vein != Item::Rock && t.heard >= 2 && t.left > 0; Line(f.X, f.Y, q.X, q.Y, sel ? Dim : Rule, K.Line * .7f); Line(f.X - r * .5f, f.Y, f.X + r * .5f, f.Y, sel ? Dim : Rule, K.Line * .7f); if (sel) { const auto a = docked ? o : to(ps.X, ps.Y, ps.Z); const FVector2f delta = q - a;
+	for (int i : on) { const auto& t = S.sites[i]; const auto f = to(t.x, t.y, 0), q = to(t.x, t.y, t.z); const float r = (K.Phone ? 4 : 6) + t.radius * (K.Phone ? .12f : .26f); const bool sel = P->Target == i, rare = t.vein != Item::Rock && (t.heard >= 2 || (t.saved && t.zone > 0 && !t.mark && t.named < 0 && Has(S, U::Fabrication))) && t.left > 0; Line(f.X, f.Y, q.X, q.Y, sel ? Dim : Rule, K.Line * .7f); Line(f.X - r * .5f, f.Y, f.X + r * .5f, f.Y, sel ? Dim : Rule, K.Line * .7f); if (sel) { const auto a = docked ? o : to(ps.X, ps.Y, ps.Z); const FVector2f delta = q - a;
    const float length = delta.Size();
    if (length > r + 10 * K.Line) {
     const FVector2f direction = delta / length;
@@ -635,6 +664,6 @@ void SScreen::Yard() {
 		if (Btn(x, y, w, K.Btn, S.cash >= R.credits ? TEXT("Add a radiator, ") + Num(R.credits) + TEXT(" cr") : TEXT("Radiator, ") + Num(FMath::CeilToDouble(R.credits - S.cash)) + TEXT(" cr short"), S.cash >= R.credits, true, TEXT("Not enough money"), TEXT("Add radiator"))) { int w0, h0; Size(m, w0, h0); const double mx = m.x + w0 * .5, my = m.y + h0 * .5; double near_ = 1e9; for (int yy = 0; yy < YardH; yy++) for (int xx = 0; xx < YardW; xx++) { const double dd = FMath::Square(xx + .5 - mx) + FMath::Square(yy + 1 - my); if (dd < near_ && !CanPlace(S, M::Radiator, xx, yy, 0)) { near_ = dd; Spot = FIntPoint(xx, yy); } } Hold = int(M::Radiator); Pick = -1; Rot = 0; Cat = 3; if (hand != EHand::Keys) { Pan = FVector2D((Spot.X + .5 - YardW / 2.) * Cell, (Spot.Y + 1 - YardH / 2.) * Cell); Stay = hand == EHand::Pad; } return; } y += K.Btn + K.Pad * .5f; }
 	const float half = (w - K.Pad * .4f) / 2; if (Btn(x, bot - K.Btn, half, K.Btn, TEXT("Take it down"), m.type != M::Hopper || S.yard.size() < 2, false, TEXT("Money and parts come back"), TEXT("Remove"))) { Remove(S, Pick); Pick = -1; G->SyncYard(); G->Sound(TEXT("Clank"), .6f, .8f); return; } if (m.health >= .995) Text(x + half + K.Pad * .4f + half / 2, bot - K.Btn / 2 - s * .62f, TEXT("Undamaged"), s, Green, 1); else if (Btn(x + half + K.Pad * .4f, bot - K.Btn, half, K.Btn, FString::Printf(TEXT("Mend, %.0f%% sound"), m.health * 100), true, m.health < .7, FString(), TEXT("Mend"))) { if (Mend(S, Pick)) G->Sound(TEXT("Clank"), .5f); }
 	if (Has(S, U::Overdrive) && q.power < 0 && m.recipe >= -1) { Text(x, y + K.Btn * .4f - s * .62f, FString::Printf(TEXT("Speed %.0f%%"), m.clock * 100), s, Enamel); if (Btn(x + w - K.Tab * 2 - K.Pad * .4f, y, K.Tab, K.Tab, TEXT("-"), true, false, FString(), TEXT("Slower"))) SetClock(S, Pick, m.clock - .25); if (Btn(x + w - K.Tab, y, K.Tab, K.Tab, TEXT("+"), true, false, FString(), TEXT("Faster"))) SetClock(S, Pick, m.clock + .25); y += K.Btn; }
-	Begin(TEXT("machine"), x, y, w, bot - K.Btn - K.Pad * .5f - y, m.type == M::Hangar ? 0.f : K.Row); y -= Roll.FindRef(ListKey); for (int r = 0; r < NRecipes; r++) { const auto& R = Recipes[r]; if (R.at != m.type || !RecipeAllowed(S, r)) continue; bool ok = true; for (auto z : R.in) if (z.n > 0) ok &= S.store[int(z.item)] >= z.n; const FString in = Feeds(r, w - K.Row - K.Pad - (ok ? 0 : Width(TEXT("Short"), K.Label))); const float yy = y; if (Pick_(x, y, w, FString::Printf(TEXT("make %d"), r), R.alt ? Str(R.alt) : Str(Items[int(R.out)].name), in, FString::Printf(TEXT("%.1f%s a day"), 24 / R.hours * R.n * m.clock, R.out < Item::Frame ? TEXT(" t") : TEXT("")), ok ? FString() : FString(TEXT("Short")), m.recipe == r, FString::Printf(TEXT("Item_%d"), int(R.out)))) { SetRecipe(S, Pick, r); G->Sound(TEXT("Tick")); } if (m.recipe == r && m.has) Box(x, yy + K.Row - K.Line * 2, w * FMath::Min(1., m.done), K.Line * 2, Orange); }
+	Begin(TEXT("machine"), x, y, w, bot - K.Btn - K.Pad * .5f - y, m.type == M::Hangar ? 0.f : K.Row); y -= Roll.FindRef(ListKey); for (int r = 0; r < NRecipes; r++) { const auto& R = Recipes[r]; if (R.at != m.type || !RecipeAllowed(S, r)) continue; const bool ok = HasInputs(S, R); const FString in = Feeds(r, w - K.Row - K.Pad - (ok ? 0 : Width(TEXT("Short"), K.Label))); const float yy = y; if (Pick_(x, y, w, FString::Printf(TEXT("make %d"), r), R.alt ? Str(R.alt) : Str(Items[int(R.out)].name), in, FString::Printf(TEXT("%.1f%s a day"), 24 / R.hours * R.n * m.clock, R.out < Item::Frame ? TEXT(" t") : TEXT("")), ok ? FString() : FString(TEXT("Short")), m.recipe == r, FString::Printf(TEXT("Item_%d"), int(R.out)))) { if (S.queueOrder) G->Say(TEXT("Stop the queue under Charter to change recipes.")); else { SetRecipe(S, Pick, r); G->Sound(TEXT("Tick")); } } if (m.recipe == r && m.has) Box(x, yy + K.Row - K.Line * 2, w * FMath::Min(1., m.done), K.Line * 2, Orange); }
 	if (m.type == M::Hangar) { const TCHAR* J[] = {TEXT("Catch"), TEXT("Haul"), TEXT("Repair")}; for (int j = 0; j < 3; j++) { Text(x, y + K.Btn * .4f - s * .62f, FString::Printf(TEXT("%s: %d"), J[j], S.drones[j]), s, Enamel); if (Btn(x + w - K.Tab * 2 - K.Pad * .4f, y, K.Tab, K.Tab, TEXT("-"), S.drones[j] > 0, false, FString(), FString(TEXT("Recall ")) + J[j])) Assign(S, j, -1); if (Btn(x + w - K.Tab, y, K.Tab, K.Tab, TEXT("+"), true, false, FString(), FString(TEXT("Send ")) + J[j])) { if (!Assign(S, j, 1)) G->Say(TEXT("Needs a drone in store, a free berth and the unlock")); } y += K.Btn; } } tall = y + Roll.FindRef(ListKey) - top + K.Btn + K.Pad * 1.5f; End(y);
 }

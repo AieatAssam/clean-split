@@ -59,7 +59,9 @@ void UEarlyShips::Tick(float Dt) {
 		auto take = [&](const TCHAR* folder, std::initializer_list<const TCHAR*> starts) { TArray<FAssetData> all; reg.GetAssetsByPath(FName(folder), all); for (const auto& a : all) { const FString n = a.AssetName.ToString(); for (const TCHAR* s : starts) if (n.StartsWith(s)) { want.Add(a.GetSoftObjectPath()); break; } } };
 		take(TEXT("/Game/Meshes"), {TEXT("SM_Wren_"), TEXT("SM_Heron_"), TEXT("SM_Auk_"), TEXT("SM_Tern_"), TEXT("SM_Pelican_")});
 		take(TEXT("/Game/Yard/Keeps"), {TEXT("SM_KpFt")});
-		take(TEXT("/Game/Yard"), {TEXT("SM_Goods")});
+		take(TEXT("/Game/Yard"), {TEXT("SM_Goods"), TEXT("SM_Smelter"), TEXT("SM_Conveyor"), TEXT("SM_Silo"),
+   TEXT("SM_GlassFurnace"), TEXT("SM_PolymerReactor"), TEXT("SM_Separator"), TEXT("SM_Fabricator"),
+   TEXT("SM_Assembly"), TEXT("SM_SinterPress"), TEXT("SM_Watch"), TEXT("SM_Electrolyser")});
 		take(TEXT("/Game/Play"), {TEXT("Y_lamp"), TEXT("SM_Ball")});
 		UE_LOG(LogTemp, Display, TEXT("OREPLAY early: %d asked for"), want.Num()); Since = FPlatformTime::Seconds();
 		if (want.Num()) Held = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(want));
@@ -67,7 +69,7 @@ void UEarlyShips::Tick(float Dt) {
 	}
  // The trip to Ceres used to pull the film set off disk between two frames.
  // Keep this separate from Held: film meshes must never become workshop stands.
- const bool approachingFilm = Story::On() || Story::At() == 12 || (SScreen::Open && SScreen::Tab == PAwning);
+ const bool approachingFilm = Story::On() || (Story::At() >= 10 && Story::At() <= 12) || (SScreen::Open && SScreen::Tab == PAwning);
  if (!Voyage && approachingFilm && Held && Held->HasLoadCompleted()) {
   IAssetRegistry& registry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get();
   TArray<FSoftObjectPath> paths;
