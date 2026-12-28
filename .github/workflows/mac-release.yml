@@ -19,13 +19,13 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: mac-release-${{ inputs.route }}
+  group: mac-release-${{ inputs.route }}-${{ inputs.route == 'verify' && github.sha || 'release' }}
   cancel-in-progress: false
 
 jobs:
   sign:
     if: github.ref == 'refs/heads/main' && github.sha == inputs.revision
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 75
     env:
       ROUTE: ${{ inputs.route }}

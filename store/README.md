@@ -33,6 +33,8 @@ Omit REUSE_BUILD to cook a new version. Signing happens on a copy. Only the sign
 
 ## GitHub Actions
 
+Run `tools/stage_mac.sh verify` to test the current main branch on a hosted Mac. It generates a small app and nested library, signs both distributions, checks notarization credentials with a read-only history request and inspects the packaged versions. It never stages the game, submits a build or publishes a release.
+
 Cook and test the Shipping app locally with the licensed Unreal content. Commit the version and push to main. Run one command from that clean checkout for each destination you want.
 
 | Command | Result |
@@ -40,10 +42,12 @@ Cook and test the Shipping app locally with the licensed Unreal content. Commit 
 | `tools/stage_mac.sh dmg` | Developer ID signing, Apple notarization and an unpublished GitHub release containing a DMG |
 | `tools/stage_mac.sh testflight` | App Store signing and upload to App Store Connect for TestFlight processing |
 
-Each command uploads the tested app to a temporary draft and dispatches Mac release on main. The runner checks the commit, archive checksum, bundle ID, version and sandbox. Never publish a draft labelled PRIVATE BUILD INPUT. It is deleted after success. If a job fails, retry it from Actions or delete its input draft before staging again.
+Each delivery command checks the local game inputs against the signed app and uploads the tested app to a temporary draft and dispatches Mac release on main. The runner checks the commit, archive checksum, bundle ID, version and sandbox. Anyone with repository write access can see the draft. Only stage a build cleared for distribution. Never publish a draft labelled PRIVATE BUILD INPUT. It is deleted after success. If a job fails, retry it from Actions or delete its input draft before staging again.
 
 The DMG contains Clean Split.app and an Applications shortcut. Publish the vYYYY.M.D.N draft after checking the download. The TestFlight route leaves App Review submission to the account owner. No release job runs on push.
 
 Both routes use ASC_KEY_P8 (raw key), ASC_KEY_ID and ASC_ISSUER_ID. Direct downloads use APPLE_DEVID_P12 and APPLE_DEVID_PASSWORD. TestFlight uses APPLE_CERTS_P12, APPLE_CERTS_PASSWORD and APPLE_MAC_PROFILE. Encode both certificate archives and the profile as base64.
 
 For local checks, `tools/mac_dmg.sh --local` signs the app and disk image without requesting notarization. Keep the resulting -local.dmg out of public releases.
+
+Run `bash tests/check_mac_packages.sh` after building the signed store package and local disk image for the same version. This checks the signatures and bundle versions inside both packages without installing them. The two routes can share one build number. Use a fresh build for another TestFlight upload or a new release tag.

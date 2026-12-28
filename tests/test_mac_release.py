@@ -1,6 +1,9 @@
 import hashlib
 import plistlib
 import tempfile
+import subprocess
+
+from tools.mac_inputs import fingerprint
 import unittest
 from datetime import date, datetime
 from pathlib import Path
@@ -22,6 +25,27 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(choose('2026.1.8.99', day), '2026.1.9.1')
         self.assertEqual(choose('2026.1.8.99', day, '2026.1.8.99'), '2026.1.8.99')
         self.assertEqual(apple('2026.1.9.1'), ('2026.1.9', '26010901'))
+
+    def test_build_order_across_boundaries(self):
+        pairs = [('2026.12.31.99', '2027.1.1.1'), ('2028.2.28.99', '2028.2.29.1'),
+                 ('2028.2.29.99', '2028.3.1.1'), ('2026.9.30.99', '2026.10.1.1')]
+        for previous, expected in pairs:
+            day = date(*map(int, expected.split('.')[:3]))
+            self.assertEqual(choose(previous, day), expected)
+            self.assertGreater(int(apple(expected)[1]), int(apple(previous)[1]))
+
+    def test_same_version_with_changed_game_inputs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            subprocess.run(['git', 'init', '-q'], cwd=root, check=True)
+            asset = root / 'Game/Content/Film/SM_Flyer.uasset'
+            asset.parent.mkdir(parents=True)
+            asset.write_bytes(b'first')
+            original = fingerprint(root)
+            (root / 'README.md').write_text('Release instructions')
+            self.assertEqual(fingerprint(root), original)
+            asset.write_bytes(b'second')
+            self.assertNotEqual(fingerprint(root), original)
 
     def test_invalid_and_decreasing_versions(self):
         for bad in ['2026.2.29.1', '2026.1.01.1', '2026.1.1.100', '2026.1.1.0', '1.0']:

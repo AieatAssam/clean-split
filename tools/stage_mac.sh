@@ -17,6 +17,7 @@ version=$(tools/bump_version.sh --current)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 app="$PWD/Build/Mac/Clean Split.app"
+python3 tools/mac_inputs.py "$app/Contents/Info.plist"
 codesign --verify --deep --strict "$app"
 ln -s "$app" "$tmp/Clean Split.app"
 codesign -d --entitlements - --xml "$app" > "$tmp/sandbox.plist" 2>/dev/null

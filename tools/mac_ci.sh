@@ -34,6 +34,7 @@ case "$TARGET:$ROUTE" in
         unset PROFILE
         REUSE_BUILD=1 tools/store_build.sh mac "$tmp/mac.provisionprofile" "$VERSION"
         if [[ $ROUTE == verify ]]; then
+            bash tests/check_mac_packages.sh
             echo "Verified both packages for $VERSION. No submission requested."
             exit 0
         fi
