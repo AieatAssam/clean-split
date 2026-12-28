@@ -130,7 +130,25 @@ void AOrePawn::Ping() {
 	for (int i = 0; i < int(S.sites.size()); i++) if (!S.sites[i].saved && FVector::Dist(GetActorLocation(), g->Rocks[i].Home) < R * 100) { S.sites[i].saved = true; n++; } g->Say(n ? FString::Printf(TEXT("%d new contact%s charted"), n, n > 1 ? TEXT("s") : TEXT("")) : FString(TEXT("Nothing new in range")));
 }
 void AOrePawn::DoSound() {
-	auto* g = G(); auto& S = g->S; if (Mode == EMode::Flying && !bCrack) if (const int far = FarRock(); far >= 0) { Listen(far); return; } if (Near < 0 || Mode != EMode::Flying) return; if (g->Freeing(Near)) { g->Say(TEXT("The rock is still letting go")); return; } auto& t = S.sites[Near]; if (const char* no = CanCut(S, t)) { g->Say(Str(no)); return; } if (!bCrack || HotRock != Near) { FHitResult h; FVector a = Cam->GetComponentLocation(), d = GetActorForwardVector(); a = GetActorLocation(); if (!GetWorld()->LineTraceSingleByChannel(h, a + d * 250, a + d * 9000, ECC_Visibility) || h.GetComponent() != g->Rocks[Near].Mesh) { g->Say(TEXT("Point the bow at the rock first")); return; } HotRock = Near; HotLocal = g->Rocks[Near].Mesh->GetComponentTransform().InverseTransformPosition(h.ImpactPoint); { double was = LastRock == Near ? Crack.last : 0; Crack = Begin(S, t); Crack.last = was; LastRock = Near; } bCrack = true; HotOut = g->Rocks[Near].Mesh->GetComponentTransform().InverseTransformVectorNoScale(h.ImpactNormal); g->Mark(Near, HotLocal, HotOut); }
+	auto* g = G(); auto& S = g->S; if (Mode == EMode::Flying && !bCrack) if (const int far = FarRock(); far >= 0) { Listen(far); return; } if (Near < 0 || Mode != EMode::Flying) return; if (g->Freeing(Near)) { g->Say(TEXT("The rock is still letting go")); return; } auto& t = S.sites[Near]; if (const char* no = CanCut(S, t)) { g->Say(Str(no)); return; } if (!bCrack || HotRock != Near) { FHitResult h; const FVector a = GetActorLocation();
+  auto hits = [&](const FVector& d) {
+   return GetWorld()->LineTraceSingleByChannel(h, a + d * 250, a + d * 8200, ECC_Visibility)
+    && h.GetComponent() == g->Rocks[Near].Mesh;
+  };
+  // A previous split can leave the approach aimed through a hole. Find the
+  // closest lip within the cutter's tracking cone, only on a surveyed rock.
+  bool found = hits(GetActorForwardVector());
+  if (!found && t.heard && Aimed()) {
+   for (double radius : {.045, .10, .16, .22}) {
+    for (int i = 0; i < 8 && !found; ++i) {
+     const double angle = i * PI / 4;
+     found = hits(GetActorQuat().RotateVector(FVector(1, radius * FMath::Cos(angle), radius * FMath::Sin(angle)).GetSafeNormal()));
+    }
+    if (found) break;
+   }
+  }
+  if (!found) { g->Say(Aimed() ? TEXT("No surface in reach. Move closer or aim at the rim.") : TEXT("Point the bow at the rock first")); return; }
+  HotRock = Near; HotLocal = g->Rocks[Near].Mesh->GetComponentTransform().InverseTransformPosition(h.ImpactPoint); { double was = LastRock == Near ? Crack.last : 0; Crack = Begin(S, t); Crack.last = was; LastRock = Near; } bCrack = true; HotOut = g->Rocks[Near].Mesh->GetComponentTransform().InverseTransformVectorNoScale(h.ImpactNormal); g->Mark(Near, HotLocal, HotOut); }
 	if (Story::On()) Story::Sounded(); if (Crack.soundings >= 8) { g->Say(TEXT("No more to learn here")); return; } ob::Sound(S, Crack, &t); t.saved = true; g->Sound(TEXT("Knock"), .9f); g->Sound(TEXT("Echo"), .5f, t.rock == Rock::Hollow ? .7f : 1.f); FVector p = g->Rocks[Near].Mesh->GetComponentTransform().TransformPosition(HotLocal); for (int i = 0; i < 8; i++) g->Pebble(p + FMath::VRand() * 40, FMath::VRand() * 160, Rnd(.004, .014), 2.4); g->Say(Str(Called(t)) + TEXT(": ") + Str(Echo(S, t)));
 }
 void AOrePawn::Fire(float Dt) {
@@ -235,7 +253,7 @@ FStep AOrePawn::Next() const {  // the one thing worth doing now, for the prompt
 		if (S.slabs >= 3) return s; if (in && Crack.strain >= Crack.est - .03) return {Input::Set().Lift ? EAct::Cut : EAct::LetGo, TEXT("Let go"), false}; if (Heating) return {EAct::Rest, wait || Crack.rest || Input::Hand() == EHand::Touch ? TEXT("Rest the right arm") : TEXT("Rest the right arm when it runs ahead"), true}; if (!Heating && Crack.strain < Crack.est - .03) return {EAct::Cut, TEXT("Heat the rock with both arms"), true}; return s; }
 	if (Worn == 2 && !GripWay) return {EAct::Cut, TEXT("Get on the rock"), true}; if (GripWay == 1 || GripWay == 3) return s;
 	if (Crack.wedged) { static int blocks = 0; (void)blocks; double lo, hi; Window(Crack, lo, hi); if (Crack.strain >= Crack.est - .03 && Uneven(Crack) <= LevelSet) return {Input::Set().Lift ? EAct::Cut : EAct::LetGo, TEXT("Let go"), false}; if (!Heating) return {EAct::Cut, TEXT("Drive the wedges"), true}; return {EAct::Rest, Crack.at != LowWedge(Crack) && Crack.wedge[Crack.at] > Crack.wedge[LowWedge(Crack)] + .03 ? TEXT("Move the hammer along") : TEXT("Next wedge"), false}; }
-	if (Crack.strain < Crack.est - .03) { if (S.clean < 6 && !Heating) return {EAct::Cut, TEXT("Heat the rock"), true}; return s; } if (S.clean < 4) return {Input::Set().Lift ? EAct::Cut : EAct::LetGo, TEXT("Let go"), false}; return s;
+	if (Crack.strain < Crack.est - .03) { if (!Heating) return {EAct::Cut, TEXT("Heat the rock"), true}; return s; } return {Input::Set().Lift ? EAct::Cut : EAct::LetGo, TEXT("Let go"), false};
 }
 void AOrePawn::Fly(float Dt) {
 	auto* g = G(); auto& S = g->S; FVector pos = GetActorLocation(); Look.Yaw += Turn.X; Look.Pitch = FMath::Clamp(Look.Pitch + Turn.Y, -86., 86.); if (bCrack && HotRock >= 0 && HotRock == Near && Player && (Cutting || Turn.IsNearlyZero())) {  // the bow leans towards the cut you started, and lets go of it if you pull

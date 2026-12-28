@@ -18,6 +18,28 @@ static bool Open(int i) { const U x = U(i); return Unlocks[i].playable || x == U
 #include "inquiry.h"
 int main() {
  InquiryTests();
+ { // Shared orders spend actual stock once and carry partial deliveries forward.
+   State s;
+   MakeField(s, 0);
+   CHECK(s.sites[2].saved && s.sites[2].rock == Rock::Icy);
+   CHECK(s.sites[3].saved && s.sites[3].rock == Rock::Monolith);
+   for (int i = 0; i < NPhases; ++i) {
+     const auto& d = Shared[i];
+     CHECK(d.fee < Phases[i].reward && !Items[int(d.ore.item)].buyable);
+     s.store[int(d.part.item)] = d.part.n;
+     for (int k = 0; k < 4; ++k)
+       if (Phases[i].need[k].item == d.part.item) CHECK(Give(s, k, 1));
+     CHECK(PartnerParts(s) == d.part.n - 1);
+     s.store[int(d.ore.item)] = d.ore.n - .01;
+     const auto before = Save(s);
+     CHECK(!Partner(s) && Save(s) == before);
+     s.store[int(d.ore.item)] = d.ore.n;
+     const double net = TakeHome(s, d.fee), cash = s.cash;
+     CHECK(Partner(s) && s.phase == i + 1 && !Partner(s));
+     CHECK(s.cash == cash + net && s.store[int(d.ore.item)] == 0 && s.store[int(d.part.item)] == 0);
+     CHECK(!Advance(s) && s.fieldsMade == std::min(NZones, i + 2));
+   }
+ }
  { // Quotes update as demand recovers, even with the same balance and cargo.
    State s;
    s.split = true;

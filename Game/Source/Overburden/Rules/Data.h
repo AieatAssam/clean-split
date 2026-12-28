@@ -40,7 +40,7 @@ constexpr std::array<RockDef, NRocks> Rocks{{
  {"Rubble pile", 7, .60, .10, .16, .8, 0, 0, {.46, .10, .10, .16, .18}, {1, 1, .5, .2, .3, .6, .1, 0}, "Barely held together. Short burns, then catch the pieces."},
  {"Monolith", 15, .84, .055, .16, 1.0, 0, 0, {.30, 0, .22, .02, .46}, {.3, 0, 2, .4, 1.2, .1, .3, .05}, "Stores strain and lets go late."},
  {"Ice-rich", 9, .66, .08, .14, .6, 1, 0, {.22, .62, 0, .12, .04}, {0, 4, 0, 0, .2, 1, 0, 0}, "Vents where you heat it and pushes you off."},
- {"Metal-rich", 19, .76, .07, .15, 1.7, 0, 0, {.20, 0, .72, .02, .06}, {2, 0, 1.5, 2.5, .2, 0, .4, .3}, "Needs long heat. Watch the tool temperature."},
+ {"Metal-rich", 16, .76, .07, .15, 1.45, 0, 0, {.20, 0, .72, .02, .06}, {2, 0, 1.5, 2.5, .2, 0, .4, .3}, "Needs long heat. Watch the tool temperature."},
  {"Fast spinner", 12, .72, .07, .16, 1.0, 0, 1, {.28, .08, .36, .10, .18}, {1, .4, 1, 1, 1, .4, .8, .2}, "Match its spin before you cut."},
  {"Hollow", 11, .70, .055, .22, 1.0, .3, 0, {.34, .20, .12, .22, .12}, {1.5, 1, .3, .6, .6, 1.4, .6, .6}, "The echoes do not add up. Sound it twice."},
 }};
@@ -132,6 +132,14 @@ constexpr std::array<PhaseDef, NPhases> Phases{{  // each phase opens the next r
  {"Relay station", {{{Item::Alloy, 14}, {Item::Magnet, 8}, {Item::Drone, 3}, {Item::Copper, 14}}}, 300000, "Reaches the Deep Field."},
  {"Ceres Mirror, first segment", {{{Item::Core, 6}, {Item::CutHead, 4}, {Item::Alloy, 48}, {Item::Glass, 140}}}, 1200000, "Lights the first square in the crater city."},
 }};
+// A partner yard finishes the order for the balance of the charter fee.
+struct SharedBuild { Stack ore, part; Rock source; double fee; };
+constexpr std::array<SharedBuild, NPhases> Shared{{
+ {{Item::Ice, 3}, {Item::Steel, 1}, Rock::Icy, 14000},
+ {{Item::IronOre, 6}, {Item::Motor, 1}, Rock::Metal, 58000},
+ {{Item::Silicate, 6}, {Item::Copper, 3}, Rock::Monolith, 85000},
+ {{Item::Ice, 9}, {Item::Glass, 12}, Rock::Icy, 150000},
+}};
 // The Awning: this yard builds the forty-eight lead sails of Section 19. A lead sail steers; the plain sails that follow it are made at the Awning.
 constexpr int NSails = 48; constexpr double SailPay = .8;  // share of list price; the price never falls, unlike the market
 constexpr Stack Tidy(Item i, double n) { return {i, int(n * 10 + .5) / 10.}; } constexpr Stack Whole(Item i, double n) { return {i, double(int(n))}; }
@@ -216,7 +224,7 @@ constexpr std::array<UnlockDef, NUnlocks> Unlocks{{
  {"Watch posts", Branch::Defence, true, 20000, Item::Circuit, 1, Rock::Rubble, 0, u(U::Netting), No, "See trouble sooner. Light it up when it comes."},
  {"Decoy crates", Branch::Defence, true, 12000, Item::Frame, 2, Rock::Rubble, 0, u(U::Netting), No, "Let the skimmers steal something worthless."},
  {"Storm vault", Branch::Defence, true, 46000, Item::Circuit, 6, Rock::Rubble, 0, u(U::WatchPost), No, "Ride out a solar storm without shutting down."},
- {"Outposts", Branch::Defence, true, 40000, Item::Frame, 3, Rock::Monolith, 1, u(U::Assembling), u(U::Netting), "Leave a rig working on a rock you have sounded."},
+ {"Outposts", Branch::Defence, true, 40000, Item::Frame, 3, Rock::Monolith, 1, u(U::Smelting), u(U::Netting), "Leave a rig working on a rock you have sounded."},
  {"Outpost armour", Branch::Defence, true, 80000, Item::Alloy, 6, Rock::Metal, 2, u(U::Outposts), No, "Outposts take twice as many shields."},
  {"Outpost haulers", Branch::Automation, true, 120000, Item::Drone, 2, Rock::Rubble, 0, u(U::Outposts), u(U::HaulDrones), "Outposts ship ore home by themselves."},
  {"Deep ear", Branch::Ship, true, 90000, Item::Magnet, 3, Rock::Hollow, 3, u(U::FourPoint), No, "Scans show the rarity of a vein from two kilometres."},

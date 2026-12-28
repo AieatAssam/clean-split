@@ -89,6 +89,9 @@ bool Assign(State&, int job, int delta);
 // field, charter, outposts, trouble
 void MakeField(State&, int zone); double Dist(const Site&); void Refresh(State&);  // Refresh: adds new rocks where old ones are spent
 bool Give(State&, int slot, double n); bool PhaseReady(const State&); bool Advance(State&);
+double PartnerParts(const State&);
+bool CanPartner(const State&);
+bool Partner(State&);
 bool Salvage(State&, int wreck, bool first); const char* CanSettle(const State&, int site); bool Settle(State&, int site); bool Shield(State&, int outpost); double Collect(State&, int outpost); bool Recall(State&, int outpost), MendRig(State&, int outpost);  // Recall: takes a rig off its rock and gives back the parts, not the money
 
 bool GiveSail(State&, int slot, double n); bool SailReady(const State&); double SailReward(int k); double SailReward(const State&); bool LaunchSail(State&);  // SailReward(s): what the next sail pays now, with the water choice

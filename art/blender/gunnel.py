@@ -343,7 +343,7 @@ POLE = (-.45, .62, -.70)
 def slant(e, p, d): s = 1 if e == "_l" else -1; p, d = math.radians(p), math.radians(d); f = ar(math.cos(p), -s*math.sin(p), 0); return rope_hand(e, ar(0, 0, 1)*math.cos(d)-f*math.sin(d), ar(-math.sin(p), -s*math.cos(p), 0))
 def climb(q):  # hand over hand, q: in pulls. The same sums as Climb() in Story.cpp, with the line up the z axis
     cy = 2*math.pi*(q-.42); at = STR*(q-.085*math.sin(cy)); sn = math.sin
-    p = dict(rot=rx(3+3.2*sn(cy-.9), "Y"), bend=(-2+2*sn(cy-.4), 3*sn(PI*q), -7*sn(PI*q)), head=(-14, 0, 0), foot_l=dict(at=ar(-24+5*sn(cy-1.9), 10.5, 22+3.5*sn(cy-1.5)), tip=30+8*sn(cy-2.7)), foot_r=dict(at=ar(-14+6*sn(cy-3.2), -11.5, 14+3.5*sn(cy-2.9)), tip=25+9*sn(cy-4.0)), auto=True)
+    p = dict(rot=rx(3+3.2*sn(cy-.9), "Y"), bend=(-2+2*sn(cy-.4), 3*sn(PI*q), -7*sn(PI*q)), head=(-14, 0, 0), foot_l=dict(at=ar(-24+5*sn(cy-1.9), 10.5, 22+3.5*sn(cy-1.5)), tip=30+8*sn(cy-2.7)), foot_r=dict(at=ar(-14+6*sn(cy-3.2), -11.5, 19+2*sn(cy-2.9)), tip=25+9*sn(cy-4.0)), auto=True)
     for k, e in enumerate(("_l", "_r")):
         n = math.floor(q); n -= (n & 1) != k; on = q-n; s = -1 if k else 1; t = min(1., max(0., (on-1-LAP)/(1-LAP))); go = .5*t*t*(3-2*t)+.5*t*t*t*(t*(t*6-15)+10); off = sn(PI*t)**1.2; g = STR*(n+2*go); load = ease(0, .35, on)*(1-ease(.98, 1+LAP, on)); fist = 1-.92*ease(0, .16, t)*(1-ease(.84, 1, t))
         z = 141+LEAD+g-at; grip = ar(LINE-SWAY*load+1.0*off, s*7.0*off, z); hi = ease(125, 165, z); p["hand"+e] = dict(R=slant(e, PALM, SLANT+7*off), grip=grip, pole=(POLE[0], s*(POLE[1]-.12*hi), POLE[2]-.15*hi), loose=.25*off); p["curl"+e] = [[u+(v-u)*fist for u, v in zip(a, b)] for a, b in zip(CURL["open"], CURL["rope"])]

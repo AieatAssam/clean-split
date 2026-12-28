@@ -17,6 +17,18 @@ Images in `art/concepts/` are AI concepts. Images in `art/renders/` are Blender 
 
 The app is built into `Build/Mac/Clean Split.app`. `tools/play.sh hands` plays the game with a stand-in player that reads the prompts and presses real keys, sticks or glass (`HAND=keys|pad|touch`). iPhone and iPad layouts are tested on the Mac only, until the iOS platform files are added to the engine.
 
+### Testing the campaign from a fresh save
+
+After `tools/compile.sh`, run the keyboard pilot through the signed claim with
+
+```sh
+FROM=0 TO=200 LIMIT=5400 RES=960x540 OREX="-benchmark -fps=16 -OreInquiry -OreEarned -OreLimbs" tools/play.sh hands
+```
+
+Look for `earned campaign complete` and `done, 0 failed`. The pilot flies, cuts and collects cargo with the input system. It uses the paid rules functions for dock purchases, sales, yard placement and sail deliveries. It selects shared builds on the Charter page and signs for the city. The fixed time step makes this a progression check. Use a real-time run for frame timings.
+
+Run `blender -b --factory-startup --python-exit-code 1 -P tests/tether_motion.py -- out=/tmp/rig-test` to check that both ankles stay within reach through two pulls on Gunnel’s line.
+
 ## Building from this repository
 
 You need a Mac, Unreal Engine 5.9 and Xcode. Compile with `tools/compile.sh`, then open `Game/Overburden.uproject`.

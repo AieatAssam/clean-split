@@ -336,7 +336,16 @@ static void Marks(State& s) {
 	for (auto& m : M_) if (s.fieldsMade > m.zone && Marked(s, m.mark) < 0) { for (int i = 0; i < int(s.sites.size()); i++) { auto& o = s.sites[i]; double x = o.x - m.x, y = o.y - m.y, z = o.z - m.z; if (!o.mark && !o.outpost && x * x + y * y + z * z < 9e4) { o.x += 700; o.y -= 500; } } s.sites.push_back(m); }
 }
 void MakeField(State& s, int zone) {
-	for (int i = 0; i < 14; i++) s.sites.push_back(NewSite(s, zone)); if (zone == 0) { auto& f = s.sites[0]; f = Site{Rock::Rubble, 0, Grade::Normal, 520, -260, 60, 12, 90, Item::Sulfide, 4}; s.sites[1] = Site{Rock::Metal, 0, Grade::Normal, -640, 610, 90, 11, 79}; s.sites[1].saved = true; }  // a fair first rock with something to find, and the iron for the smelter, on the chart from the start
+	for (int i = 0; i < 14; i++) s.sites.push_back(NewSite(s, zone)); if (zone == 0) { auto& f = s.sites[0]; f = Site{Rock::Rubble, 0, Grade::Normal, 520, -260, 60, 12, 90, Item::Sulfide, 4}; s.sites[1] = Site{Rock::Metal, 0, Grade::Normal, -640, 610, 90, 11, 79}; s.sites[1].saved = true;
+  // The charter lists one nearby source of ice and one of silicate.
+  for (int i : {2, 3}) {
+   auto& t = s.sites[i];
+   t.rock = i == 2 ? Rock::Icy : Rock::Monolith;
+   t.saved = true;
+   t.vein = Item::Rock;
+   t.left = 0;
+  }
+  }  // a fair first rock with something to find, and the iron for the smelter, on the chart from the start
 	for (int i = 0; i < 3; i++) { const Spot at = Place(s, zone); int p = FirstAlt + int(Rand(s) * (NRecipes - FirstAlt)), q; do q = FirstAlt + int(Rand(s) * (NRecipes - FirstAlt)); while (q == p); s.wrecks.push_back({zone, at.x, at.y, at.z, p, q}); }
 	s.fieldsMade = zone + 1; Marks(s);
 }
@@ -352,7 +361,30 @@ bool Give(State& s, int k, double n) {
 	if (s.phase >= NPhases || k < 0 || k > 3) return false; auto q = Phases[s.phase].need[k]; n = std::min({n, q.n - s.given[k], s.store[int(q.item)]}); if (n <= 0) return false; s.supplied += n * Items[int(q.item)].price; s.store[int(q.item)] -= n; s.given[k] += n; return true;
 }
 bool PhaseReady(const State& s) { if (s.phase >= NPhases) return false; for (int k = 0; k < 4; k++) if (s.given[k] + 1e-6 < Phases[s.phase].need[k].n) return false; return true; }
-bool Advance(State& s) { if (!PhaseReady(s)) return false; Earn(s, Phases[s.phase].reward); s.news.push_back({std::string(Phases[s.phase].name) + " finished. " + Phases[s.phase].what, s.hours}); s.phase++; Fresh(s); s.given.fill(0); if (s.phase < NZones) MakeField(s, s.phase); return true; }
+static bool FinishPhase(State& s, double fee) { Earn(s, fee); s.news.push_back({std::string(Phases[s.phase].name) + " finished. " + Phases[s.phase].what, s.hours}); s.phase++; Fresh(s); s.given.fill(0); if (s.phase < NZones) MakeField(s, s.phase); return true; }
+bool Advance(State& s) { return PhaseReady(s) && FinishPhase(s, Phases[s.phase].reward); }
+// Credit parts already delivered. The partner keeps other deliveries on site.
+double PartnerParts(const State& s) {
+ if (s.phase >= NPhases) return 0;
+ auto part = Shared[s.phase].part;
+ for (int i = 0; i < 4; ++i)
+  if (Phases[s.phase].need[i].item == part.item) part.n -= s.given[i];
+ return std::max(0., part.n);
+}
+bool CanPartner(const State& s) {
+ if (s.phase >= NPhases || PhaseReady(s)) return false;
+ const auto& d = Shared[s.phase];
+ return s.store[int(d.ore.item)] >= d.ore.n && s.store[int(d.part.item)] >= PartnerParts(s);
+}
+bool Partner(State& s) {
+ if (!CanPartner(s)) return false;
+ const auto& d = Shared[s.phase];
+ for (auto q : {d.ore, Stack{d.part.item, PartnerParts(s)}}) {
+  s.store[int(q.item)] -= q.n;
+  s.supplied += q.n * Items[int(q.item)].price;
+ }
+ return FinishPhase(s, d.fee);
+}
 bool GiveSail(State& s, int k, double n) { if (s.phase < 1 || s.sails >= NSails || k < 0 || k > 3) return false; auto q = SailNeed(s.sails)[k]; n = std::min({n, q.n - s.sailGiven[k], s.store[int(q.item)]}); if (n <= 1e-9) return false; s.supplied += n * Items[int(q.item)].price; s.store[int(q.item)] -= n; s.sailGiven[k] += n; return true; }
 bool SailReady(const State& s) { if (s.phase < 1 || s.sails >= NSails) return false; for (int k = 0; k < 4; k++) if (s.sailGiven[k] + 1e-6 < SailNeed(s.sails)[k].n) return false; return true; }
 double SailReward(int k) { double t = 0; for (auto q : SailNeed(k)) t += q.n * Items[int(q.item)].price; return t * SailPay; }
