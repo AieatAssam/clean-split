@@ -10,6 +10,11 @@ from tools.store_sign import APP_ID, BUNDLE, TEAM, match
 
 
 class ReleaseTest(unittest.TestCase):
+    def test_mac_bundle_matches_signing_preflight(self):
+        config = Path(__file__).resolve().parents[1] / 'Game/Config/DefaultEngine.ini'
+        section = config.read_text().split('[/Script/MacTargetPlatform.XcodeProjectSettings]', 1)[1]
+        self.assertIn('BundleIdentifier=' + BUNDLE, section.split('\n[', 1)[0].splitlines())
+
     def test_daily_counter_rollover_and_explicit_rebuild(self):
         day = date(2026, 1, 9)
         self.assertEqual(choose('0.0.1', day), '2026.1.9.1')

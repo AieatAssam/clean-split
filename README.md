@@ -44,7 +44,7 @@ tag="profile-$$-$(date +%s)"
   -game -RenderOffscreen -ResX=1280 -ResY=720 -ForceRes -OrePlay -OreHand=keys \
   -OreFrom=21 -OreTo=100 -OreInquiry -OreNoShot -OreSave="$tag" -OreTag="$tag" \
   -OreSeed=4242 -nosound -unattended -nosplash &&
-python3 tools/campaign_stalls.py "$HOME/Library/Containers/com.overburden.game/Data/Library/Application Support/Epic/Overburden/Saved/OreShots/play_keys$tag/play.txt"
+python3 tools/campaign_stalls.py "$HOME/Library/Containers/net.aieat.cleansplit/Data/Library/Application Support/Epic/Overburden/Saved/OreShots/play_keys$tag/play.txt"
 ```
 
 For a standalone economy test, compile `tests/pacing.cpp` with `Game/Source/Overburden/Rules/Rules.cpp` under C++20 and run the executable with `factory 4242`. This route starts without Rosa's tutorial or job payments. Change the seed to check different sequences of market events and mining outcomes.

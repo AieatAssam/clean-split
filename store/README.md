@@ -15,10 +15,10 @@ Test Build/Mac/Clean Split.app. The preview installer in Build/store is unsigned
 
 ## Sign the tested build
 
-Install Apple Distribution and 3rd Party Mac Developer Installer identities with private keys in the login keychain. Download a Mac App Store distribution profile for `com.overburden.game` issued against that distribution certificate. Keep it outside the repository.
+Install Apple Distribution and 3rd Party Mac Developer Installer identities with private keys in the login keychain. Download a Mac App Store distribution profile for `net.aieat.cleansplit` issued against that distribution certificate. Keep it outside the repository.
 
 ```sh
-REUSE_BUILD=1 tools/store_build.sh mac ~/Downloads/CleanSplit.provisionprofile
+REUSE_BUILD=1 tools/store_build.sh mac ~/Downloads/cleansplit_mac.provisionprofile
 ```
 
 Omit REUSE_BUILD to cook a new version. Signing happens on a copy. Only the signed clean-split-YYYY.M.D.N.pkg goes to Apple. Verify the installer signature in the build output. Commit the version and tag the tested revision vYYYY.M.D.N.

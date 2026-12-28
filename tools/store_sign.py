@@ -11,7 +11,7 @@ if __package__:
 else:
     from mac_version import apple
 
-BUNDLE = "com.overburden.game"
+BUNDLE = "net.aieat.cleansplit"
 TEAM = "com.apple.developer.team-identifier"
 APP_ID = "com.apple.application-identifier"
 
