@@ -107,7 +107,20 @@ def Console(b):  # where the loader is driven from: two sticks and a screen. The
 @model
 def Valve(b):  # the hand wheel on the propellant riser, and its gauge. The wheel faces -X, 1.25 m up. The hose hangs through the place where the other hand holds it, (-.42, -.36, 1.04), then runs along the deck to a coupling and a pipe that goes in under the ship
     b.cyl((0, 0, 0), (0, 0, 1.0), .07, "steel", n=14); b.box((.02, 0, 1.25), (.30, .30, .46), "white", .04); b.cyl((-.12, 0, 1.25), (-.34, 0, 1.25), .035, "steel", n=12); b.cyl((-.135, 0, 1.62), (-.19, 0, 1.62), .10, "dark", n=24); b.cyl((-.19, 0, 1.62), (-.193, 0, 1.62), .085, "lamp", n=24); b.box((.02, 0, 1.56), (.2, .1, .2), "grey", .02)
-    b.cyl((0, 0, 0), (0, 0, .03), .17, "steel", n=24); b.cyl((0, -.13, 1.14), (0, -.21, 1.14), .040, "steel", n=14); b.cyl((0, -.17, 1.14), (0, -.19, 1.14), .052, "bare", n=6)
+    # Gauge scale, pointer, stem coupling and the bolts holding the foot down.
+    for i in range(13):
+        a = math.radians(-120 + i*20)
+        def point(r):
+            return (-.195, r*math.sin(a), 1.62+r*math.cos(a))
+        b.cyl(point(.058 if i%3 == 0 else .068), point(.078), .003, "red" if i>9 else "dark", n=8)
+    b.cyl((-.202, 0, 1.62), (-.202, .041, 1.664), .004, "red", n=10)
+    b.cyl((-.21, 0, 1.62), (-.19, 0, 1.62), .012, "dark", n=16)
+    for z in (.14, .89):
+        b.cyl((0, 0, z), (0, 0, z+.055), .087, "bare", n=32)
+    for i in range(6):
+        x, y = .132*math.cos(i*math.tau/6), .132*math.sin(i*math.tau/6)
+        b.cyl((x,y,.03), (x,y,.052), .018, "bare", n=6)
+    b.cyl((0, 0, 0), (0, 0, .03), .17, "steel", n=40); b.cyl((0, -.13, 1.14), (0, -.21, 1.14), .040, "steel", n=14); b.cyl((0, -.17, 1.14), (0, -.19, 1.14), .052, "bare", n=6)
     curve(b, [(0, -.20, 1.14), (-.07, -.29, 1.17), (-.24, -.28, 1.20), (-.36, -.305, 1.13), (-.42, -.36, 1.04), (-.48, -.415, .95), (-.52, -.56, .62), (-.38, -.84, .22), (-.02, -1.12, .06), (.50, -1.34, .045), (1.02, -1.45, .09)], .027, "dark", n=12, steps=6)
     b.cyl((.98, -1.45, .09), (1.12, -1.45, .09), .042, "steel", n=16); b.cyl((1.12, -1.45, .09), (1.17, -1.45, .09), .062, "bare", n=6); b.box((1.26, -1.45, .075), (.20, .20, .15), "grey", .02); b.cyl((1.26, -1.45, .15), (1.26, -1.45, .20), .02, "steel", n=10); b.box((1.26, -1.40, .205), (.03, .16, .014), "orange", .004)
     b.cyl((1.36, -1.45, .09), (4.4, -1.45, .09), .036, "bare", n=14); [b.box((x, -1.45, .055), (.05, .15, .11), "steel", .008) for x in (1.8, 2.8, 3.8)]; b.box((4.5, -1.45, .06), (.3, .3, .12), "grey", .02)
@@ -131,12 +144,41 @@ def CrewPost(b):  # a control post, 1.1 m: a box of switches on a stand with a g
     b.cyl((-.14, -.17, 1.08), (-.14, .17, 1.08), .016, "steel", n=12); curve(b, [(.09, 0, .92), (.17, .02, .80), (.13, .05, .40), (.18, .10, .06), (.42, .16, .02), (.70, .12, .02)], .013, "dark", n=8, steps=5)
 @model
 def Wheel(b):  # the wheel itself, turning about X
-    for i in range(28): a, c = i/28*math.tau, (i+1)/28*math.tau; b.cyl((0, math.cos(a)*.24, math.sin(a)*.24), (0, math.cos(c)*.24, math.sin(c)*.24), .020, "orange", n=8)
-    for i in range(3): a = i/3*math.tau; b.cyl((0, 0, 0), (0, math.cos(a)*.24, math.sin(a)*.24), .014, "steel", n=8)
-    b.cyl((-.03, 0, 0), (.03, 0, 0), .05, "steel", n=16)
+    # A continuous tube avoids seams and cap shadows where the old cylinders met.
+    rows = []
+    for i in range(64):
+        a = math.tau*i/64
+        row = []
+        for j in range(12):
+            angle = math.tau*j/12
+            r = .24 + .020*math.cos(angle)
+            row.append(b.bm.verts.new((.020*math.sin(angle), r*math.cos(a), r*math.sin(a))))
+        rows.append(row)
+    orange = b.slot("orange")
+    for i, row in enumerate(rows):
+        nxt = rows[(i+1) % len(rows)]
+        for j in range(12):
+            k = (j+1) % 12
+            f = b.bm.faces.new((row[j], nxt[j], nxt[k], row[k]))
+            f.smooth = True
+            f.material_index = orange
+    for i in range(3):
+        a = i/3*math.tau
+        b.cyl((0, 0, 0), (0, math.cos(a)*.24, math.sin(a)*.24), .014, "steel", n=16)
+    b.cyl((-.03, 0, 0), (.03, 0, 0), .05, "steel", n=32)
+    b.cyl((-.035, 0, 0), (-.03, 0, 0), .036, "bare", n=32)
+    b.cyl((-.052, 0, 0), (-.035, 0, 0), .024, "dark", n=6)
+    b.box((-.020, 0, .239), (.006, .028, .031), "white", .002)
 @model
 def Cart(b):  # tools on magnet skids, with a handle at -X and a lamp to look at the hull with
     for k in (-1, 1): b.box((0, k*.34, .05), (1.15, .09, .10), "dark", .02); b.cyl((-.55, k*.30, .3), (-.78, k*.30, 1.08), .020, "steel", n=10)
+    for z in (.28, .45, .62):
+        b.box((-.532, 0, z+.023), (.038, .24, .026), "steel", .006)
+        b.box((-.517, .226, z), (.009, .085, .038), "white", .002)
+    for side in (-1, 1):
+        b.cyl((-.78, side*.11, 1.08), (-.78, side*.28, 1.08), .025, "grey", n=20)
+        for x in (-.39,.39):
+            b.box((x, side*.34, .117), (.14,.075,.06), "steel", .01)
     b.box((0, 0, .42), (1.0, .74, .58), "orange", .04); b.cyl((-.78, -.32, 1.08), (-.78, .32, 1.08), .020, "dark", n=12); b.box((0, 0, .73), (.9, .64, .04), "grey", .01); [b.box((-.505, 0, .28+i*.17), (.02, .60, .13), "grey", .01) for i in range(3)]
     b.cyl((.36, 0, .7), (.36, 0, 1.75), .025, "yellow", n=10); b.box((.40, 0, 1.82), (.12, .40, .22), "dark", .025); b.box((.463, 0, 1.82), (.012, .34, .16), "lamp", 0); b.cyl((.05, .2, .75), (.05, .2, 1.0), .09, "bare", n=18); b.cyl((-.2, -.15, .8), (.2, -.2, .8), .035, "steel", n=10); b.box((-.2, .1, .8), (.24, .18, .10), "yellow", .02)
 def lump(b, seed):  # broken ore, 1 m across: a ball struck flat on fourteen sides

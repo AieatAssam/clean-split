@@ -116,6 +116,10 @@ void UGlassLook::Mirror(AOrePawn* p, float Dt) {
 				const int back = 1 - Front; Face = 0; Have[back].Reset(); const FVector at = cab->Bounds.Origin; Mid[back] = FVector4(at.X, at.Y, at.Z, 1); Box[back] = FVector4(0, 0, 0, 0);
 				if (want.StartsWith(TEXT("pad"))) { FHitResult h; FCollisionQueryParams q; q.AddIgnoredActor(p); const double deck = w->LineTraceSingleByChannel(h, at, at - FVector(0, 0, 3000), ECC_Visibility, q) ? h.ImpactPoint.Z : at.Z - 450; Box[back] = FVector4(4500, 4500, 3500, deck); }
 				Lens->SetWorldLocation(at); Lens->HiddenActors.Reset(); Lens->HiddenComponents.Reset(); Lens->HiddenActors.Add(p);
+				// Match the main camera's room and film masks in the cabin glass.
+				if (auto* viewer = w->GetFirstPlayerController())
+					for (const auto& hidden : viewer->HiddenPrimitiveComponents)
+						if (hidden.IsValid()) Lens->HiddenComponents.Add(hidden);
 				/* the boat herself is not in her own picture, nor the sky's Sun, glare and stars: the panes lay those over it, sharp */
 				for (const TCHAR* n : {TEXT("StarsC"), TEXT("SunC"), TEXT("GlareC")}) if (const auto* q = FindFProperty<FObjectProperty>(AOreGameMode::StaticClass(), n)) if (auto* c = Cast<UPrimitiveComponent>(q->GetObjectPropertyValue_InContainer(g))) Lens->HiddenComponents.Add(c);
 				for (TObjectIterator<UStaticMeshComponent> it; it; ++it) { if (it->GetWorld() != w || !it->GetStaticMesh()) continue; const FString n = it->GetStaticMesh()->GetName(); if ((film && (n.Contains(TEXT("_Wren_")) || n.Contains(TEXT("Pilot")))) || n.Contains(TEXT("Star"))) Lens->HiddenComponents.Add(*it); }

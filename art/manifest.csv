@@ -1211,7 +1211,7 @@ Yard/SM_ArmTurret.uasset,art/blender/yard.py,Blender,own work,draft
 Yard/SM_Assembly.uasset,art/blender/yard.py,Blender,own work,draft
 Yard/SM_AutoCutter.uasset,art/blender/yard.py,Blender,own work,draft
 Yard/SM_Barge.uasset,art/blender/yard.py,Blender,own work,draft
-Yard/SM_Cart.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Cart.uasset,art/blender/people.py,Blender,own work,draft
 Yard/SM_Catwalk.uasset,art/blender/yard.py,Blender,own work,draft
 Yard/SM_Console.uasset,art/blender/yard.py,Blender,own work,draft
 Yard/SM_Conveyor.uasset,art/blender/yard.py,Blender,own work,draft
@@ -1271,7 +1271,7 @@ Yard/SM_Valve.uasset,art/blender/people.py,Blender,own work,draft
 Yard/SM_Vault.uasset,art/blender/yard.py,Blender,own work,draft
 Yard/SM_Wall.uasset,art/blender/yard.py,Blender,own work,draft
 Yard/SM_Watch.uasset,art/blender/yard.py,Blender,own work,draft
-Yard/SM_Wheel.uasset,art/blender/yard.py,Blender,own work,draft
+Yard/SM_Wheel.uasset,art/blender/people.py,Blender,own work,draft
 Yard/SM_WkArray.uasset,art/blender/works.py,Blender,own work,draft
 Yard/SM_WkBarge.uasset,art/blender/works.py,Blender,own work,draft
 Yard/SM_WkBeacon.uasset,art/blender/works.py,Blender,own work,draft

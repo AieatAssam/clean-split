@@ -12,7 +12,7 @@ for f in sorted(q for q in C.rglob("*") if q.is_file() and not q.name.startswith
     elif f.parent.name == "Keeps": src, tool = ("tools/build_keeps.py", "Unreal") if n.startswith("M_") else ("art/blender/keeps_mask.py" if n.startswith("T_KpMask") else "art/blender/keeps.py", "Blender")
     elif n == "M_Crew": src, tool = "tools/build_crew.py", "Unreal"
     elif n == "SM_Suit" or n.startswith(("SK_Crew", "crew_")): src, tool = "art/blender/crew.py", "Blender"
-    elif n in ("SM_Valve", "SM_CrewFit", "SM_CrewPost", "SM_CrewSwitch"): src, tool = "art/blender/people.py", "Blender"
+    elif n in ("SM_Wheel", "SM_Cart", "SM_Valve", "SM_CrewFit", "SM_CrewPost", "SM_CrewSwitch"): src, tool = "art/blender/people.py", "Blender"
     elif f.parent.name == "Yard": src, tool = "art/blender/works.py" if f.stem.startswith("SM_Wk") else "art/blender/yard.py", "Blender"
     elif f.parent.name == "Gunnel": src, tool = ("tools/build_gunnel.py", "Unreal") if n.startswith("M_") else ("art/blender/rope.py" if n.startswith(("SM_Line", "line_", "weave")) else "art/blender/gunnel.py", "Blender")
     elif f.parent.name == "Film": src, tool = "art/blender/film.py", "Blender"
