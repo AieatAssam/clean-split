@@ -63,3 +63,7 @@ Some files are left out, so a fresh copy is not the whole game:
 ## Licence
 
 Apache 2.0, see [LICENSE](LICENSE). [NOTICE](NOTICE) lists the exceptions.
+
+### Mac releases
+
+[Build a preview, sign a Mac App Store installer and prepare the listing](store/README.md).

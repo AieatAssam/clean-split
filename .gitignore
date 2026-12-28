@@ -22,3 +22,10 @@
 .DS_Store
 __pycache__/
 *.blend1
+
+# Apple signing material
+*.provisionprofile
+*.mobileprovision
+*.p12
+*.p8
+*.cer
