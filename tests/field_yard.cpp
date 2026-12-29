@@ -100,4 +100,135 @@ static void supplies() {
     assert(checked);
 }
 
-int main() { yard(); foam(); supplies(); }
+static bool closeTo(double a, double b) { return std::abs(a-b) < 1e-8; }
+
+// A straight feed belt with unobstructed bays below it.
+static State deck() {
+    State s;
+    s.yard = {{M::Hopper,0,2,0}, {M::Reactor,20,10,0}};
+    for (int x=2; x<20; ++x) s.yard.push_back({M::Conveyor,x,3,0});
+    return s;
+}
+
+static Machine batch(M type, int x) {
+    Machine m{type,x,4,0};
+    for (int i=0; i<FirstAlt; ++i) if (Recipes[i].at == type) {
+        m.recipe = i;
+        m.has = true;
+        break;
+    }
+    return m;
+}
+
+static void water() {
+    for (M type : {M::Electrolyser,M::PolymerReactor}) {
+        State s = deck();
+        s.yard.push_back(batch(M::Retort,2));
+        s.yard.push_back(batch(M::Retort,6));
+        Tick(s,.01);
+        const auto before = Save(s);
+        const auto v = PreviewPlace(s,type,4,4,0);
+        assert(Save(s) == before && v.joins && v.waterLink && v.partners.size()==2);
+        assert(closeTo(v.powerDelta,Machines[int(type)].power*.88));
+        assert(v.heatDelta==Machines[int(type)].heat);
+        const double used = s.use;
+        s.yard.push_back(batch(type,4));
+        Tick(s,.01);
+        assert(s.yard.back().waterLink && closeTo(s.use-used,-v.powerDelta));
+        s.yard[20].health = s.yard[21].health = .2;
+        Tick(s,.01);
+        assert(!s.yard.back().waterLink && closeTo(s.use,2-Machines[int(type)].power));
+        assert(!PreviewPlace(s,type,8,10,0).joins);
+    }
+}
+
+static void slag() {
+    int tested = 0;
+    for (int i=0; i<NRecipes; ++i) if (Recipes[i].at == M::SinterPress) {
+        ++tested;
+        State s = deck();
+        s.yard.push_back(batch(M::Smelter,2));
+        s.yard.push_back(batch(M::GlassFurnace,7));
+        Tick(s,.01);
+        auto v = PreviewPlace(s,M::SinterPress,5,4,0);
+        assert(v.heatLink && v.slagLink && closeTo(v.heatDelta,25-.15*(60+40)));
+        s.yard.back().clock = 1.5;
+        assert(closeTo(PreviewPlace(s,M::SinterPress,5,4,0).heatDelta,25-.15*(60+40*std::pow(1.5,1.32))));
+        s.yard.back().clock = 1;
+        const auto& r = Recipes[i];
+        s.yard.push_back({M::SinterPress,5,4,0,i});
+        for (auto q : r.in) if (q.n>0) s.store[int(q.item)]=q.n;
+        Tick(s,.01);
+        assert(s.yard.back().slagLink && closeTo(s.store[0],0));
+        State cancelled = s;
+        Remove(cancelled,int(cancelled.yard.size())-1);
+        assert(closeTo(cancelled.store[0],r.in[0].n));
+        s.yard.back().done = .99999;
+        Tick(s,.01);
+        assert(closeTo(s.store[0],.15*r.in[0].n));
+        assert(closeTo(s.store[int(Item::Water)],0));
+        assert(s.store[int(Item::Block)] == r.n);
+        Tick(s,.01);
+        assert(!s.yard.back().slagLink);
+    }
+    assert(tested >= 2);
+}
+
+static void dust() {
+    for (M t : {M::Separator,M::Assembly}) for (M source : {M::AutoCutter,M::SinterPress}) {
+        State s = deck();
+        s.yard.push_back(batch(source,2));
+        Tick(s,.01);
+        assert(PreviewPlace(s,t,4,4,0).dustPenalty);
+        s.yard.push_back(batch(t,4));
+        Tick(s,.01);
+        const double slow = s.yard[21].rate;
+        assert(s.yard[21].dustPenalty && slow > 0);
+        s.yard.push_back({M::Fence,13,4,0});
+        Tick(s,.01);
+        assert(s.yard[21].dustPenalty);
+        s.yard.back().x = 12;
+        Tick(s,.01);
+        assert(!s.yard[21].dustPenalty && closeTo(slow,.90*s.yard[21].rate));
+        s.yard.back().health = .34;
+        Tick(s,.01);
+        assert(s.yard[21].dustPenalty);
+        s.yard[20].health = 0;
+        Tick(s,.01);
+        assert(!s.yard[21].dustPenalty);
+    }
+}
+
+static void bus() {
+    State starter;
+    starter.store[int(Item::Ice)] = 4;
+    Tick(starter,.01);
+    assert(starter.yard[3].rate == 1);
+    for (auto& m : starter.yard) assert(m.busScale==1 && !m.dustPenalty);
+    State s = deck();
+    const double scales[] = {1,1,.85,.72,.60,.60};
+    for (int i=0;i<6;++i) {
+        const int x=2+2*i;
+        assert(PreviewPlace(s,M::Electrolyser,x,4,0).busScale==scales[i]);
+        s.yard.push_back(batch(M::Electrolyser,x));
+        Tick(s,.001);
+        assert(s.yard.back().busScale==scales[i]);
+        assert(closeTo(s.yard.back().rate,.2*scales[i]));
+    }
+    s.yard[20].health=0;
+    s.yard[21].has=false;
+    Tick(s,.01);
+    assert(s.yard[22].busScale==1 && s.yard[24].busScale==.85);
+    s.has[int(U::SecondYard)] = s.has[int(U::Electrolysis)] = true;
+    assert(SetLine(s,s.yard.back().recipe));
+    s.store[int(Item::Water)] = 12;
+    Tick(s,.1);
+    assert(closeTo(s.lineDone,.1*4/Recipes[s.line].hours));
+    State restored;
+    assert(LoadState(restored,Save(s)));
+    assert(restored.yard.back().busScale==1);
+    Tick(restored,.001);
+    assert(restored.yard.back().busScale==.60);
+}
+
+int main() { water(); slag(); dust(); bus(); yard(); foam(); supplies(); }

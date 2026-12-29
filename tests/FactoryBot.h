@@ -80,7 +80,16 @@ struct Bot {
 	bool touches(M m, int x, int y, int turn, bool carry, int distance) { Machine n{m, x, y, turn}; int w, h; Size(n, w, h); for (auto& o : s.yard) { if (carry && o.type != M::Conveyor && o.type != M::Hopper && o.type != M::Silo) continue; if (!carry && std::strcmp(o.why, "Running hot: add radiators")) continue; int ow, oh; Size(o, ow, oh); int dx = std::max({x - (o.x + ow), o.x - (x + w), 0}), dy = std::max({y - (o.y + oh), o.y - (y + h), 0}); if (distance ? std::max(dx, dy) <= distance : dx + dy == 0 && (std::min(x + w, o.x + ow) > std::max(x, o.x) || std::min(y + h, o.y + oh) > std::max(y, o.y))) return true; } return false; }
 	bool put(M m) {
 		auto& d = Machines[int(m)]; bool join = d.power < 0 || m == M::Silo || m == M::Conveyor; if (s.cash < d.credits || s.store[int(Item::Frame)] < d.frames || s.store[int(Item::Circuit)] < d.circuits || s.store[int(Item::Motor)] < d.motors) return false;
-		for (int k = 0; k < 14; k++) { for (int turn = 0; turn < 2; turn++) for (int x = 0; x < YardW; x++) for (int y = 0; y < YardH; y++) { int hh = turn ? d.w : d.h; if (m != M::Conveyor && y <= 7 && y + hh > 7) continue; if (CanPlace(s, m, x, y, turn)) continue; if (join && !touches(m, x, y, turn, true, 0)) continue; if (m == M::Radiator && !touches(m, x, y, turn, false, 2)) continue; if (!join && m != M::Radiator && m != M::Wall && y > 1 && y < YardH - 2) continue; if (Place(s, m, x, y, turn)) return true; }
+		for (int k = 0; k < 14; k++) {
+            // Prefer a productive edge on the existing belt before extending it.
+            int bx = -1, by = 0, bt = 0, bestLink = -100;
+            for (int turn = 0; turn < 2; turn++) for (int x = 0; x < YardW; x++) for (int y = 0; y < YardH; y++) { int hh = turn ? d.w : d.h; if (m != M::Conveyor && y <= 7 && y + hh > 7) continue; if (CanPlace(s, m, x, y, turn)) continue; if (join && !touches(m, x, y, turn, true, 0)) continue; if (m == M::Radiator && !touches(m, x, y, turn, false, 2)) continue; if (!join && m != M::Radiator && m != M::Wall && y > 1 && y < YardH - 2) continue; if (m < M::Retort || m > M::Assembly || m == M::Fabricator) return Place(s,m,x,y,turn);
+                const auto v = PreviewPlace(s,m,x,y,turn);
+                if (!v.joins) continue;
+                const int score = 20*v.heatLink + 12*v.waterLink + 15*v.slagLink - 10*v.dustPenalty;
+                if (score > bestLink) { bx=x; by=y; bt=turn; bestLink=score; }
+            }
+            if (bx >= 0) return Place(s,m,bx,by,bt);
 			if (!join) return false; int ex = 0; for (auto& o : s.yard) if (o.type == M::Conveyor && o.y == 7) ex = std::max(ex, o.x); if (!Place(s, M::Conveyor, ex + 1, 7, 0)) { bool ok = false; for (int y : {8, 6, 9, 5, 10, 4, 11, 3}) for (int x = 0; x < YardW && !ok; x++) if (!CanPlace(s, M::Conveyor, x, y, 0) && touches(M::Conveyor, x, y, 0, true, 0)) ok = Place(s, M::Conveyor, x, y, 0); if (!ok) return false; } }
 		return false; }
 	int count(M m) { int n = 0; for (auto& o : s.yard) n += o.type == m; return n; }
@@ -159,7 +168,7 @@ struct Bot {
 		for (int i = 0; i < int(s.sites.size()); i++) if (s.surveyDemand > .5 && !(s.sites[i].left > 0 && lack(s.sites[i].vein) > 0)) if (const double v = SellSurvey(s, i); v > 0) { earned += v; first("first survey sold"); }
 	}
 	double cut(Site& a, Crack& c) {  // one crack, up to the moment of letting go. Returns seconds
-		const double step = orderJob ? 1./60 : c.wedged ? .1 : .25;
+		constexpr double step = 1./60;
         double tgt = c.est + st.aim * (Rand(s) + Rand(s) + Rand(s) - 1.5), sec = 0;
 		while (c.strain < tgt || (c.wedged && Uneven(c) > LevelSet - .02 + st.aim * .3 && c.strain < c.hi)) { c.rest = c.strain2 > c.strain + .03; if (c.wedged && c.shift <= 0 && c.wedge[c.at] > c.wedge[LowWedge(c)] + (c.strain < tgt - .12 ? .11 : .035) + st.aim * .3) { while (c.at != LowWedge(c)) NextWedge(c); } if (!Heat(s, c, step)) { Cool(s, 2, false); pass(2); } if (Bag(s, c, a, step) > 0) first("first vapour"); sec += step; if (c.strain >= .985) break; } return sec;
 	}
@@ -215,7 +224,8 @@ struct Bot {
             if (pick < 0 || Margin(s, 2 * dv) < .08) return;
         }
         pass(25 + Dist(s.sites[pick]) / 70 * leg); Burn(s, dv);
-		while (guard++ < 60) { if (late() && s.sites[pick].named < 0 && s.sites[pick].tonnes < 1 && Load(s) < HoldCap(s) * .7 && Margin(s, dv) > .2) { const int q = better(); if (q >= 0) { pick = q; pass(40); Burn(s, 40); } } auto& a = s.sites[pick]; if (a.tonnes < 1 || Load(s) > HoldCap(s) * .94 || Margin(s, dv) < .08) break; auto c = orderJob ? BeginCut(s, a, orderJob) : a.named >= 0 ? Begin(s, a) : Begin(s, a.rock, a.heard); if (a.named >= 0 && s.attempt.over) break; for (int k = a.heard; k < st.soundings; k++) { Sound(s, c, &a); pass(6); }
+		while (guard++ < 60) { if (late() && s.sites[pick].named < 0 && s.sites[pick].tonnes < 1 && Load(s) < HoldCap(s) * .7 && Margin(s, dv) > .2) { const int q = better(); if (q >= 0) { pick = q; pass(40); Burn(s, 40); } } auto& a = s.sites[pick]; if (a.tonnes < 1 || Load(s) > HoldCap(s) * .94 || Margin(s, dv) < .08) break; auto c = BeginCut(s, a, orderJob ? orderJob : 8);  // The first charter is job 8, after the teaching cuts.
+            if (a.named >= 0 && s.attempt.over) break; for (int k = a.heard; k < st.soundings; k++) { Sound(s, c, &a); pass(6); }
 			pass(cut(a, c) + 4); Cool(s, 12, false); auto how = Let(s, c); if (how <= Release::Slip) continue;
 			if (c.wedged) { wedged++; blocks += how == Release::Clean && c.slab; wedgeBursts += how == Release::Burst; }
 			double q = std::min(a.tonnes, (1.6 + 1.6 * Rand(s)) * PieceSize(c)); if (orderJob && s.fuel < BurnFuel(s, dv + 14) * (1 + std::min(q, HoldCap(s) - Load(s)) / Mass(s))) break;

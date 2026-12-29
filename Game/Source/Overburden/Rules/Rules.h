@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 namespace ob {
-struct Machine { M type; int x, y, turn; int recipe = -1; double done = 0; double rate = 0; const char* why = ""; bool has = false; double health = 1, clock = 1; bool heatLink = false; };  // has: inputs already taken for the current batch
+struct Machine { M type; int x, y, turn; int recipe = -1; double done = 0; double rate = 0; const char* why = ""; bool has = false; double health = 1, clock = 1; bool heatLink = false, waterLink = false, slagLink = false, dustPenalty = false; double busScale = 1; };  // has: inputs already taken for the current batch
 struct Contract { Item item; double n, reward, due; int rock; };
 struct Site { Rock rock; int zone; Grade grade; double x, y, z, radius, tonnes; Item vein = Item::Rock; double left = 0; int heard = 0; bool saved = false, outpost = false; int mark = 0; double sold = -1; int named = -1; };  // vein Rock: none. mark: its number in Gunnel's log. sold: the hour its survey was sold. named: row in Named
 struct Wreck { int zone; double x, y, z; int a, b; bool done = false; };  // two old drawings, choose one
@@ -82,6 +82,14 @@ double Take(State&, const Piece& piece, bool drone = false);  // loads a piece, 
 // yard
 struct Spot { double x, y, z; }; constexpr Spot ShadeAt{-11000, 9400, 300};  // middle of the Shade, metres from the yard; the body that shades it hangs sunward of here
 Spot Place(State& s, int zone);  // somewhere in that region
+struct YardPreview {
+    bool joins = false;
+    double powerDelta = 0, heatDelta = 0; // net generation and cooling load at operating speed
+    bool heatLink = false, waterLink = false, slagLink = false, dustPenalty = false;
+    double busScale = 1;
+    std::vector<int> partners;
+};
+YardPreview PreviewPlace(const State&, M, int x, int y, int turn);
 bool Joins(const State&, M, int x, int y, int turn);  // would it be fed from the belt here, if it needs to be
 const char* CanPlace(const State&, M, int x, int y, int turn); bool Place(State&, M, int x, int y, int turn); void Remove(State&, int index); bool Allowed(const State&, M); void Size(const Machine&, int& w, int& h);
 bool SetRecipe(State&, int index, int recipe); bool RecipeAllowed(const State&, int recipe); double StoreCap(const State&); double Stored(const State&);

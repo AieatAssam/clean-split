@@ -267,6 +267,64 @@ bool Joins(const State& s, M m, int x, int y, int turn) {
 	int n = int(s.yard.size()); std::vector<char> live(n, 0); std::vector<int> q; for (int i = 0; i < n; i++) if (s.yard[i].type == M::Hopper) { live[i] = 1; q.push_back(i); }
 	const Machine me{m, x, y, turn}; for (size_t k = 0; k < q.size(); k++) if (Carries(s.yard[q[k]].type)) { if (Touch(s.yard[q[k]], me, 0)) return true; for (int j = 0; j < n; j++) if (!live[j] && Touch(s.yard[q[k]], s.yard[j], 0)) { live[j] = 1; q.push_back(j); } } return false;
 }
+static bool TakesHeat(M t) { return t == M::Retort || t == M::SinterPress; }
+static bool MakesSlag(M t) { return t == M::Smelter || t == M::GlassFurnace; }
+static bool Precision(M t) { return t == M::Assembly || t == M::Separator; }
+static bool Shielded(const State& s, const Machine& m) {
+    for (const auto& f : s.yard)
+        if (f.type == M::Fence && f.health >= .35 && Touch(m,f,5)) return true;
+    return false;
+}
+
+// Directed edges: each receiver gets at most one benefit of each kind.
+enum Edge { HeatFeed = 1, WaterFeed = 2, Slag = 4, Dust = 8 };
+static int Links(const Machine& source, const Machine& sink) {
+    const M a = source.type, b = sink.type;
+    int flags = 0;
+    if (TakesHeat(b) && (MakesSlag(a) || a == M::Reactor)) {
+        flags = HeatFeed;
+        if (b == M::SinterPress && MakesSlag(a)) flags |= Slag;
+    } else if (a == M::Retort && (b == M::Electrolyser || b == M::PolymerReactor)) flags = WaterFeed;
+    else if (Precision(b) && (a == M::SinterPress || a == M::AutoCutter)) flags = Dust;
+    return flags && Touch(source,sink,0) ? flags : 0;
+}
+
+YardPreview PreviewPlace(const State& s, M type, int x, int y, int turn) {
+    YardPreview v;
+    v.joins = Joins(s,type,x,y,turn);
+    if (!v.joins) return v;
+    const Machine ghost{type,x,y,turn};
+    const auto& d = Machines[int(type)];
+    v.powerDelta = d.power;
+    v.heatDelta = d.heat;
+    if (type == M::Solar) v.powerDelta *= (1 + .25 * Stage(s,0)) * (s.dust > 0 && !Shielded(s,ghost) ? .5 : 1.);
+    if (type == M::Radiator && s.dust > 0 && !Shielded(s,ghost)) v.heatDelta *= .6;
+    int copy = 1;
+    for (int i = 0; i < int(s.yard.size()); ++i) {
+        const auto& m = s.yard[i];
+        if (m.health < .35 || m.rate <= 0) continue;
+        if (m.type == type) ++copy;
+        int incoming = Links(m,ghost), outgoing = Links(ghost,m);
+        if ((incoming & Dust) && Shielded(s,ghost)) incoming &= ~Dust;
+        if ((outgoing & Dust) && Shielded(s,m)) outgoing &= ~Dust;
+        const int links = incoming | outgoing;
+        if (!links) continue;
+        v.partners.push_back(i);
+        v.heatLink |= bool(links & HeatFeed);
+        v.waterLink |= bool(links & WaterFeed);
+        v.slagLink |= bool(links & Slag);
+        v.dustPenalty |= bool(links & Dust);
+        const auto& other = Machines[int(m.type)];
+        if ((incoming & HeatFeed) && !m.heatLink) v.heatDelta -= other.heat * std::pow(m.clock,1.32) * (1 - HeatDraw);
+        if ((outgoing & WaterFeed) && !m.waterLink)
+            v.powerDelta -= other.power * std::pow(m.clock,1.32) * (1 - WaterDraw);
+    }
+    if (v.heatLink && !TakesHeat(type)) v.heatDelta *= HeatDraw;
+    if (v.waterLink && type != M::Retort) v.powerDelta *= WaterDraw;
+    if (d.power <= -30) v.busScale = BusScale(copy);
+    return v;
+}
+
 static void Trouble(State&, double); static void Work(State&, Outpost&, double); static void Late(State&, double);
 // Between opening the Shade and deploying the first rig, a drone batch
 // must not spend the parts needed at the far end of the flight.
@@ -348,7 +406,7 @@ void Tick(State& s, double dt) {
  auto pending = queue ? OrderShortfall(s) : std::array<double,NItems>{};
  double make = 0, use = 0; std::vector<char> on(n, 0); std::vector<double> cool(n, 0);
 	for (int i = 0; i < n; i++) {
-		auto& m = s.yard[i]; const auto& d = Machines[int(m.type)]; m.rate = 0; m.heatLink = false; m.why = ""; if (m.health < .35) { m.why = "Damaged"; continue; } if (s.shut && m.type != M::Radiator && m.type != M::Conveyor && d.power < 0) { m.why = "Shut down"; continue; }
+		auto& m = s.yard[i]; const auto& d = Machines[int(m.type)]; m.rate = 0; m.heatLink = m.waterLink = m.slagLink = m.dustPenalty = false; m.busScale = 1; m.why = ""; if (m.health < .35) { m.why = "Damaged"; continue; } if (s.shut && m.type != M::Radiator && m.type != M::Conveyor && d.power < 0) { m.why = "Shut down"; continue; }
 		if (d.power > 0) { make += d.power * (m.type == M::Solar && s.dust > 0 && !Near(s, i, M::Fence, 5) ? .5 : 1) * (m.type == M::Solar ? 1 + .25 * Stage(s, 0) : 1); on[i] = 1; m.rate = 1; continue; }
 		if (m.type == M::Conveyor || m.type == M::Radiator || m.type == M::Net || m.type == M::Wall || m.type == M::Decoy) continue; if (m.type == M::Fence || m.type == M::Vault || m.type == M::Watch) { on[i] = 1; use -= d.power; continue; } if (!live[i]) { m.why = "Not joined to a hopper"; continue; }
 		if (m.type == M::AutoCutter && StoreCap(s) - Stored(s) < 1) { m.why = "Storage full"; continue; }
@@ -377,33 +435,45 @@ void Tick(State& s, double dt) {
 		}
 		on[i] = 1; use -= d.power * std::pow(m.clock, 1.32);
 	}
-	double p = use > 0 ? std::min(1., make / use) : 1; if (Has(s, U::NightShift)) p = std::max(p, .5); s.power = make; s.use = use;
-    // Only a running batch can take waste heat. A shared edge counts once,
-    // regardless of how many neighbours feed or draw from it.
-    if (p > 0) for (int i = 0; i < n; ++i) {
-        auto& sink = s.yard[i];
-        if (!on[i] || !sink.has || (sink.type != M::Retort && sink.type != M::SinterPress)) continue;
+    // Establish active edges before allocating power. The order of s.yard
+    // is placement order. Idle and broken machines leave their bus slot free.
+    std::array<int,NMachines> copies{};
+    if (make > 0 || Has(s,U::NightShift)) for (int i = 0; i < n; ++i) {
+        if (!on[i]) continue;
+        auto& m = s.yard[i];
+        const auto& d = Machines[int(m.type)];
+        if (d.power <= -30) m.busScale = BusScale(++copies[int(m.type)]);
+        if (!m.has) continue;
         for (int j = 0; j < n; ++j) {
+            if (!on[j]) continue;
             auto& source = s.yard[j];
-            if (!on[j] || !(source.type == M::Reactor ||
-                (source.has && (source.type == M::Smelter || source.type == M::GlassFurnace)))) continue;
-            if (Touch(source, sink, 0)) source.heatLink = sink.heatLink = true;
+            const int links = Links(source,m);
+            if (links & HeatFeed) source.heatLink = m.heatLink = true;
+            if (links & Slag) m.slagLink = true;
+            if (links & WaterFeed) m.waterLink = true;
+            if (links & Dust) m.dustPenalty = true;
         }
+        if (m.dustPenalty && Shielded(s,m)) m.dustPenalty = false;
+        if (m.waterLink) use += d.power * std::pow(m.clock,1.32) * (1 - WaterDraw);
     }
-    auto drawsHeat = [](M t) { return t == M::Retort || t == M::SinterPress; };
+    double p = use > 0 ? std::min(1., make / use) : 1; if (Has(s, U::NightShift)) p = std::max(p, .5); s.power = make; s.use = use;
     auto heatLoad = [&](int i) {
         const auto& m = s.yard[i];
-        return Machines[int(m.type)].heat * (m.heatLink && !drawsHeat(m.type) ? .85 : 1.);
+        return Machines[int(m.type)].heat * (m.heatLink && !TakesHeat(m.type) ? HeatDraw : 1.);
     };
 	for (int i = 0; i < n; i++) if (s.yard[i].type == M::Radiator) {  // each radiator shares its capacity between the hot machines it reaches
 		double want = 0; for (int j = 0; j < n; j++) if (on[j] && Machines[int(s.yard[j].type)].heat > 0 && Touch(s.yard[i], s.yard[j], 2)) want += heatLoad(j);
 		if (want > 0) for (int j = 0; j < n; j++) if (on[j] && Machines[int(s.yard[j].type)].heat > 0 && Touch(s.yard[i], s.yard[j], 2)) cool[j] += 45 * (s.dust > 0 && !Near(s, i, M::Fence, 5) ? .6 : 1) * heatLoad(j) / want;
 	}
 	for (int i = 0; i < n; i++) if (on[i]) {
-		auto& m = s.yard[i]; const auto& d = Machines[int(m.type)]; double h = d.heat > 0 ? std::clamp(cool[i] / (heatLoad(i) * std::pow(m.clock, 1.32)), .2, 1.) : 1; m.rate = h * (d.power < 0 ? p : 1) * m.clock * (m.heatLink && drawsHeat(m.type) ? 1.2 : 1.); if (h < .99) m.why = "Running hot: add radiators"; else if (d.power < 0 && p < .99) m.why = "Short of power";
+		auto& m = s.yard[i]; const auto& d = Machines[int(m.type)]; double h = d.heat > 0 ? std::clamp(cool[i] / (heatLoad(i) * std::pow(m.clock, 1.32)), .2, 1.) : 1; m.rate = h * (d.power < 0 ? p : 1) * m.clock * (m.heatLink && TakesHeat(m.type) ? HeatSpeed : 1.) * m.busScale * (m.dustPenalty ? DustSpeed : 1.); if (h < .99) m.why = "Running hot: add radiators"; else if (d.power < 0 && p < .99) m.why = "Short of power";
 		if (m.type == M::AutoCutter) { static const double mix[5] = {.3, .16, .2, .14, .2}; for (int k = 0; k < 5; k++) s.store[k] += mix[k] * .16 * dt * m.rate; s.wake += .05 * dt; }
 		if (m.recipe < 0) continue; const auto& r = Recipes[m.recipe]; m.done += dt * m.rate * Pace(s, m.type) / r.hours; s.wake += .02 * dt * m.rate;
-		while (m.done >= 1 && m.has) { m.done -= 1; s.store[int(r.out)] += r.n; s.made[int(r.out)] += r.n; m.has = !queue && StartBatch(s, r); if (!m.has) m.done = 0; }
+		while (m.done >= 1 && m.has) { m.done -= 1; s.store[int(r.out)] += r.n; s.made[int(r.out)] += r.n;
+            // Refund only completed blocks. Cancelled batches already return all inputs.
+            if (m.slagLink) for (auto input : r.in)
+                if (input.item == Item::Rock) s.store[int(Item::Rock)] += input.n * SlagReturn;
+            m.has = !queue && StartBatch(s, r); if (!m.has) m.done = 0; }
 	}
 	bool driver = false; for (int i = 0; i < n; i++) driver |= s.yard[i].type == M::MassDriver && s.yard[i].rate > .5;
 	for (int i = 0; i < NItems; i++) s.demand[i] = std::min(1., s.demand[i] + .003 * dt * (driver ? 2 : 1) * Water(s).market);

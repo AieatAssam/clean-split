@@ -54,6 +54,11 @@ Four regions open in turn as the charter works are finished: the Shoals round th
 
 - Everything must **join the hopper** by conveyor or by touching something that does.
 - Machines need **power** and shed **heat**. Radiators only cool what stands within two squares, so layout is a puzzle of space.
+- Before placing a machine, check its power and heat at load. Brackets mark running neighbours that share an edge. Each benefit applies once per machine.
+- A smelter, glass furnace or reactor can send waste heat to a retort or sinter press. The source needs 15% less cooling and the receiver runs 20% faster. Warm water from a retort cuts power draw at an electrolyser or polymer reactor by 12%.
+- A sinter press loads the full batch. If a smelter or glass furnace next door supplies slag when the batch finishes, the press returns 15% of the rock to stores.
+- Dust from a sinter press or auto-cutter slows an adjacent assembly bay or separator by 10%. Put a working dust fence within five tiles of the affected machine.
+- On Yard 3, machines drawing at least 30 kW share a bus by type. Count running copies in placement order. The first two run at full speed, the third at 85%, the fourth at 72% and the rest at 60%. The second yard and outposts have separate buses.
 - 24 kinds of machine: refineries for water, propellant, steel, copper, chrome steel, glass, polymer, nitrate, building block and platinum, then fabricators and assembly bays for frames, circuits, motors, magnets, cutters, control cores and drones.
 - **Chains are 1 to 5 steps deep.** A control core needs platinum, circuits and magnets, which need four different kinds of rock.
 - Machines say what is wrong in plain words above themselves: waiting for input, short of power, running hot.

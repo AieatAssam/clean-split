@@ -348,6 +348,31 @@ void RunDrive(float Dt) {
    }
    return;
   }
+  // Start at job six and aim the placement cursor along the retort edge.
+  if (static const bool yard = FParse::Param(FCommandLine::Get(), TEXT("OreYardCheck")); yard && j == 6) {
+    static double start = -1;
+    if (step < 3) {
+      S.cash = 25000;
+      SScreen::Pan = FVector2D((2.1 - YardW / 2.) * Cell, (9.1 - YardH / 2.) * Cell);
+      seq({TEXT("Deck"), TEXT("cat Refine"), TEXT("build Smelter")});
+    } else {
+      if (start < 0) start = All;
+      const double elapsed = All - start;
+      if (Hnd == EHand::Keys) {
+        FVector2D q; int vw,vh; Pc->GetViewportSize(vw,vh);
+        if (Pc->ProjectWorldLocationToScreen(FVector((3.5 - YardW / 2.) * Cell, (9.5 - YardH / 2.) * Cell, 0), q))
+          Mouse(FVector2f(q.X,q.Y) * SScreen::High / vh, 0);
+      }
+      static bool taken = false;
+      if (!taken && elapsed > 1.5) {
+        taken = true;
+        Must(S.yard.size() == 6 && S.cash == 25000, TEXT("Preview costs nothing"));
+        Snap(TEXT("yard_preview"));
+      }
+      if (elapsed > 3) End();
+    }
+    return;
+  }
   // Exercise the first workshop visit before providing the purchase materials.
   static const bool shopCheck = FParse::Param(FCommandLine::Get(), TEXT("OreShopCheck"));
   static const bool buy = shopCheck || FParse::Param(FCommandLine::Get(), TEXT("OreBuy"));

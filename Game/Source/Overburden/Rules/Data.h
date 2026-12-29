@@ -56,6 +56,8 @@ constexpr std::array<ZoneDef, NZones> Zones{{
 }};
 enum class Grade : uint8_t { Poor, Normal, Rich }; constexpr const char* GradeNames[] = {"Poor", "Normal", "Rich"}; constexpr double GradeYield[] = {.6, 1, 1.7};
 enum class M : uint8_t { Conveyor, Hopper, Silo, Solar, Radiator, Retort, Electrolyser, Smelter, GlassFurnace, SinterPress, PolymerReactor, Separator, Fabricator, Assembly, Hangar, MassDriver, AutoCutter, Reactor, Net, Wall, Fence, Vault, Watch, Decoy, Count };
+constexpr double HeatDraw = .85, HeatSpeed = 1.20, WaterDraw = .88, SlagReturn = .15, DustSpeed = .90;
+constexpr double BusScale(int copy) { return copy <= 2 ? 1. : copy == 3 ? .85 : copy == 4 ? .72 : .60; }
 constexpr int NMachines = int(M::Count);
 struct MachineDef { const char* name; int w, h; double credits; int frames, circuits, motors; double power, heat, store; const char* what; };  // power: + makes, - uses (kW). heat: + makes, - removes (kW)
 constexpr std::array<MachineDef, NMachines> Machines{{
@@ -65,21 +67,21 @@ constexpr std::array<MachineDef, NMachines> Machines{{
  {"Solar array", 3, 1, 3000, 0, 0, 0, 60, 0, 0, "Power while it is clean."},
  {"Radiator", 1, 2, 1800, 0, 0, 0, 0, -45, 0, "Cools machines within two squares."},
  {"Ice retort", 2, 2, 6000, 0, 0, 0, -20, 15, 0, "Ice to water. Ammonia to nitrate. +20% speed along a hot furnace, smelter or reactor edge."},
- {"Electrolyser", 2, 2, 9000, 0, 0, 0, -45, 20, 0, "Water to propellant."},
- {"Smelter", 3, 2, 14000, 0, 0, 0, -55, 60, 0, "Steel, copper and chrome steel."},
- {"Glass furnace", 2, 2, 6000, 0, 0, 0, -40, 40, 0, "Silicate to glass."},
- {"Sinter press", 2, 2, 7000, 1, 0, 0, -30, 25, 0, "Waste rock to blocks. +20% speed along a hot furnace, smelter or reactor edge."},
- {"Polymer reactor", 2, 3, 10000, 1, 0, 0, -35, 25, 0, "Carbon clay and water to polymer."},
- {"Separator", 3, 3, 32000, 2, 2, 1, -70, 35, 0, "Platinum ore to metal."},
+ {"Electrolyser", 2, 2, 9000, 0, 0, 0, -45, 20, 0, "Water to propellant. A working retort alongside cuts power use 12%."},
+ {"Smelter", 3, 2, 14000, 0, 0, 0, -55, 60, 0, "Steel, copper and chrome steel. Feeds heat to retorts and slag to presses."},
+ {"Glass furnace", 2, 2, 6000, 0, 0, 0, -40, 40, 0, "Silicate to glass. Feeds heat to retorts and slag to presses."},
+ {"Sinter press", 2, 2, 7000, 1, 0, 0, -30, 25, 0, "Waste rock to blocks. Heat adds 20% speed. Slag returns 15% of the rock per batch."},
+ {"Polymer reactor", 2, 3, 10000, 1, 0, 0, -35, 25, 0, "Clay and water to polymer. Beside a working retort, uses 12% less power."},
+ {"Separator", 3, 3, 32000, 2, 2, 1, -70, 35, 0, "Platinum ore to metal. Dust from a press or cutter costs 10% speed."},
  {"Fabricator", 3, 2, 8000, 0, 0, 0, -30, 15, 0, "Frames, circuits and supplies."},
- {"Assembly bay", 3, 3, 20000, 2, 2, 0, -40, 15, 0, "Motors, drones and the late parts."},
+ {"Assembly bay", 3, 3, 20000, 2, 2, 0, -40, 15, 0, "Motors and drones. Dust from a press or cutter costs 10% speed."},
  {"Drone hangar", 3, 3, 22000, 3, 2, 1, -10, 5, 0, "Houses four working drones."},
  {"Mass driver", 5, 1, 60000, 6, 4, 4, -80, 25, 0, "Reaches more buyers: prices recover twice as fast."},
  {"Auto-cutter", 2, 2, 26000, 3, 2, 2, -35, 20, 0, "Works the yard rock without you, slowly."},
  {"Reactor", 3, 3, 180000, 12, 10, 4, 600, 110, 0, "Power in the dark, and a great deal of heat."},
  {"Debris net", 1, 2, 4000, 1, 0, 0, 0, 0, 0, "Catches six in ten strikes within four squares."},
  {"Bumper wall", 3, 1, 2500, 0, 0, 0, 0, 0, 0, "Takes the hit for whatever stands behind it."},
- {"Dust fence", 1, 1, 6000, 0, 1, 0, -5, 0, 0, "Keeps solar and radiators clean within five squares."},
+ {"Dust fence", 1, 1, 6000, 0, 1, 0, -5, 0, 0, "Shields solar arrays, radiators, separators and assembly bays within five squares."},
  {"Storm vault", 2, 2, 18000, 3, 3, 0, -15, 0, 0, "Shields the yard's electronics in a solar storm."},
  {"Watch post", 1, 1, 9000, 1, 1, 0, -5, 0, 0, "Longer warnings. Halves what skimmers get away with."},
  {"Decoy crate", 1, 1, 3500, 1, 0, 0, 0, 0, 0, "Looks valuable. Takes one raid, then needs restocking."},
@@ -237,7 +239,7 @@ constexpr std::array<UnlockDef, NUnlocks> Unlocks{{
  {"Roc", Branch::Fleet, RocReady, 12000000, Item::Drone, 30, Rock::Rubble, 0, u(U::Albatross), No, "Swallows whole asteroids."},
  {"Storm cellar", Branch::Ship, true, 36000, Item::Block, 30, Rock::Rubble, 0, u(U::Sintering), No, "Stay out through a solar storm. The flare makes ore glow, and every rock shows how rare its vein is."},
  {"Cold running", Branch::Ship, true, 64000, Item::Coolant, 4, Rock::Icy, 5, u(U::ColdBeam), No, "No warm trail for skimmers to follow home, and the tool sheds heat while it cuts."},
- {"Second yard", Branch::Factory, true, 250000, Item::Frame, 24, Rock::Rubble, 0, u(U::Launch), No, "Another deck, beyond the berths. It makes one thing you choose, four times as fast as one machine, from your stores."},
+ {"Second yard", Branch::Factory, true, 250000, Item::Frame, 24, Rock::Rubble, 0, u(U::Launch), No, "Runs one recipe at four times normal speed on its own power bus. Uses your stores."},
  {"Depots", Branch::Fleet, true, 250000, Item::Block, 60, Rock::Rubble, 0, u(U::SecondYard), No, "Outposts take ore from your hold and fill your tank from the yard's propellant, so you can stay out."},
  {"The Works", Branch::Fleet, WorksReady, 300000, Item::Frame, 30, Rock::Rubble, 0, u(U::Depots), No, "Five projects, five stages each. Every one asks for goods in its own way."},
  {"Auk", Branch::Fleet, AukReady, 200000, Item::Alloy, 4, Rock::Monolith, 5, u(U::Specialist), No, "Clamps on to a monolith and drives five wedges in turn. Keep them level and she takes out a block of seven pieces, with far more of the vein."},
