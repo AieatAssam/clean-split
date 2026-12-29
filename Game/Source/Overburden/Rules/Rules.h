@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 namespace ob {
-struct Machine { M type; int x, y, turn; int recipe = -1; double done = 0; double rate = 0; const char* why = ""; bool has = false; double health = 1, clock = 1; };  // has: inputs already taken for the current batch
+struct Machine { M type; int x, y, turn; int recipe = -1; double done = 0; double rate = 0; const char* why = ""; bool has = false; double health = 1, clock = 1; bool heatLink = false; };  // has: inputs already taken for the current batch
 struct Contract { Item item; double n, reward, due; int rock; };
 struct Site { Rock rock; int zone; Grade grade; double x, y, z, radius, tonnes; Item vein = Item::Rock; double left = 0; int heard = 0; bool saved = false, outpost = false; int mark = 0; double sold = -1; int named = -1; };  // vein Rock: none. mark: its number in Gunnel's log. sold: the hour its survey was sold. named: row in Named
 struct Wreck { int zone; double x, y, z; int a, b; bool done = false; };  // two old drawings, choose one

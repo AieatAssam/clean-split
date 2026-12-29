@@ -73,6 +73,8 @@ Apache 2.0, see [LICENSE](LICENSE). [NOTICE](NOTICE) lists the exceptions.
 Run these from the repository root after `tools/compile.sh`.
 
 ```sh
+clang++ -std=c++20 -O2 tests/field_yard.cpp Game/Source/Overburden/Rules/Rules.cpp -o /tmp/field-yard
+/tmp/field-yard
 clang++ -std=c++20 -O2 tests/mining.cpp Game/Source/Overburden/Rules/Rules.cpp -o /tmp/clean-mining
 /tmp/clean-mining
 clang++ -std=c++20 -O2 tests/steering.cpp Game/Source/Overburden/Rules/Rules.cpp -o /tmp/clean-steering
@@ -81,4 +83,4 @@ FROM=104 TO=104 OREX="-OreShopCheck -benchmark -fps=24" RES=1440x900 tools/play.
 FROM=8 TO=11 IN=10 EVERY=1 OREX="-OreGrip=hold -benchmark -fps=24" tools/play.sh hands
 ```
 
-The mining test measures release timing at 24, 60 and 120 fps and checks ice loss through docking. The steering test compares an empty and full hold on each playable hull. The workshop pilot opens the first available Fleet list, switches between equipment and hulls, then supplies the purchase materials for a Heron. It checks ship swaps and wheel input beyond both ends of the market list. The last replay captures Gunnel cutting the line. The pilot script mutes audio, so check the recording separately with sound enabled.
+The field and yard test checks heat sharing across a common edge, idle and damaged machines, foam expiry and the Pelican bag limit. The mining test measures release timing at 24, 60 and 120 fps and checks ice loss through docking. The steering test compares an empty and full hold on each playable hull. The workshop pilot opens the first available Fleet list, switches between equipment and hulls, then supplies the purchase materials for a Heron. It checks ship swaps and wheel input beyond both ends of the market list. The last replay captures Gunnel cutting the line. The pilot script mutes audio, so check the recording separately with sound enabled.

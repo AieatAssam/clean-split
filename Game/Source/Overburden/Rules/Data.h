@@ -28,7 +28,7 @@ constexpr std::array<ItemDef, NItems> Items{{
  {"Copper", 2200, 30, true, Tier::Uncommon, ""}, {"Nitrate", 2600, 26, true, Tier::Uncommon, "Fertiliser. Gardens on Ceres want it."}, {"Chrome steel", 4300, 26, true, Tier::Uncommon, ""}, {"Platinum", 90000, 1.2, true, Tier::Rare, ""}, {"Sintered block", 120, 400, true, Tier::Common, "Building stone from waste rock."},
  {"Frame", 4000, 24, true, Tier::Common, ""}, {"Circuit", 3300, 24, true, Tier::Common, ""}, {"Motor", 4600, 20, true, Tier::Common, ""}, {"Magnet", 8800, 12, true, Tier::Rare, ""}, {"Diamond cutter", 26000, 5, true, Tier::VeryRare, ""}, {"Control core", 38000, 5, true, Tier::Rare, ""},
  {"Relief charge", 1500, 12, true, Tier::Common, "Widens the strain window for one crack."}, {"Coolant slug", 1200, 12, true, Tier::Common, "Empties tool heat at once."}, {"Kick stage", 2600, 10, true, Tier::Common, "One hard burn that costs no propellant."},
- {"Patch kit", 1600, 12, true, Tier::Common, "Restores 35% hull away from the dock."}, {"Anchor foam", 1300, 12, true, Tier::Common, "Holds loose rock still for a minute."}, {"Sounding round", 900, 14, true, Tier::Common, "Sounds twice in one shot."},
+ {"Patch kit", 1600, 12, true, Tier::Common, "Restores 35% hull away from the dock."}, {"Anchor foam", 1300, 12, true, Tier::Common, "Slows loose rock for 60 s. Cuts vent thrust 85%. Pelican bags vapour 50% faster."}, {"Sounding round", 900, 14, true, Tier::Common, "Sounds twice in one shot."},
  {"Drone", 11800, 6, true, Tier::Uncommon, "Flies catch, haul or repair work."},
 }};
 enum class Rock : uint8_t { Rubble, Monolith, Icy, Metal, Spinner, Hollow, Count };
@@ -62,11 +62,11 @@ constexpr std::array<MachineDef, NMachines> Machines{{
  {"Silo", 2, 2, 5000, 1, 0, 0, 0, 0, 160, "More storage for its line."},
  {"Solar array", 3, 1, 3000, 0, 0, 0, 60, 0, 0, "Power while it is clean."},
  {"Radiator", 1, 2, 1800, 0, 0, 0, 0, -45, 0, "Cools machines within two squares."},
- {"Ice retort", 2, 2, 6000, 0, 0, 0, -20, 15, 0, "Ice to water. Ammonia to nitrate."},
+ {"Ice retort", 2, 2, 6000, 0, 0, 0, -20, 15, 0, "Ice to water. Ammonia to nitrate. +20% speed along a hot furnace, smelter or reactor edge."},
  {"Electrolyser", 2, 2, 9000, 0, 0, 0, -45, 20, 0, "Water to propellant."},
  {"Smelter", 3, 2, 14000, 0, 0, 0, -55, 60, 0, "Steel, copper and chrome steel."},
  {"Glass furnace", 2, 2, 6000, 0, 0, 0, -40, 40, 0, "Silicate to glass."},
- {"Sinter press", 2, 2, 7000, 1, 0, 0, -30, 25, 0, "Waste rock to building blocks."},
+ {"Sinter press", 2, 2, 7000, 1, 0, 0, -30, 25, 0, "Waste rock to blocks. +20% speed along a hot furnace, smelter or reactor edge."},
  {"Polymer reactor", 2, 3, 10000, 1, 0, 0, -35, 25, 0, "Carbon clay and water to polymer."},
  {"Separator", 3, 3, 32000, 2, 2, 1, -70, 35, 0, "Platinum ore to metal."},
  {"Fabricator", 3, 2, 8000, 0, 0, 0, -30, 15, 0, "Frames, circuits and supplies."},

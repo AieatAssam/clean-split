@@ -105,10 +105,10 @@ void NextWedge(Crack& c, int step) { if (!c.wedged) return; c.at = ((c.at + step
 int LowWedge(const Crack& c) { return int(std::min_element(c.wedge.begin(), c.wedge.end()) - c.wedge.begin()); }
 double Uneven(const Crack& c) { return c.wedged ? *std::max_element(c.wedge.begin(), c.wedge.end()) - *std::min_element(c.wedge.begin(), c.wedge.end()) : 0; }
 double PieceSize(const Crack& c) { return !c.slab ? 1 : c.wedged ? BlockSize : SlabSize; }
-double Vent(const State& s, Rock r) { return Rocks[int(r)].vent * (s.ship == int(Hull_::Pelican) ? .25 : r == Rock::Icy && Has(s, U::ColdBeam) ? 0 : 1); }
+double Vent(const State& s, Rock r) { return Rocks[int(r)].vent * (s.foam > 0 ? .15 : 1.) * (s.ship == int(Hull_::Pelican) ? .25 : r == Rock::Icy && Has(s, U::ColdBeam) ? 0 : 1); }
 double Bag(State& s, Crack& c, Site& t, double dt) {
 	if (s.ship != int(Hull_::Pelican) || Rocks[int(c.rock)].vent <= 0 || t.named >= 0) return 0;
-	const double v = std::max(0., std::min({BagRate * Rocks[int(c.rock)].vent * c.strain * c.strain * dt, BagCap - s.vapour - c.bag, t.tonnes})); c.bag += v; t.tonnes -= v; return v;
+	const double v = std::max(0., std::min({BagRate * (s.foam > 0 ? 1.5 : 1.) * Rocks[int(c.rock)].vent * c.strain * c.strain * dt, BagCap - s.vapour - c.bag, t.tonnes})); c.bag += v; t.tonnes -= v; return v;
 }
 double SoundReach(const State& s) { return s.ship == int(Hull_::Tern) ? 900 : 90; }
 void Sound(State& s, Crack& c, Site* site, int points) {
@@ -292,7 +292,7 @@ void Tick(State& s, double dt) {
  auto pending = queue ? OrderShortfall(s) : std::array<double,NItems>{};
  double make = 0, use = 0; std::vector<char> on(n, 0); std::vector<double> cool(n, 0);
 	for (int i = 0; i < n; i++) {
-		auto& m = s.yard[i]; const auto& d = Machines[int(m.type)]; m.rate = 0; m.why = ""; if (m.health < .35) { m.why = "Damaged"; continue; } if (s.shut && m.type != M::Radiator && m.type != M::Conveyor && d.power < 0) { m.why = "Shut down"; continue; }
+		auto& m = s.yard[i]; const auto& d = Machines[int(m.type)]; m.rate = 0; m.heatLink = false; m.why = ""; if (m.health < .35) { m.why = "Damaged"; continue; } if (s.shut && m.type != M::Radiator && m.type != M::Conveyor && d.power < 0) { m.why = "Shut down"; continue; }
 		if (d.power > 0) { make += d.power * (m.type == M::Solar && s.dust > 0 && !Near(s, i, M::Fence, 5) ? .5 : 1) * (m.type == M::Solar ? 1 + .25 * Stage(s, 0) : 1); on[i] = 1; m.rate = 1; continue; }
 		if (m.type == M::Conveyor || m.type == M::Radiator || m.type == M::Net || m.type == M::Wall || m.type == M::Decoy) continue; if (m.type == M::Fence || m.type == M::Vault || m.type == M::Watch) { on[i] = 1; use -= d.power; continue; } if (!live[i]) { m.why = "Not joined to a hopper"; continue; }
 		if (m.type == M::AutoCutter && StoreCap(s) - Stored(s) < 1) { m.why = "Storage full"; continue; }
@@ -322,12 +322,29 @@ void Tick(State& s, double dt) {
 		on[i] = 1; use -= d.power * std::pow(m.clock, 1.32);
 	}
 	double p = use > 0 ? std::min(1., make / use) : 1; if (Has(s, U::NightShift)) p = std::max(p, .5); s.power = make; s.use = use;
+    // Only a running batch can take waste heat. A shared edge counts once,
+    // regardless of how many neighbours feed or draw from it.
+    if (p > 0) for (int i = 0; i < n; ++i) {
+        auto& sink = s.yard[i];
+        if (!on[i] || !sink.has || (sink.type != M::Retort && sink.type != M::SinterPress)) continue;
+        for (int j = 0; j < n; ++j) {
+            auto& source = s.yard[j];
+            if (!on[j] || !(source.type == M::Reactor ||
+                (source.has && (source.type == M::Smelter || source.type == M::GlassFurnace)))) continue;
+            if (Touch(source, sink, 0)) source.heatLink = sink.heatLink = true;
+        }
+    }
+    auto drawsHeat = [](M t) { return t == M::Retort || t == M::SinterPress; };
+    auto heatLoad = [&](int i) {
+        const auto& m = s.yard[i];
+        return Machines[int(m.type)].heat * (m.heatLink && !drawsHeat(m.type) ? .85 : 1.);
+    };
 	for (int i = 0; i < n; i++) if (s.yard[i].type == M::Radiator) {  // each radiator shares its capacity between the hot machines it reaches
-		double want = 0; for (int j = 0; j < n; j++) if (on[j] && Machines[int(s.yard[j].type)].heat > 0 && Touch(s.yard[i], s.yard[j], 2)) want += Machines[int(s.yard[j].type)].heat;
-		if (want > 0) for (int j = 0; j < n; j++) if (on[j] && Machines[int(s.yard[j].type)].heat > 0 && Touch(s.yard[i], s.yard[j], 2)) cool[j] += 45 * (s.dust > 0 && !Near(s, i, M::Fence, 5) ? .6 : 1) * Machines[int(s.yard[j].type)].heat / want;
+		double want = 0; for (int j = 0; j < n; j++) if (on[j] && Machines[int(s.yard[j].type)].heat > 0 && Touch(s.yard[i], s.yard[j], 2)) want += heatLoad(j);
+		if (want > 0) for (int j = 0; j < n; j++) if (on[j] && Machines[int(s.yard[j].type)].heat > 0 && Touch(s.yard[i], s.yard[j], 2)) cool[j] += 45 * (s.dust > 0 && !Near(s, i, M::Fence, 5) ? .6 : 1) * heatLoad(j) / want;
 	}
 	for (int i = 0; i < n; i++) if (on[i]) {
-		auto& m = s.yard[i]; const auto& d = Machines[int(m.type)]; double h = d.heat > 0 ? std::clamp(cool[i] / (d.heat * std::pow(m.clock, 1.32)), .2, 1.) : 1; m.rate = h * (d.power < 0 ? p : 1) * m.clock; if (h < .99) m.why = "Running hot: add radiators"; else if (d.power < 0 && p < .99) m.why = "Short of power";
+		auto& m = s.yard[i]; const auto& d = Machines[int(m.type)]; double h = d.heat > 0 ? std::clamp(cool[i] / (heatLoad(i) * std::pow(m.clock, 1.32)), .2, 1.) : 1; m.rate = h * (d.power < 0 ? p : 1) * m.clock * (m.heatLink && drawsHeat(m.type) ? 1.2 : 1.); if (h < .99) m.why = "Running hot: add radiators"; else if (d.power < 0 && p < .99) m.why = "Short of power";
 		if (m.type == M::AutoCutter) { static const double mix[5] = {.3, .16, .2, .14, .2}; for (int k = 0; k < 5; k++) s.store[k] += mix[k] * .16 * dt * m.rate; s.wake += .05 * dt; }
 		if (m.recipe < 0) continue; const auto& r = Recipes[m.recipe]; m.done += dt * m.rate * Pace(s, m.type) / r.hours; s.wake += .02 * dt * m.rate;
 		while (m.done >= 1 && m.has) { m.done -= 1; s.store[int(r.out)] += r.n; s.made[int(r.out)] += r.n; m.has = !queue && StartBatch(s, r); if (!m.has) m.done = 0; }
