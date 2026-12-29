@@ -21,6 +21,10 @@ struct Book { int trips = 0, dry = 0, row = 0; double load = 0, usual = 0, from 
 struct LifeJob { int row = -1; double have = 0, until = 0; };
 constexpr int InquiryCount = 4;
 struct State {
+ int backer = 0, freeRepairs = 0, relayReply = 0;
+ double lienPauseLeft = 0, relayUntil = 0, metered = 0;
+ std::array<int,3> standing{};
+ std::array<int,4> bargains{};
  std::array<int, InquiryCount> inquiry{};
 	Slip out, slip;  // the trip being flown, and the last one landed
 	double hours = 0, cash = 6000, lien = LienStart, profitBase = 0, fuel = Wren.tank, hull = 1, toolHeat = 0, foam = 0;

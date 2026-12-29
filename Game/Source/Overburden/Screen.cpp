@@ -5,6 +5,7 @@
 #include "Look.h"
 #include "Rules/Ending.h"
 #include "Rules/Inquiry.h"
+#include "Rules/Backers.h"
 #include "Rules/Goals.h"
 #include "World.h"
 #include "Camera/CameraComponent.h"
@@ -140,6 +141,7 @@ void SScreen::Build(AOreGameMode* g, AOrePawn* p, float Dt) {
  if (veil) { veil = false; Input::Drop(); Click = false; }
 	{ static IConsoleVariable* cv = IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage")); static const float made = cv ? cv->GetFloat() : 100; static int fine = 1; static int want = -1; if (want < 0 && !FParse::Value(FCommandLine::Get(), TEXT("OreFine="), want)) want = 9; const int now = want < 3 ? want : FMath::Clamp(Input::Set().Fine, 0, 2); if (cv && fine != now) { fine = now; cv->Set(FMath::Min(100.f, made * (fine == 0 ? .75f : fine == 2 ? 1.25f : 1.f)), ECVF_SetByCode); } }  /* Picture in the options: how many of the screen's pixels are really drawn */
 	if (!Soon.IsEmpty()) { G->Say(Soon); Soon.Reset(); }
+	if (P->Mode != EMode::Docked || Tab != PCharter) Sel[PCharter] = 0;
 	if (P->Mode != EMode::Docked || Tab != PHome) Sub[PHome] = 0; if (P->Mode != EMode::Docked) LinePage = false; if (!Story::Claim()) Scene(false); const int page = G->Title ? 100 : G->Paused ? 101 : Story::Claim() ? 103 : Open || P->Mode == EMode::Docked ? (Tab == PChart && Book ? 104 : Tab == PShop && LinePage ? 105 : Tab) : 102; if (page != PageWas) { PageWas = page; PageAt = G->Clock; Fit = 0; FocusId.Reset(); Sure = false; }
 	if (Ghost && (G->Title || Story::Card())) { Ghost->DestroyComponent(); Ghost = nullptr; Hold = -1; }
 	if (Story::Card()) { Story_(); Walk(); Press.Reset(); Poke = FVector2f(-1, -1); return; } if (G->Title || G->Paused) { Pause(); Walk(); News(); Press.Reset(); Poke = FVector2f(-1, -1); return; }
@@ -396,6 +398,10 @@ void SScreen::Home() {
      if (Btn(left, row, width, K.Btn, Str(reply.action), true, false, FString(), k ? TEXT("leadB") : TEXT("leadA"))) choice = k + 1;
      row += K.Btn + K.Pad * .25f;
      para(reply.terms, Enamel, K.Label);
+     if (!state.backer && i < 2) {
+      if (!i) para(k ? "Cooperative +1, company -1" : "Company +1, Cooperative -1",Sky,K.Label);
+      else para(k ? "Company +1, independent -1" : "Independent +1, company -1",Sky,K.Label);
+     }
      Whole(y0, row);
     }
    }
@@ -403,7 +409,54 @@ void SScreen::Home() {
    Box(left, row, width, K.Line, Rule);
    row += K.Pad;
   }
+  auto action = [&](const FString& label, const FString& id, bool enabled = true) {
+   const bool hit = Btn(left,row,width,K.Btn,label,enabled,false,FString(),id);
+   row += K.Btn + K.Pad * .35f;
+   return hit;
+  };
+  bool signedOffer = false;
+  if (backers::RelayDue(state)) {
+   para("Cooperative   /   Beacon relay",Sky,K.Body);
+   para("We need a circuit for the distress channel. Decline and board orders pay 10% less for 24 hours.",Enamel,K.Label);
+   if (action(TEXT("Send one circuit"),TEXT("relaySend"),state.store[int(Item::Circuit)] >= 1)) signedOffer = backers::Relay(state,true);
+   if (action(TEXT("Decline relay duty"),TEXT("relayPass"))) signedOffer = backers::Relay(state,false);
+  }
+  bool firstOffer = true;
+  for (int i=0; i<4; ++i) if (backers::Available(state,i)) {
+   if (firstOffer) para("Offers close when the beacons go on. At -2 standing a charter closes.",Gold,K.Label);
+   firstOffer = false;
+   const auto& offer = backers::offers[i];
+   para(offer.name,Sky,K.Body);
+   para(offer.terms,Enamel,K.Label);
+   const FString id = FString::Printf(TEXT("offer%d"),i);
+   if (i == 3) {
+    if (action(TEXT("Accept Water and Power cover"),id)) signedOffer = backers::Answer(state,i,1);
+    if (action(TEXT("Accept Cooperative cover"),id+TEXT("coop"))) signedOffer = backers::Answer(state,i,3);
+    if (action(TEXT("Decline"),id+TEXT("pass"))) signedOffer = backers::Answer(state,i,2);
+   } else {
+    const float halfWidth = (width-K.Pad)*.5f;
+    if (Btn(left,row,halfWidth,K.Btn,TEXT("Accept"),true,false,FString(),id)) signedOffer = backers::Answer(state,i,1);
+    if (Btn(left+halfWidth+K.Pad,row,halfWidth,K.Btn,TEXT("Decline"),true,false,FString(),id+TEXT("pass"))) signedOffer = backers::Answer(state,i,2);
+    row += K.Btn;
+   }
+   row += K.Pad;
+  }
+  if (state.bargains[0] == 1) {
+   row = Wrap(left,row,width,TEXT("Yard output at list price   ") + Num(state.metered) + TEXT(" cr"),K.Label,Dim);
+   if (state.lienPauseLeft) row = Wrap(left,row,width,TEXT("Lien resumes after another ") + Num(state.lienPauseLeft) + TEXT(" cr"),K.Label,Sky);
+  }
+  if (state.hours < state.relayUntil)
+   row = Wrap(left,row,width,FString::Printf(TEXT("Relay duty declined. Board pay down 10%% for %.1f hours."),state.relayUntil-state.hours),K.Label,Gold);
+  if (state.freeRepairs) row = Wrap(left,row,width,FString::Printf(TEXT("Hull repairs left   %d. Refined sales pay 5%% for cover."),state.freeRepairs),K.Label,Sky);
+  if (state.bargains[2] == 1 && !state.phase) para("Kent’s seam is on the Drift chart. A tow costs 20% unless the crew shares proceeds.",Dim,K.Label);
   End(row);
+  if (signedOffer) {
+   if (G->Rocks.Num() != int(state.sites.size())) G->SyncRocks();
+   G->SaveGame();
+   G->Sound(TEXT("Good"));
+   reading = 0;
+   FocusId.Reset();
+  }
   if (choice && inquiry::Answer(state, Story::At(), caseIndex, choice)) {
    Roll.FindOrAdd(key) = 0;
    G->Sound(TEXT("Good"));
@@ -431,8 +484,10 @@ void SScreen::Home() {
 	Begin(TEXT("home"), x, y, w, foot - y - K.Pad * .5f); y -= Roll.FindRef(TEXT("home")); if (first) { y += K.Pad * .1f; door(); y += K.Pad * .5f; rosa(); }
 	bool archive = false;
  for (int answer : S.inquiry) archive |= answer != 0;
- if (pending || archive) {
-  const FString title = pending ? FString(TEXT("Read   ")) + Str(inquiry::files[caseIndex].title) : FString(TEXT("Yard correspondence"));
+ bool offerDue = backers::RelayDue(S);
+ for (int i=0; i<4; ++i) offerDue |= backers::Available(S,i);
+ if (pending || archive || offerDue || S.freeRepairs || S.bargains[0] == 1 || (!S.phase && S.bargains[2] == 1) || S.hours < S.relayUntil) {
+  const FString title = pending ? FString(TEXT("Read   ")) + Str(inquiry::files[caseIndex].title) : backers::RelayDue(S) ? FString(TEXT("Distress relay   /   Reply due")) : offerDue ? FString(TEXT("Yard correspondence   /   Offers")) : FString(TEXT("Yard correspondence"));
   if (Btn(x, y, w, K.Btn, title, true, false, FString(), TEXT("leadOpen"))) {
    reading = 1;
    Roll.FindOrAdd(TEXT("inquiry")) = 0;
@@ -442,6 +497,7 @@ void SScreen::Home() {
  if (*inquiry::After(S)) y = Wrap(x, y, w, Str(inquiry::After(S)), K.Label, Sky) + K.Pad * .65f;
  else if (inquiry::Chosen(S, caseIndex))
   y = Wrap(x, y, w, Str(inquiry::Update(S, caseIndex)), K.Label, Sky) + K.Pad * .65f;
+ if (S.phase && !S.backer) y = Wrap(x,y,w,TEXT("Backer offers are under Charter. Signing is permanent."),K.Label,Sky) + K.Pad;
  // The notebook follows the saved job, so reloading never reveals a later discovery.
  const int jobAt = Story::At();
  if ((jobAt >= 0 && jobAt <= 20) || jobAt == 100) {
@@ -502,7 +558,7 @@ void SScreen::Home() {
 void SScreen::Market() {
 	auto& S = G->S; float x, y, w, h; Panel(x, y, w, h, K.Phone ? FString() : FString(TEXT("Market"))); int& sub = Sub[PMarket]; const bool ear = Owns(S, int(Hull_::Tern)); if (sub > 2 && !ear) sub = 0; sub = !Story::Allow(PShop) ? 0 : ear ? Tabs(x, y, w, {TEXT("Sell"), TEXT("Buy"), TEXT("Your split"), TEXT("Surveys")}, sub, TEXT("m")) : Tabs(x, y, w, {TEXT("Sell"), TEXT("Buy"), TEXT("Your split")}, sub, TEXT("m")); if (Story::Allow(PShop)) y += K.Tab + K.Pad * .6f; else Story::Allow(PMarket); const float bot = FitTop + FitWas - K.Pad * .8f;
 	if (sub == 3) { Surveys(x, y, w, bot); return; }
-	if (sub == 2) { y = Wrap(x, y, w, S.split ? TEXT("The crew gets a fifth of your pay. The yard runs a fifth faster, mends its own damage, and a tow costs you nothing.") : (S.lien > 0 ? TEXT("Give the crew a fifth after debt payments and the yard runs a fifth faster, mends its own damage, and a tow costs you nothing.") : TEXT("Give the crew a fifth and the yard runs a fifth faster, mends its own damage, and a tow costs you nothing.")), K.Body, Enamel) + K.Pad; const double lien = S.lien > 0 ? LienShare : 0, crew = S.split ? (1 - lien) * CrewShare : 0; const float bh = K.Phone ? 14 : 26; Box(x, y, w, bh, Enamel); Box(x + w * (1 - lien - crew), y, w * crew, bh, Sky); Box(x + w * (1 - lien), y, w * lien, bh, Gold); y += bh + K.Pad * .5f; auto li = [&](FLinearColor c, const FString& a, double v) { Box(x, y + K.Body * .3f, K.Body * .7f, K.Body * .7f, c); Text(x + K.Body * 1.2f, y, a, K.Body, Enamel); Text(x + w, y, Pct(v), K.Body, Enamel, 2, true); y += K.Body * 1.6f; }; li(Enamel, TEXT("You"), 1 - lien - crew); if (crew > 0) li(Sky, TEXT("The crew"), crew); if (lien > 0) li(Gold, TEXT("What Gunnel owed"), lien); if (S.shared > 0) { Text(x, y, Num(S.shared) + TEXT(" cr shared so far"), K.Label, Dim); y += K.Label * 1.6f; } Snug(y, true); const float bw = (w - K.Pad * .5f) / 2; if (Btn(x, bot - K.Btn, bw, K.Btn, TEXT("Split it clean"), !S.split, !S.split)) { S.split = true; G->Log(11); G->SaveGame(); } if (Btn(x + bw + K.Pad * .5f, bot - K.Btn, bw, K.Btn, TEXT("Keep it all"), S.split)) S.split = false; return; }
+	if (sub == 2) { y = Wrap(x, y, w, S.split ? TEXT("The crew gets a fifth of your pay. The yard runs a fifth faster, mends its own damage, and a tow costs you nothing.") : (S.lien > 0 ? TEXT("Give the crew a fifth after debt payments and the yard runs a fifth faster, mends its own damage, and a tow costs you nothing.") : TEXT("Give the crew a fifth and the yard runs a fifth faster, mends its own damage, and a tow costs you nothing.")), K.Body, Enamel) + K.Pad; const double lien = S.lien > 0 && !S.lienPauseLeft ? LienShare : 0, crew = S.split ? (1 - lien) * CrewShare : 0; const float bh = K.Phone ? 14 : 26; Box(x, y, w, bh, Enamel); Box(x + w * (1 - lien - crew), y, w * crew, bh, Sky); Box(x + w * (1 - lien), y, w * lien, bh, Gold); y += bh + K.Pad * .5f; auto li = [&](FLinearColor c, const FString& a, double v) { Box(x, y + K.Body * .3f, K.Body * .7f, K.Body * .7f, c); Text(x + K.Body * 1.2f, y, a, K.Body, Enamel); Text(x + w, y, Pct(v), K.Body, Enamel, 2, true); y += K.Body * 1.6f; }; li(Enamel, TEXT("You"), 1 - lien - crew); if (crew > 0) li(Sky, TEXT("The crew"), crew); if (lien > 0) li(Gold, TEXT("What Gunnel owed"), lien); if (S.shared > 0) { Text(x, y, Num(S.shared) + TEXT(" cr shared so far"), K.Label, Dim); y += K.Label * 1.6f; } Snug(y, true); const float bw = (w - K.Pad * .5f) / 2; if (Btn(x, bot - K.Btn, bw, K.Btn, TEXT("Split it clean"), !S.split, !S.split)) { S.split = true; G->Log(11); G->SaveGame(); } if (Btn(x + bw + K.Pad * .5f, bot - K.Btn, bw, K.Btn, TEXT("Keep it all"), S.split)) S.split = false; return; }
     if (sub == 0 && S.fuel + .01 < TankCap(S) && Story::Allow(PShop)) {
         const double own = FMath::Max(0., S.store[int(Item::Propellant)] - S.keep[int(Item::Propellant)]);
         const double amount = FMath::Min(TankCap(S) - S.fuel, own + FMath::Max(0., S.cash) / FuelPrice(S));
@@ -516,8 +572,8 @@ void SScreen::Market() {
         }
         y += K.Btn + K.Pad * .5f;
     }
-	const bool buy = sub == 1; TArray<int> on; for (int k = 1; k <= NItems; k++) if (const int i = k % NItems; /* waste goes last */ buy ? Items[i].buyable : S.store[i] > .005) on.Add(i); int& sel = Sel[PMarket]; if (!on.Contains(sel) || (sel == 0 && G->Clock - PageAt < .05)) sel = on.Num() ? on[0] : -1; static int amt = 0; const FString takes = buy ? FString() : S.lien > 0 && S.split ? TEXT("A fifth goes to the debt, then a fifth to the crew.") : S.lien > 0 ? TEXT("A fifth of every sale goes to the debt.") : S.split ? TEXT("A fifth of every sale goes to the crew.") : TEXT(""); const float foot = K.Btn * 2 + K.Pad * 1.6f + (K.Phone ? takes.IsEmpty() ? 0 : K.Label * 1.1f : K.Label * 3.2f); float top = y; Begin(buy ? TEXT("buy") : TEXT("sell"), x, y, w, bot - foot - y, on.IsEmpty() ? 0.f : K.Row); y -= Roll.FindRef(ListKey);
-	if (on.IsEmpty()) Snug(Wrap(x, y + K.Pad, w, TEXT("Store empty. Dock with cargo to sell it here."), K.Body, Dim), false); for (int i : on) { const auto& d = Items[i]; const double p = buy ? d.price * BuyMarkup : Price(S, Item(i)); const FString pr = i == 0 ? FString(TEXT("no price")) : Num(p) + (Item(i) >= Item::Frame ? TEXT(" cr each") : TEXT(" cr a tonne")); const FString note = buy ? FString() : S.demand[i] < .6 ? FString(TEXT("They have plenty")) : S.demand[i] < .85 ? FString(TEXT("Price is slipping")) : FString(); if (Pick_(x, y, w, FString(buy ? TEXT("b ") : TEXT("s ")) + d.name, Str(d.name), int(d.tier) ? Str(TierNames[int(d.tier)]) : FString(), buy && S.store[i] < .005 ? FString() : Much(Item(i), S.store[i]), pr + (note.IsEmpty() ? FString() : TEXT(". ") + note), sel == i, FString(TEXT("Item_")) + FString::FromInt(i))) sel = i; } End(y); (void)top;
+	const bool buy = sub == 1; TArray<int> on; for (int k = 1; k <= NItems; k++) if (const int i = k % NItems; /* waste goes last */ buy ? Items[i].buyable : S.store[i] > .005) on.Add(i); int& sel = Sel[PMarket]; if (!on.Contains(sel) || (sel == 0 && G->Clock - PageAt < .05)) sel = on.Num() ? on[0] : -1; static int amt = 0; const FString takes = buy ? FString() : S.lienPauseLeft > 0 ? TEXT("Lien paused for ") + Num(S.lienPauseLeft) + TEXT(" cr") : S.lien > 0 && S.split ? TEXT("A fifth goes to the debt, then a fifth to the crew.") : S.lien > 0 ? TEXT("A fifth of every sale goes to the debt.") : S.split ? TEXT("A fifth of every sale goes to the crew.") : TEXT(""); const float foot = K.Btn * 2 + K.Pad * 1.6f + (K.Phone ? takes.IsEmpty() ? 0 : K.Label * 1.1f : K.Label * 3.2f); float top = y; Begin(buy ? TEXT("buy") : TEXT("sell"), x, y, w, bot - foot - y, on.IsEmpty() ? 0.f : K.Row); y -= Roll.FindRef(ListKey);
+	if (on.IsEmpty()) Snug(Wrap(x, y + K.Pad, w, TEXT("Store empty. Dock with cargo to sell it here."), K.Body, Dim), false); for (int i : on) { const auto& d = Items[i]; const double p = buy ? d.price * BuyMarkup : Price(S, Item(i)); const FString pr = i == 0 ? FString(TEXT("no price")) : Num(p) + (Item(i) >= Item::Frame ? TEXT(" cr each") : TEXT(" cr a tonne")); const FString note = buy ? FString() : S.freeRepairs && i >= NRaw && i < int(Item::Frame) ? FString(TEXT("Cover -5%")) : S.demand[i] < .6 ? FString(TEXT("They have plenty")) : S.demand[i] < .85 ? FString(TEXT("Price is slipping")) : FString(); if (Pick_(x, y, w, FString(buy ? TEXT("b ") : TEXT("s ")) + d.name, Str(d.name), int(d.tier) ? Str(TierNames[int(d.tier)]) : FString(), buy && S.store[i] < .005 ? FString() : Much(Item(i), S.store[i]), pr + (note.IsEmpty() ? FString() : TEXT(". ") + note), sel == i, FString(TEXT("Item_")) + FString::FromInt(i))) sel = i; } End(y); (void)top;
 	if (sel < 0) return; const auto& d = Items[sel]; y = bot - foot + K.Pad * .4f; if (!K.Phone) { if (*d.note) y = Wrap(x, y, w, Str(d.note), K.Label, Dim); } if (sel > 0 && !takes.IsEmpty()) Text(x, y, takes, K.Label, Dim); y = bot - K.Btn * 2 - K.Pad * .5f; const double N[] = {1, 5, 20, 1e9}; const TCHAR* T[] = {TEXT("1"), TEXT("5"), TEXT("20"), TEXT("All")}; const int nt = buy ? 3 : 4; const float tw = w / nt; if (buy && amt > 2) amt = 0; for (int i = 0; i < nt; i++) { bool hot; if (Act(x + i * tw, y, tw - K.Line * 2, FMath::Max(K.Btn * .84f, K.Tab), FString(TEXT("n ")) + T[i], true, false, &hot)) amt = i; Box(x + i * tw, y, tw - K.Line * 2, FMath::Max(K.Btn * .84f, K.Tab), amt == i ? Enamel : hot ? FLinearColor(.055f, .057f, .052f) : Raised); Text(x + i * tw + tw / 2, y + FMath::Max(K.Btn * .84f, K.Tab) / 2 - K.Body * .62f, i < 3 && sel < int(Item::Frame) ? FString(T[i]) + TEXT(" t") : FString(T[i]), K.Body, amt == i ? Ink : Enamel, 1, true); }
 	y = bot - K.Btn; const double n = buy ? N[amt] : FMath::Min(N[amt], S.store[sel]); if (buy) { const double cost = n * d.price * BuyMarkup; if (Btn(x, y, w, K.Btn, !CanBuy(S, Item(sel), n) ? FString::Printf(TEXT("Buy %s for %s cr"), *Much(Item(sel), n), *Num(cost)) : S.cash < cost ? Num(FMath::CeilToDouble(cost - S.cash)) + TEXT(" cr short") : Str(CanBuy(S, Item(sel), n)), !CanBuy(S, Item(sel), n), true, CanBuy(S, Item(sel), n) ? Str(CanBuy(S, Item(sel), n)) : FString(), TEXT("Buy"))) { Buy(S, Item(sel), n); G->Sound(TEXT("Good"), .5f); } }
 	else if (sel == 0) { if (Btn(x, y, w, K.Btn, TEXT("Dump the waste"), true, true)) { ob::Dump(S, Item::Rock, S.store[0]); G->Say(TEXT("Dumped. Loose rock near the yard draws debris")); } }
@@ -527,13 +583,13 @@ void SScreen::Market() {
 void SScreen::Shop() {
 	auto& S = G->S; float x, y, w, h; Panel(x, y, w, h, K.Phone ? FString() : FString(TEXT("Workshop"))); const float bot = y + h; Branch = Tabs(x, y, w, {TEXT("Ship"), TEXT("Factory"), TEXT("Drones"), TEXT("Defence"), TEXT("Fleet")}, Branch, TEXT("w")); y += K.Tab + K.Pad * .5f; Try = -1; if (Branch == int(Branch::Fleet)) { Fleet(x, y, w, bot); return; } TArray<int> on; for (int k = 0; k < 3; k++) for (int i = 0; i < NUnlocks; i++) { const auto& d = Unlocks[i]; if (int(d.branch) != Branch || !d.playable) continue; const bool need = (d.need1 >= 0 && !S.has[d.need1]) || (d.need2 >= 0 && !S.has[d.need2]); if ((S.has[i] ? 2 : need ? 1 : 0) == k) on.Add(i); }
 	static int sel = 0, was = -1; if ((was != Branch || !on.Contains(sel)) && on.Num()) { sel = on[0]; was = Branch; } static TMap<int, float> Tall;  /* what the words under the list took, last frame */ const float foot = FMath::Max(K.Phone ? 152.f : 372.f, on.Contains(sel) ? Tall.FindRef(sel) : 0.f), y00 = bot - foot; auto tall = [&](float low, bool button) { Tall.Add(sel, low - y00 + (button ? K.Btn + K.Pad * .4f : 0.f)); }; Begin(FString::Printf(TEXT("shop%d"), Branch), x, y, w, bot - foot - y, on.IsEmpty() ? 0.f : K.Row); y -= Roll.FindRef(ListKey); if (on.IsEmpty()) Wrap(x, y + K.Pad, w, TEXT("Advance the Works to unlock these fittings."), K.Body, Dim);
-	for (int i : on) { const auto& d = Unlocks[i]; const bool need = (d.need1 >= 0 && !S.has[d.need1]) || (d.need2 >= 0 && !S.has[d.need2]); const char* why = CanUnlock(S, U(i)); if (Pick_(x, y, w, TEXT("u ") + Str(d.name), Str(d.name), FString(), S.has[i] ? TEXT("Fitted") : need ? TEXT("Later") : Num(d.credits) + TEXT(" cr"), FString(), sel == i, FString(), S.has[i] ? Green : need ? Dim : why ? Enamel : Green)) sel = i; } End(y); if (!on.Contains(sel)) return;
+	for (int i : on) { const auto& d = Unlocks[i]; const bool need = (d.need1 >= 0 && !S.has[d.need1]) || (d.need2 >= 0 && !S.has[d.need2]); const char* why = CanUnlock(S, U(i)); if (Pick_(x, y, w, TEXT("u ") + Str(d.name), Str(d.name), FString(), S.has[i] ? TEXT("Fitted") : need ? TEXT("Later") : Num(backers::Credits(S,U(i))) + TEXT(" cr"), FString(), sel == i, FString(), S.has[i] ? Green : need ? Dim : why ? Enamel : Green)) sel = i; } End(y); if (!on.Contains(sel)) return;
 	const auto& d = Unlocks[sel]; y = bot - foot + K.Pad * .5f; Text(x, y, Str(d.name), K.Head, Enamel, 0, true); y += K.Head * 1.35f; y = Wrap(x, y, w, Str(d.what), K.Phone ? K.Label : K.Body, Enamel) + K.Pad * .5f; if (S.has[sel] && sel == int(U::SecondYard)) { Text(x, y, S.line < 0 ? FString(TEXT("Standing idle")) : TEXT("Making ") + Low(Items[int(Recipes[S.line].out)].name), K.Body, S.line < 0 ? Gold : Green, 0, true); tall(y + K.Body * 1.4f, true); if (Btn(x, bot - K.Btn, w, K.Btn, TEXT("Choose what it makes"), true, true)) LinePage = true; return; } if (S.has[sel]) { Text(x, y, TEXT("Fitted and working"), K.Body, Green, 0, true); tall(y + K.Body * 1.4f, false); return; } const bool asks = Wants(sel, x, y, w); tall(y, asks); if (!asks) return; const char* why = CanUnlock(S, U(sel));
-	if (Btn(x, bot - K.Btn, w, K.Btn, TEXT("Fit it for ") + Num(d.credits) + TEXT(" cr"), !why, true, why ? Str(why) : FString(), TEXT("Fit"))) { Unlock(S, U(sel)); if (Bought::Shown(sel) && P->Worn == S.ship) Bought::Part(G, P, sel); else { G->Sound(TEXT("Clank"), .9f, .8f); G->Sound(TEXT("Good")); Soon = Str(d.name) + TEXT(" fitted"); } G->SaveGame(); }
+	if (Btn(x, bot - K.Btn, w, K.Btn, TEXT("Fit it for ") + Num(backers::Credits(S,U(sel))) + TEXT(" cr"), !why, true, why ? Str(why) : FString(), TEXT("Fit"))) { Unlock(S, U(sel)); if (Bought::Shown(sel) && P->Worn == S.ship) Bought::Part(G, P, sel); else { G->Sound(TEXT("Clank"), .9f, .8f); G->Sound(TEXT("Good")); Soon = Str(d.name) + TEXT(" fitted"); } G->SaveGame(); }
 }
 bool SScreen::Wants(int sel, float x, float& y, float w) {  // what an unlock still asks for. False: something else has to be fitted first
 	auto& S = G->S; const auto& d = Unlocks[sel]; const bool n1 = d.need1 >= 0 && !S.has[d.need1], n2 = d.need2 >= 0 && !S.has[d.need2]; if (n1 || n2) { y = Wrap(x, y, w, TEXT("First fit ") + FString(Low(Unlocks[n1 ? d.need1 : d.need2].name)) + (n1 && n2 ? TEXT(" and ") + Low(Unlocks[d.need2].name) : FString()), K.Body, Dim); return false; }
-	const char* why = CanUnlock(S, U(sel)); if (K.Phone) { FString t; if (S.cash < d.credits) t = FString::Printf(TEXT("%s cr short. "), *Num(d.credits - S.cash)); /* only what is missing, once something is */ if (d.parts > 0 && (!why || S.store[int(d.part)] < d.parts)) t += d.part >= Item::Frame ? FString::Printf(TEXT("%.0f of %.0f %s%s. "), FMath::FloorToDouble(FMath::Min<double>(S.store[int(d.part)], d.parts)), d.parts, *Low(Items[int(d.part)].name), d.parts == 1 ? TEXT("") : TEXT("s")) : FString::Printf(TEXT("%s of %s %s. "), *Tonnes(FMath::Min<double>(S.store[int(d.part)], d.parts)), *Much(d.part, d.parts), *Low(Items[int(d.part)].name)); if (d.rank > 0 && (!why || S.know[int(d.rock)] < 8. * d.rank * d.rank)) t += FString::Printf(TEXT("%s rock learned %.0f of %.0f."), *Str(Rocks[int(d.rock)].name), FMath::Min(FMath::FloorToDouble(S.know[int(d.rock)]), 8. * d.rank * d.rank), 8. * d.rank * d.rank); y = Wrap(x, y, w, t, K.Label, why ? Gold : Green); } else { Need(x, y, w, TEXT("Money"), S.cash, d.credits, TEXT(" cr")); if (d.parts > 0) Need(x, y, w, Str(Items[int(d.part)].name), S.store[int(d.part)], d.parts, d.part >= Item::Frame ? TEXT("") : TEXT(" t")); if (d.rank > 0) Need(x, y, w, TEXT("Knowledge of ") + Low(Rocks[int(d.rock)].name), S.know[int(d.rock)], 8. * d.rank * d.rank, TEXT("")); } return true;
+	const char* why = CanUnlock(S, U(sel)); if (K.Phone) { FString t; if (S.cash < backers::Credits(S,U(sel))) t = FString::Printf(TEXT("%s cr short. "), *Num(backers::Credits(S,U(sel)) - S.cash)); /* only what is missing, once something is */ if (d.parts > 0 && (!why || S.store[int(d.part)] < d.parts)) t += d.part >= Item::Frame ? FString::Printf(TEXT("%.0f of %.0f %s%s. "), FMath::FloorToDouble(FMath::Min<double>(S.store[int(d.part)], d.parts)), d.parts, *Low(Items[int(d.part)].name), d.parts == 1 ? TEXT("") : TEXT("s")) : FString::Printf(TEXT("%s of %s %s. "), *Tonnes(FMath::Min<double>(S.store[int(d.part)], d.parts)), *Much(d.part, d.parts), *Low(Items[int(d.part)].name)); if (d.rank > 0 && (!why || S.know[int(d.rock)] < 8. * d.rank * d.rank)) t += FString::Printf(TEXT("%s rock learned %.0f of %.0f."), *Str(Rocks[int(d.rock)].name), FMath::Min(FMath::FloorToDouble(S.know[int(d.rock)]), 8. * d.rank * d.rank), 8. * d.rank * d.rank); y = Wrap(x, y, w, t, K.Label, why ? Gold : Green); } else { Need(x, y, w, TEXT("Money"), S.cash, backers::Credits(S,U(sel)), TEXT(" cr")); if (d.parts > 0) Need(x, y, w, Str(Items[int(d.part)].name), S.store[int(d.part)], d.parts, d.part >= Item::Frame ? TEXT("") : TEXT(" t")); if (d.rank > 0) Need(x, y, w, TEXT("Knowledge of ") + Low(Rocks[int(d.rock)].name), S.know[int(d.rock)], 8. * d.rank * d.rank, TEXT("")); } return true;
 }
 // Charter and sail bills have distinct materials. Quote the four lines without
 // cloning the yard, survey records and news on every frame of the menu.
@@ -551,7 +607,41 @@ static FString Delivery(const State& s, const std::array<Stack, 4>& bill, const 
 }
 
 void SScreen::Charter() {
-	auto& S = G->S; float x, y, w, h; Panel(x, y, w, h, K.Phone ? FString() : FString(TEXT("Charter"))); const float bot = y + h; int& sub = Sub[PCharter]; sub = Tabs(x, y, w, {TEXT("To build"), TEXT("Contracts"), TEXT("Drawings"), TEXT("Share"), TEXT("Queue")}, sub, TEXT("c")); y += K.Tab + K.Pad * .7f;
+	auto& S = G->S; float x, y, w, h; Panel(x, y, w, h, K.Phone ? FString() : FString(TEXT("Charter"))); const float bot = y + h; int& sub = Sub[PCharter]; sub = Tabs(x, y, w, {TEXT("To build"), TEXT("Contracts"), TEXT("Drawings"), TEXT("Share"), TEXT("Queue"), TEXT("Backer")}, sub, TEXT("c")); y += K.Tab + K.Pad * .7f;
+ int& reviewing = Sel[PCharter];
+ if (sub != 5) reviewing = 0;
+ if (sub == 5) {
+  if (!S.phase) { Wrap(x,y,w,TEXT("Finish the beacon line to open charter offers."),K.Body,Dim); return; }
+  Begin(TEXT("backers"),x,y,w,bot-y);
+  y -= Roll.FindRef(ListKey);
+  if (!S.backer) y = Wrap(x,y,w,TEXT("Signing is permanent. The water claim stays separate."),K.Label,Gold) + K.Pad;
+  for (int f=0; f<3; ++f) {
+   if (S.backer && S.backer != f+1) continue;
+   const auto& route = backers::routes[f];
+   const char* why = S.backer ? nullptr : backers::Refusal(S,f);
+   const FString name = Str(route.name);
+   y = Wrap(x,y,w,name + (S.backer ? FString(TEXT("   /   Signed")) : FString::Printf(TEXT("   /   Standing %+d"),backers::Standing(S,f))),K.Body,Sky);
+   y = Wrap(x,y,w,Str(why ? why : route.terms),K.Label,why ? Gold : Enamel) + K.Pad * .4f;
+   if (!S.backer && !why) {
+    const FString id = FString::Printf(TEXT("sign%d"),f);
+    const bool confirm = reviewing == f+1;
+    const FString label = confirm ? TEXT("Sign permanently   /   ") + name : TEXT("Choose   /   ") + name;
+    if (Btn(x,y,w,K.Btn,label,true,false,FString(),id)) {
+     if (!confirm) reviewing = f+1;
+     else if (backers::Sign(S,f+1)) {
+      reviewing = 0;
+      G->SaveGame();
+      G->Sound(TEXT("Good"));
+      Roll.FindOrAdd(TEXT("backers")) = 0;
+     }
+    }
+    y += K.Btn;
+   }
+   y += K.Pad;
+  }
+  End(y);
+  return;
+ }
  if (sub == 4) {
   if (S.phase >= NPhases) { Wrap(x,y,w,TEXT("Charter complete."),K.Body,Enamel); return; }
   y = Wrap(x,y,w,Str(Phases[S.phase].name),K.Head,Enamel) + K.Pad;
@@ -615,7 +705,7 @@ void SScreen::Charter() {
     G->SaveGame();
    }
    G->Sound(TEXT("Clank"), .7f); } return; }
-	if (sub == 1) { static int sel = 0; sel = FMath::Clamp(sel, 0, FMath::Max(0, int(S.board.size()) - 1)); for (int i = 0; i < int(S.board.size()); i++) { const auto& c = S.board[i]; const bool ok = S.store[int(c.item)] >= c.n; if (Pick_(x, y, w, FString::Printf(TEXT("k %d"), i), Much(c.item, c.n) + (c.item >= Item::Frame ? TEXT(" ") : TEXT(" of ")) + Low(Items[int(c.item)].name), FString::Printf(TEXT("%.0f hours left. In store: %s"), FMath::Max(0., c.due - S.hours), *Much(c.item, S.store[int(c.item)])), Num(c.reward) + TEXT(" cr"), FString(), sel == i, FString::Printf(TEXT("Item_%d"), int(c.item)), ok ? Green : Enamel)) sel = i; } if (S.board.empty()) { Wrap(x, y, w, TEXT("No one is asking for anything today."), K.Body, Dim); return; } Snug(y, true); const auto& c = S.board[sel]; if (const double lack = c.n - S.store[int(c.item)]; Btn(x, bot - K.Btn, w, K.Btn, lack <= 0 ? FString(TEXT("Hand it over")) : Named_(c.item, c.item >= Item::Frame ? FMath::CeilToDouble(lack - 1e-6) : lack) + TEXT(" short"), lack <= 0, true, TEXT("Not enough in store"), TEXT("Hand over"))) { Fill(S, sel); G->Sound(TEXT("Good")); G->Log(5); } return; }
+	if (sub == 1) { static int sel = 0; sel = FMath::Clamp(sel, 0, FMath::Max(0, int(S.board.size()) - 1)); for (int i = 0; i < int(S.board.size()); i++) { const auto& c = S.board[i]; const bool ok = S.store[int(c.item)] >= c.n; if (Pick_(x, y, w, FString::Printf(TEXT("k %d"), i), Much(c.item, c.n) + (c.item >= Item::Frame ? TEXT(" ") : TEXT(" of ")) + Low(Items[int(c.item)].name), FString::Printf(TEXT("%.0f hours left. In store: %s"), FMath::Max(0., c.due - S.hours), *Much(c.item, S.store[int(c.item)])), Num(backers::Pay(S,c)) + TEXT(" cr"), FString(), sel == i, FString::Printf(TEXT("Item_%d"), int(c.item)), ok ? Green : Enamel)) sel = i; } if (S.board.empty()) { Wrap(x, y, w, TEXT("No one is asking for anything today."), K.Body, Dim); return; } Snug(y, true); const auto& c = S.board[sel]; if (const double lack = c.n - S.store[int(c.item)]; Btn(x, bot - K.Btn, w, K.Btn, lack <= 0 ? FString(TEXT("Hand it over")) : Named_(c.item, c.item >= Item::Frame ? FMath::CeilToDouble(lack - 1e-6) : lack) + TEXT(" short"), lack <= 0, true, TEXT("Not enough in store"), TEXT("Hand over"))) { Fill(S, sel); G->Sound(TEXT("Good")); G->Log(5); } return; }
 	Begin(TEXT("draw"), x, y, w, bot - y); y -= Roll.FindRef(ListKey); int n = 0; for (int i = FirstAlt; i < NRecipes; i++) if (S.drawings[i]) { n++; Text(x, y, Str(Recipes[i].alt), K.Body, Enamel, 0, true); y += K.Body * 1.35f; y = Wrap(x, y, w, Str(Recipes[i].why), K.Label, Dim) + K.Pad * .5f; } if (!n) y = Wrap(x, y, w, TEXT("Salvage a survey wreck to unlock an alternate recipe."), K.Body, Dim); End(y);
 }
 void SScreen::Awning() {
@@ -632,7 +722,7 @@ void SScreen::Awning() {
 	else { int shown = 0, wait = 0; auto mail = [&](FString t) {  /* who writes, as a heading, then what they say. One sheet can hold two letters */ while (!t.IsEmpty()) { const int next = t.Find(TEXT(". From "), ESearchCase::CaseSensitive); const FString one = next >= 0 ? t.Left(next + 1) : t; t = next >= 0 ? t.Mid(next + 2) : FString(); FString who, said; if (one.StartsWith(TEXT("From ")) && one.Split(TEXT(": "), &who, &said)) { y = Wrap(x, y, w, who, K.Body, Enamel, 0, true) + K.Pad * .1f; said[0] = FChar::ToUpper(said[0]); } else said = one; y = Wrap(x, y, w, said, K.Body, Dim) + K.Pad * .8f; } }; if (S.water > 0) for (int i = 2; i >= 0; i--) if (S.hours - S.waterAt >= words::LetterHours[i] * 60) { mail(Str(words::Answers[S.water].letter[i])); shown++; } for (int i = int(UE_ARRAY_COUNT(Dispatches)) - 1; i >= 0; i--) { const auto& d = Dispatches[i]; if (d.sails > S.sails) { wait = d.sails; continue; } mail(Str(d.text)); shown++; } if (!shown) y = Wrap(x, y, w, TEXT("None yet."), K.Body, Dim); if (wait) { Text(x, y, FString::Printf(TEXT("The next one comes after lead sail %d"), wait), K.Label, Dim); y += K.Label * 2; } } { const float r = Roll.FindRef(ListKey); End(y); Snug(y + r, false); }
 }
 void SScreen::Chart() {  // the field as it lies, seen from above and to one side, with the chosen rock itself behind it
-	auto& S = G->S; const bool docked = P->Mode == EMode::Docked; const int zmax = FMath::Min(S.phase, NZones - 1); static int Z = 0; if (P->Target >= 0 && P->Target < int(S.sites.size()) && PageAt > G->Clock - .1) Z = S.sites[P->Target].zone; Z = FMath::Clamp(Z, 0, zmax); TArray<int> on; for (int i = 0; i < int(S.sites.size()); i++) if (S.sites[i].zone == Z && S.sites[i].tonnes >= 1) on.Add(i); on.Sort([&](int a, int b) { return Dist(S.sites[a]) < Dist(S.sites[b]); }); if (!on.Contains(P->Target) && on.Num()) P->Target = on[0];
+	auto& S = G->S; const bool docked = P->Mode == EMode::Docked; const int zmax = S.bargains[2] == 1 && !S.phase ? 1 : FMath::Min(S.phase, NZones - 1); static int Z = 0; if (P->Target >= 0 && P->Target < int(S.sites.size()) && PageAt > G->Clock - .1) Z = S.sites[P->Target].zone; Z = FMath::Clamp(Z, 0, zmax); TArray<int> on; for (int i = 0; i < int(S.sites.size()); i++) if (S.sites[i].zone == Z && S.sites[i].tonnes >= 1) on.Add(i); on.Sort([&](int a, int b) { return Dist(S.sites[a]) < Dist(S.sites[b]); }); if (!on.Contains(P->Target) && on.Num()) P->Target = on[0];
 	float px, py, pw, phh; const int n0 = L.Num(); const bool port = !K.Phone && P->Mode == EMode::Docked; Panel(px, py, pw, phh, FString()); if (port) { const float cut = High * .27f; L.SetNum(n0); const float X = px - K.Pad, Y = FitTop, Wd = pw + K.Pad * 2; Box(X, Y, Wd, K.Line, Rule); Box(X, Y, K.Line, cut, Rule); Box(X + Wd - K.Line, Y, K.Line, cut, Rule); Box(X, Y + cut, Wd, FitWas - cut, Plate); py += cut; phh -= cut; } const float bot = py + phh, mx = K.Phone ? K.Mx + (docked ? 88 : 0) : K.Mx, my = K.Phone ? (docked ? 64 : 12) : K.My + K.Btn + K.Pad, mw = W - K.Side - mx - K.Mx - K.Pad, mh = High - my - K.My; TArray<FMark> panel; for (int i = n0; i < L.Num(); i++) panel.Add(L[i]); L.SetNum(n0);
 	const float cx = mx + mw / 2, cy = my + mh * (K.Phone && Known(S) ? .53f : .56f), R = FMath::Min(mw * .47f, mh * .80f); const double far_ = Zones[Z].far * 1.08; const float lean = K.Touch ? FMath::Clamp(mh * (K.Phone && Known(S) ? .30f : .36f) / R, .52f, .82f) : .52f;  /* a tall map is looked at from higher up */ auto to = [&](double x, double y, double z) { return FVector2f(cx + x / far_ * R, cy + y / far_ * R * lean - z / far_ * R * .85f); };
 	{ FMark m{FMark::Fill, {mx, my}, {mw, mh}, A_(Ink, .93f)}; m.P = {{mx, my}, {mx + mw - K.Pad * .5f, my}, {mx + mw, my + K.Pad * .5f}, {mx + mw, my + mh}, {mx, my + mh}}; L.Add(m); } for (int k = 1; k < 4; k++) { FMark m{FMark::Poly, {0, 0}, {0, 0}, k == 3 ? Rule : A_(Rule, .6f), FString(), K.Line * .8f}; for (int i = 0; i <= 72; i++) { const double a = i / 72. * 2 * PI; m.P.Add(to(FMath::Cos(a) * far_ * k / 3.1, FMath::Sin(a) * far_ * k / 3.1, 0)); } L.Add(m); }

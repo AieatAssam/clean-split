@@ -53,6 +53,10 @@ python3 tools/campaign_stalls.py "$HOME/Library/Containers/net.aieat.cleansplit/
 
 For a standalone economy test, compile `tests/pacing.cpp` with `Game/Source/Overburden/Rules/Rules.cpp` under C++20 and run the executable with `factory 4242`. This route starts without Rosa's tutorial or job payments. The factory pilot pays for fuel, sells stored goods when short, and fails if a tow is needed. Run `python3 tests/factory_seeds.py /path/to/pacing > Build/factory-seeds.csv` to check seeds 1 through 100. The report gives trips per milestone and total simulated hours.
 
+Prefix the seed command with `BACKER=1` for Water and Power, `BACKER=2` for the Cooperative or `BACKER=3` for Independent. The pilot signs after the beacon line and takes no early offers. Leave the variable unset for an unsigned run.
+
+For a UI check, run `FROM=108 TO=200 HAND=keys RES=960x540 OREX=-OreBackerCheck tools/play.sh hands`. This separate test accepts Kent’s tip, supplies the beacon materials and checks that choosing a charter requires confirmation. The earned campaign ignores this fixture.
+
 Run `blender -b --factory-startup --python-exit-code 1 -P tests/tether_motion.py -- out=/tmp/rig-test` to check that both ankles stay within reach through two pulls on Gunnel’s line.
 
 ## Building from this repository

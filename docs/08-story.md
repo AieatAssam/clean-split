@@ -106,6 +106,12 @@ The game remembers whose hand it was. Rosa knows too (section 3, job 1).
 
 Gunnel's log, heard on the way: "No beacons to the Drift in my time. My number six is out there. The sounding came back wrong and I never went back to check." / "The Shade is where the good metal is. Also where Ceres Water and Power fly with their lamps off. Ask yourself why." / "Nobody files a claim in the Deep Field. Nobody files a rescue either."
 
+### Backer offers [plays]
+
+When the smelting plans arrive, or after three hours of play if that comes first, Yard 3 gets four offers. Water and Power will pause collections in return for an output meter. The Cooperative sends rig parts against a circuit for a distress relay. Kent charts a platinum seam if you fly off the rescue register. Either office will insure three repairs against a share of refined sales.
+
+The offers expire when the beacon line opens. Under Charter, choose a backer and confirm the signature. The first two investigation replies and any deals already made count toward standing. At −2 a route closes. Signing leaves the water claim on fourteen open.
+
 ### Yard correspondence [plays]
 
 Open the message above Gunnel’s log on Yard 3. The investigation is optional. A reply commits the choice and saves the game. The next report comes back once one material on the corresponding charter order is delivered in full. The archive retains answered messages and the reports after the next job opens.
@@ -151,7 +157,6 @@ Three letters follow over the next fifteen hours of play, and a closing picture 
 
 ## Promised and not written [open]
 
-- A choice of backer at about 12 hours: Water and Power, the Cooperative, or nobody.
 - Handing the Wren to an apprentice after thirty years.
 - Whether Water and Power answer for hiding the water.
 

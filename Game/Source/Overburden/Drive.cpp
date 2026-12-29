@@ -348,6 +348,37 @@ void RunDrive(float Dt) {
    }
    return;
   }
+  // Isolated correspondence fixture. Never furnish parts in the earned run.
+  if (static const bool checkBacker = FParse::Param(FCommandLine::Get(), TEXT("OreBackerCheck")); checkBacker && !earned) {
+   static int stage = 0;
+   static double again = 0;
+   if (All < again) return;
+   if (stage == 0) {
+    Story::Set(99);
+   }
+   static int entered = -1;
+   const bool firstVisit = entered != stage;
+   entered = stage;
+   if (stage == 2 && firstVisit) Snap(TEXT("offers"));
+   if (stage == 3 && firstVisit) {
+    Must(S.bargains[2] == 1 && G->Rocks.Num() == int(S.sites.size()), TEXT("Kent charted a live rock"));
+    for (const auto& billItem : Phases[0].need) if (billItem.n > 0) S.store[int(billItem.item)] += billItem.n;
+    for (int k=0;k<4;k++) if (Phases[0].need[k].n > 0) Give(S,k,Phases[0].need[k].n);
+    Must(Advance(S),TEXT("Beacon line opens charters"));
+    G->SyncRocks();
+   }
+   if (stage == 5 && firstVisit) Snap(TEXT("backers"));
+   if (stage == 6 && firstVisit) Must(!S.backer,TEXT("Review leaves charter unsigned"));
+   if (stage == 7) {
+    Snap(TEXT("signed"));
+    Must(S.backer == 2 && !S.water,TEXT("Cooperative charter leaves claim open"));
+    End();
+    return;
+   }
+   static const TCHAR* actions[] = {TEXT("Yard 3"),TEXT("leadOpen"),TEXT("offer2"),TEXT("Charter"),TEXT("cBacker"),TEXT("sign1"),TEXT("sign1")};
+   if (Choose(actions[stage])) { ++stage; again = All + .8; Stuck = 0; }
+   return;
+  }
   // Start at job six and aim the placement cursor along the retort edge.
   if (static const bool yard = FParse::Param(FCommandLine::Get(), TEXT("OreYardCheck")); yard && j == 6) {
     static double start = -1;

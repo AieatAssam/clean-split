@@ -1,4 +1,5 @@
 #include "Rules.h"
+#include "Backers.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -40,8 +41,10 @@ double Refuel(State& s) {
 	s.fuel = std::max(s.fuel, s.ship ? TankCap(s) * .4 : 4);  // the cooperative always gives enough for a short trip. Four tonnes would not take a bigger ship anywhere
 	return own;
 }
-void Rescue(State& s) { if (!s.split) s.cash -= std::max(0., s.cash) * RescueShare; for (int i = 0; i < NRaw; i++) s.hold[i] = 0; s.vapour = 0; s.fuel = std::max(s.fuel, 1.); s.hull = std::max(s.hull, .4); s.rescues++; s.hours += 6; s.out.towed = true; }
-double Repair(State& s) { double c = (1 - s.hull) * 4000, p = std::min(c, std::max(0., s.cash)); s.cash -= p; s.hull = c > 0 ? std::max(.6, s.hull + (1 - s.hull) * p / c) : 1; return p; }
+void Rescue(State& s) { if (!s.split && s.backer != 2) s.cash -= std::max(0., s.cash) * (!s.phase && s.bargains[2] == 1 ? .20 : RescueShare); for (int i = 0; i < NRaw; i++) s.hold[i] = 0; s.vapour = 0; s.fuel = std::max(s.fuel, 1.); s.hull = std::max(s.hull, .4); s.rescues++; s.hours += 6; s.out.towed = true; }
+double Repair(State& s) {
+ if (s.hull < 1 && s.freeRepairs) { --s.freeRepairs; s.hull = 1; return 0; }
+ double c = (1 - s.hull) * (s.backer == 1 ? 3000 : 4000), p = std::min(c, std::max(0., s.cash)); s.cash -= p; s.hull = c > 0 ? std::max(.6, s.hull + (1 - s.hull) * p / c) : 1; return p; }
 static void Fresh(State& s) { s.calmAt = s.hours; }
 static void Note(State& s, Deed m) { const int i = int(m); if (!s.deeds[i]) { s.deeds[i] = true; s.deedAt[i] = s.hours; } }
 double StreakBonus(const State& s) { return std::min(StreakMost, StreakStep * std::max(0, s.streak - 1)); }
@@ -470,6 +473,7 @@ void Tick(State& s, double dt) {
 		if (m.type == M::AutoCutter) { static const double mix[5] = {.3, .16, .2, .14, .2}; for (int k = 0; k < 5; k++) s.store[k] += mix[k] * .16 * dt * m.rate; s.wake += .05 * dt; }
 		if (m.recipe < 0) continue; const auto& r = Recipes[m.recipe]; m.done += dt * m.rate * Pace(s, m.type) / r.hours; s.wake += .02 * dt * m.rate;
 		while (m.done >= 1 && m.has) { m.done -= 1; s.store[int(r.out)] += r.n; s.made[int(r.out)] += r.n;
+            if (s.bargains[0] == 1) s.metered += r.n * Items[int(r.out)].price;
             // Refund only completed blocks. Cancelled batches already return all inputs.
             if (m.slagLink) for (auto input : r.in)
                 if (input.item == Item::Rock) s.store[int(Item::Rock)] += input.n * SlagReturn;
@@ -483,7 +487,7 @@ void Tick(State& s, double dt) {
    Sell(s, Item(i), std::min(extra, Items[i].depth * .02 * dt));
  }
 	Late(s, dt); Trouble(s, dt); for (auto& o : s.outposts) Work(s, o, dt);
-	if (s.split) for (auto& m : s.yard) m.health = std::min(1., m.health + .004 * dt);
+	if (s.split || s.backer == 2) for (auto& m : s.yard) m.health = std::min(1., m.health + ((s.split ? .004 : 0) + (s.backer == 2 ? .002 : 0)) * dt);
 	if (s.drones[2] > 0) for (auto& m : s.yard) m.health = std::min(1., m.health + .01 * dt * s.drones[2]);
 	if (s.drones[2] > 0) s.hull = std::min(1., s.hull + .01 * dt * s.drones[2]);
 	for (size_t i = 0; i < s.board.size();) if (s.board[i].due < s.hours) s.board.erase(s.board.begin() + long(i)); else i++;
@@ -491,16 +495,20 @@ void Tick(State& s, double dt) {
 }
 // ---------------------------------------------------------------- money
 static double Parcel(const State& s, Item i) { return Fitted(s, 4, 2) && Items[int(i)].tier >= Tier::Rare ? 13. / 12 : 1; }
-double Price(const State& s, Item i) { return Items[int(i)].price * s.demand[int(i)] * Parcel(s, i); }
+double Price(const State& s, Item i) { return Items[int(i)].price * s.demand[int(i)] * Parcel(s, i) * backers::Spot(s,i); }
+static double LienCut(const State& s, double gross) {
+ return std::min(s.lien, std::max(0.,gross-s.lienPauseLeft) * LienShare);
+}
 double TakeHome(const State& s, double gross) {
- const double afterDebt = gross - std::min(s.lien, gross * LienShare);
+ const double afterDebt = gross - LienCut(s,gross);
  return afterDebt - (s.split ? afterDebt * CrewShare : 0);
 }
 void Earn(State& s, double v) {
- const double cut = std::min(s.lien, v * LienShare);
+ const double cut = LienCut(s,v);
  s.cash += TakeHome(s, v);
  s.shared += s.split ? (v - cut) * CrewShare : 0;
  s.lien -= cut;
+ s.lienPauseLeft = std::max(0.,s.lienPauseLeft-v);
 }
 // Recommend only charted, unworked metal in the home field. Never reveal a survey.
 int MetalRun(const State& s) {
@@ -527,7 +535,7 @@ static Sale OfferFor(const State& s, Item i, double n) {
  const double falling = std::min(n, std::log(std::max(d0, floorPrice) / floorPrice) / k);
  const double d1 = std::max(floorPrice, d0 * std::exp(-k * n));
  const double units = -d0 * std::expm1(-k * falling) / k + floorPrice * (n - falling);
- return {Items[int(i)].price * Parcel(s, i) * units, d1};
+ return {Items[int(i)].price * Parcel(s, i) * backers::Spot(s,i) * units, d1};
 }
 double SaleNet(const State& s, Item i, double n) {
  return TakeHome(s, OfferFor(s, i, n).gross);
@@ -564,19 +572,19 @@ bool Buy(State& s, Item i, double n) { double c = Items[int(i)].price * BuyMarku
 static void Fleet(State& s) { s.hulls[0] = true; for (int i = 1; i < NShips; i++) s.hulls[i] = s.hulls[i] || Has(s, HullUnlock[i]); }  // owned hulls follow the unlocks
 const char* CanUnlock(const State& s, U x) {
 	const auto& d = Unlocks[int(x)]; if (s.has[int(x)]) return "Owned"; if (d.need1 >= 0 && !s.has[d.need1]) return Unlocks[d.need1].name; if (d.need2 >= 0 && !s.has[d.need2]) return Unlocks[d.need2].name;
-	if (d.rank > Rank(s, d.rock)) return "Learn more about this rock"; if (s.cash < d.credits) return "Not enough credits"; if (s.store[int(d.part)] < d.parts) return "Missing parts"; return nullptr;
+	if (d.rank > Rank(s, d.rock)) return "Learn more about this rock"; if (s.cash < backers::Credits(s,x)) return "Not enough credits"; if (s.store[int(d.part)] < d.parts) return "Missing parts"; return nullptr;
 }
-bool Unlock(State& s, U x) { if (CanUnlock(s, x)) return false; const auto& d = Unlocks[int(x)]; s.cash -= d.credits; s.store[int(d.part)] -= d.parts; s.has[int(x)] = true; Fresh(s); Fleet(s); if (x == U::SecondYard) SetLine(s, 3); WriteUp(s); return true; }
+bool Unlock(State& s, U x) { if (CanUnlock(s, x)) return false; const auto& d = Unlocks[int(x)]; s.cash -= backers::Credits(s,x); s.store[int(d.part)] -= d.parts; s.has[int(x)] = true; Fresh(s); Fleet(s); if (x == U::SecondYard) SetLine(s, 3); WriteUp(s); return true; }
 void Post(State& s) {
 	int guard = 0; bool makes = s.phase < 1; for (const auto& m : s.yard) makes |= m.recipe >= 0 && Recipes[m.recipe].out != Item::Water;  // nobody orders parts from a yard with no machines
 	while (int(s.board.size()) < Water(s).board && guard++ < 60) {
 		int i = 1 + int(Rand(s) * (NItems - 1)); if (int(Items[i].tier) > std::min(s.phase, 2) || i == int(Item::Drone) || i == int(Item::CutHead) || i == int(Item::Core) || (i >= int(Item::Magnet) && !Has(s, U::Assembling)) || (i == int(Item::Motor) && !Has(s, U::Assembling)) || ((i == int(Item::Frame) || i >= int(Item::Circuit)) && !Has(s, U::Fabrication)) || ((i == int(Item::Copper) || i == int(Item::Alloy)) && !Has(s, U::Smelting)) || (i >= int(Item::Relief) && !Has(s, U::SupplyRelief)) || ((i == int(Item::Kick) || i == int(Item::Patch) || i == int(Item::Foam)) && !Has(s, U::SupplyField))) continue;
 		if (i == int(Item::Pgm) && !Has(s, U::Separation)) continue; if (i == int(Item::Polymer) && !Has(s, U::Polymers)) continue; if (i == int(Item::Glass) && !Has(s, U::GlassWorks)) continue; if (i == int(Item::Propellant) && !Has(s, U::Electrolysis)) continue; if (i == int(Item::Block) && !Has(s, U::Sintering)) continue;
 		if (!makes && i > int(Item::Water)) continue; if (i == int(Item::Steel) && !Has(s, U::Smelting)) continue; bool dup = false; for (auto& c : s.board) dup |= int(c.item) == i; if (dup) continue;
-		double n = std::max(1., std::round(Items[i].depth * (.08 + .10 * Rand(s)))); s.board.push_back({Item(i), n, std::round(n * Items[i].price * (1.35 + .3 * Rand(s)) * Water(s).contract * (s.inquiry[3] == 1 ? 1.1 : 1.) * (1 + Has_(s, Perk::Orders)) / 50) * 50, s.hours + 90 + 90 * Rand(s), -1});
+		double n = std::max(1., std::round(Items[i].depth * (.08 + .10 * Rand(s)))); s.board.push_back({Item(i), n, std::round(n * Items[i].price * (1.35 + .3 * Rand(s)) * Water(s).contract * (s.inquiry[3] == 1 ? 1.1 : 1.) * (1 + Has_(s, Perk::Orders)) / 50) * 50 * (s.backer == 1 ? 1.15 : 1.), s.hours + 90 + 90 * Rand(s), -1});
 	}
 }
-bool Fill(State& s, int i) { if (i < 0 || i >= int(s.board.size())) return false; auto c = s.board[i]; if (s.store[int(c.item)] < c.n) return false; s.store[int(c.item)] -= c.n; s.supplied += c.n * Items[int(c.item)].price; Earn(s, c.reward); s.filled++; s.board.erase(s.board.begin() + i); Post(s); if (s.filled % 2 == 0) Rumour(s); WriteUp(s); return true; }
+bool Fill(State& s, int i) { if (i < 0 || i >= int(s.board.size())) return false; auto c = s.board[i]; if (s.store[int(c.item)] < c.n) return false; s.store[int(c.item)] -= c.n; s.supplied += c.n * Items[int(c.item)].price; Earn(s, backers::Pay(s,c)); s.filled++; s.board.erase(s.board.begin() + i); Post(s); if (s.filled % 2 == 0) Rumour(s); WriteUp(s); return true; }
 bool Assign(State& s, int j, int d) {
 	int cap = 0, used = s.drones[0] + s.drones[1] + s.drones[2]; for (auto& m : s.yard) cap += m.type == M::Hangar ? 4 : 0; U need[] = {U::CatchDrones, U::HaulDrones, U::RepairDrones}; if (j < 0 || j > 2 || !Has(s, need[j])) return false;
 	if (d > 0) { if (used >= cap || s.store[int(Item::Drone)] < 1) return false; s.store[int(Item::Drone)] -= 1; s.drones[j]++; return true; } if (s.drones[j] < 1) return false; s.drones[j]--; s.store[int(Item::Drone)] += 1; return true;
@@ -597,6 +605,34 @@ static Site NewSite(State& s, int zone) {
 	double k = Rand(s); int r = 0; while (r < NRocks - 1 && k > odds[zone][r]) k -= odds[zone][r++]; Site t{Rock(r), zone, Grade::Normal, 0, 0, 0, 0, 0}; k = Rand(s); t.grade = k < .3 ? Grade::Poor : k < .82 ? Grade::Normal : Grade::Rich;
 	const Spot at = Place(s, zone); t.x = at.x; t.y = at.y; t.z = at.z; t.radius = 7 + 16 * Rand(s) * Rand(s); t.tonnes = 24 + t.radius * 5; t.vein = Vein(s, t.rock, zone);
 	if (t.vein != Item::Rock) { static const double size[] = {0, 9, 4, .3, .07}; t.left = size[int(Items[int(t.vein)].tier)] * (.6 + .8 * Rand(s)) * (t.grade == Grade::Rich ? 1.5 : 1); } t.heard = (Stage(s, 4) + 1) / 2; return t;
+}
+bool backers::Answer(State& s, int i, int choice) {
+ if (!Available(s,i) || choice < 1 || choice > (i == 3 ? 3 : 2)) return false;
+ s.bargains[i] = choice;
+ if (choice == 2) return true;
+ auto shift = [&](int f, int n) { s.standing[f] = std::clamp(s.standing[f]+n,-3,3); };
+ if (i == 3) {
+  s.freeRepairs = 3;
+  shift(choice == 1 ? 0 : 1,1);
+  return true;
+ }
+ shift(i,1);
+ shift((i+2)%3,-1);
+ if (!i) s.lienPauseLeft = 40000;
+ else if (i == 1) {
+  s.store[int(Item::Frame)] += 3;
+  ++s.store[int(Item::Motor)];
+ } else {
+  auto t = NewSite(s,1);
+  t.rock = Rock::Metal;
+  t.grade = Grade::Rich;
+  t.vein = Item::PgmOre;
+  t.left = 6;
+  t.heard = 3;
+  t.saved = true;
+  s.sites.push_back(t);
+ }
+ return true;
 }
 // Gunnel's marked rocks: one in each region past the Shoals. Saves from before they existed get them when they load.
 static void Marks(State& s) {
@@ -760,7 +796,7 @@ static void Trouble(State& s, double dt) {
 // ---------------------------------------------------------------- what to do next
 std::vector<Goal> Goals(const State& s) {
 	std::vector<Goal> g; if (s.phase < NPhases) { double a = 0, n = 0; for (int k = 0; k < 4; k++) if (Phases[s.phase].need[k].n > 0) { auto q = Phases[s.phase].need[k]; a += std::min(1., (s.given[k] + s.store[int(q.item)]) / q.n); n++; } g.push_back({std::string("Charter: ") + Phases[s.phase].name, a / n}); }
-	for (int i = 0; i < NUnlocks; i++) { const auto& d = Unlocks[i]; if (s.has[i] || !d.playable || (d.need1 >= 0 && !s.has[d.need1]) || (d.need2 >= 0 && !s.has[d.need2])) continue; double p = std::min(1., s.cash / d.credits), n = 1; if (d.parts > 0) { p += std::min(1., s.store[int(d.part)] / d.parts); n++; } if (d.rank > 0) { p += std::min(1., s.know[int(d.rock)] / (8. * d.rank * d.rank)); n++; } g.push_back({std::string("Unlock: ") + d.name, p / n}); }
+	for (int i = 0; i < NUnlocks; i++) { const auto& d = Unlocks[i]; if (s.has[i] || !d.playable || (d.need1 >= 0 && !s.has[d.need1]) || (d.need2 >= 0 && !s.has[d.need2])) continue; double p = std::min(1., s.cash / backers::Credits(s,U(i))), n = 1; if (d.parts > 0) { p += std::min(1., s.store[int(d.part)] / d.parts); n++; } if (d.rank > 0) { p += std::min(1., s.know[int(d.rock)] / (8. * d.rank * d.rank)); n++; } g.push_back({std::string("Unlock: ") + d.name, p / n}); }
 	if (s.phase > 0 && s.sails < NSails) { double a = 0, n = 0; for (int k = 0; k < 4; k++) { auto q = SailNeed(s.sails)[k]; if (q.n > 0) { a += std::min(1., (s.sailGiven[k] + s.store[int(q.item)]) / q.n); n++; } } g.push_back({"Awning: lead sail " + std::to_string(s.sails + 1), a / n * .97}); }
 	if (Has(s, U::Works)) for (int w = 0; w < NWorks; w++) if (Stage(s, w) < NStages) { double a = 0, n = 0; for (int k = 0; k < 4; k++) { auto q = Works_[w].stages[Stage(s, w)].need[k]; if (q.n > 0) { a += std::min(1., (s.works[w].given[k] + s.store[int(q.item)]) / q.n); n++; } } g.push_back({std::string("Works: ") + Works_[w].name, a / n * .96}); }
 	for (const auto& c : s.board) g.push_back({std::string("Contract: ") + Items[int(c.item)].name, std::min(1., s.store[int(c.item)] / c.n) * .98}); std::stable_sort(g.begin(), g.end(), [](const Goal& a, const Goal& b) { return a.progress > b.progress; }); return g;
@@ -773,7 +809,7 @@ static std::string Amount(double n) { char b[32]; std::snprintf(b, 32, n < 10 &&
 static std::string Much(Item i, double n) { return Amount(n) + (int(i) < int(Item::Frame) ? " t of " : " ") + Lower(Items[int(i)].name) + (int(i) >= int(Item::Frame) && n > 1.01 && i != Item::Relief ? "s" : ""); }
 static std::string Fit(const State& s, int x) {
 	const auto& d = Unlocks[x]; for (int n : {d.need1, d.need2}) if (n >= 0 && !s.has[n]) return Fit(s, n); const std::string a = std::string("Fit ") + Lower(d.name) + " in the workshop";
-	if (d.rank > Rank(s, d.rock)) return a + ". First crack more " + Lower(Rocks[int(d.rock)].name) + " rock to learn how it breaks."; if (s.store[int(d.part)] < d.parts) return a + ". It takes " + Much(d.part, d.parts) + (int(d.part) < NRaw ? ", so bring that home first." : ", which you can make or buy."); if (s.cash < d.credits) return a + ". It costs " + Amount(d.credits) + " cr, so sell what you do not need first."; return a + ".";
+	if (d.rank > Rank(s, d.rock)) return a + ". First crack more " + Lower(Rocks[int(d.rock)].name) + " rock to learn how it breaks."; if (s.store[int(d.part)] < d.parts) return a + ". It takes " + Much(d.part, d.parts) + (int(d.part) < NRaw ? ", so bring that home first." : ", which you can make or buy."); if (s.cash < backers::Credits(s,U(x))) return a + ". It costs " + Amount(backers::Credits(s,U(x))) + " cr, so sell what you do not need first."; return a + ".";
 }
 static std::string Make(const State& s, Item want, int deep) {
 	const int w = int(want); if (w < NRaw) { if (w == 0) return "Bring home waste rock. Any rock gives it."; int best = 0; double b = -1; for (int r = 0; r < NRocks; r++) { const double v = w < 5 ? Rocks[r].mix[w] : Rocks[r].veins[w - 5]; if (v > b) { b = v; best = r; } } int z = 0; if (w >= 5) while (z < NZones - 1 && Zones[z].tier[int(Items[w].tier)] <= .055) z++;
@@ -1084,7 +1120,12 @@ std::string Save(const State& s) {
 	// late game: a line only when there is something to say, so an early save reads as it always did
 	bool any = false; for (int i = 2; i < NShips; i++) any |= s.hulls[i];
 	if (any) { o << "hulls"; for (bool h : s.hulls) o << ' ' << h; o << '\n'; }
-	for (int i = 0; i < InquiryCount; ++i) if (s.inquiry[i]) o << "inquiry " << i << ' ' << s.inquiry[i] << '\n';
+	if (s.backer || s.freeRepairs || s.lienPauseLeft || s.standing != std::array<int,3>{})
+  o << "backer " << s.backer << ' ' << s.standing[0] << ' ' << s.standing[1] << ' ' << s.standing[2] << ' ' << s.lienPauseLeft << ' ' << s.freeRepairs << '\n';
+ for (int i=0; i<4; ++i) if (s.bargains[i]) o << "bargain " << i << ' ' << s.bargains[i] << '\n';
+ if (s.relayReply) o << "relayReply " << s.relayReply << ' ' << s.relayUntil << '\n';
+ if (s.metered) o << "metered " << s.metered << '\n';
+ for (int i = 0; i < InquiryCount; ++i) if (s.inquiry[i]) o << "inquiry " << i << ' ' << s.inquiry[i] << '\n';
 	if (s.water) o << "water " << s.water << ' ' << s.waterAt << '\n';
 	if (s.vapour > 0) o << "vapour " << s.vapour << '\n';
 	if (s.surveys) o << "surveys " << s.surveys << ' ' << s.surveyDemand << ' ' << s.surveyPaid << '\n';
@@ -1120,7 +1161,19 @@ bool LoadState(State& out, const std::string& t) {
 		else if (k == "m") { l >> a; if (!ok(NMachines)) return false; Machine m{M(a), 0, 0, 0}; l >> m.x >> m.y >> m.turn >> m.recipe >> m.done >> m.has >> m.health >> m.clock; if (m.recipe >= int(Recipes.size()) || m.recipe < -1) return false; s.yard.push_back(m); }
 		else if (k == "c") { l >> a; if (!ok(NItems)) return false; Contract c{Item(a), 0, 0, 0, -1}; l >> c.n >> c.reward >> c.due; s.board.push_back(c); } else if (k == "d") l >> s.drones[0] >> s.drones[1] >> s.drones[2]; else if (k == "q") l >> s.split >> s.shared;
 		else if (k == "hulls") { for (auto& h : s.hulls) l >> h; }
-		else if (k == "inquiry") {
+		else if (k == "backer") {
+   if (!(l >> s.backer >> s.standing[0] >> s.standing[1] >> s.standing[2] >> s.lienPauseLeft >> s.freeRepairs)
+       || s.backer < 0 || s.backer > 3 || s.freeRepairs < 0 || s.freeRepairs > 3 || s.lienPauseLeft < 0 || s.lienPauseLeft > 40000) return false;
+   for (int n : s.standing) if (n < -3 || n > 3) return false;
+  } else if (k == "bargain") {
+   int way;
+   if (!(l >> a >> way) || !ok(4) || s.bargains[a] || way < 1 || way > (a == 3 ? 3 : 2)) return false;
+   s.bargains[a] = way;
+  } else if (k == "relayReply") {
+   if (!(l >> s.relayReply >> s.relayUntil) || s.relayReply < 1 || s.relayReply > 2 || s.relayUntil < 0) return false;
+  } else if (k == "metered") {
+   if (!(l >> s.metered) || s.metered < 0) return false;
+  } else if (k == "inquiry") {
    int way;
    if (!(l >> a >> way) || !ok(InquiryCount) || way < 1 || way > 2 || s.inquiry[a]) return false;
    s.inquiry[a] = way;

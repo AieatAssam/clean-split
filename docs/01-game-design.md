@@ -116,9 +116,9 @@ Gunnel's voice stays in the ship through her log.
 
 | When | Decision | Options | What it changes in play | What it closes |
 |---|---|---|---|---|
-| ~12 h | Who backs you | Ceres Water and Power: credit, insurance, best buyers | Quotas and guaranteed prices, company claims | Cooperative rescue network |
-| | | Ceres Cooperative: mutual rescue, shared drones | Shared claims, cheaper repairs, lower prices | Utility credit and deep docks |
-| | | Independent: no cut, no cover | Open market, first pick of wild claims | Both insurance schemes |
+| Beacon line | Who backs you | Ceres Water and Power | 15% more for board orders, 25% off dock repairs | Cooperative cover and the independent ore premium |
+| | | Ceres Cooperative | Free tows, cheaper drone plans, faster yard repairs | 10% less for raw ore, no company rates |
+| | | Independent | 15% more for rare or better ore | Company rates and Cooperative subsidies |
 | ~72 h | What you become | Auk, Tern or Pelican | A different mining style and region order | That hull's crew member joins; the other two do not in this generation |
 | ~46 h | How you grow | Drone swarms or crew on the Albatross (single drones come earlier, for everyone) | Swarm routing, or people with skills and needs | The other doctrine's top upgrades |
 | after job 21 | Who gets the water of number fourteen | The city, the Awning, or Water and Power | Which places grow and which Works are possible | The other two futures, until the next generation |

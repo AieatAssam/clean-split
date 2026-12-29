@@ -4,6 +4,8 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <cstdlib>
+#include "../Game/Source/Overburden/Rules/Backers.h"
 #include <future>
 #include <map>
 #include <string>
@@ -40,6 +42,8 @@ int main(int c, char** v) {
   Bot b{play, State{}};
   b.s.rng = c > 2 ? std::atoi(v[2]) : 4242;
   b.st.defend = false;
+  // BACKER=1, 2 or 3 runs the same seeds with that charter and no early aid.
+  const char* route = std::getenv("BACKER");
   for (int j : {8,12,13,14,16,17,20}) {
    b.orderJob = j;
    int start = b.sorties;
@@ -65,6 +69,7 @@ int main(int c, char** v) {
     return 1;
    }
    if (b.charter() && !Advance(b.s)) return 2;
+   if (j == 8 && route && !backers::Sign(b.s,std::atoi(route))) return 6;
    if (j == 12 && !LaunchSail(b.s)) return 3;
    if (j == 16 && !Settle(b.s,RigRun(b.s))) return 4;
   }
