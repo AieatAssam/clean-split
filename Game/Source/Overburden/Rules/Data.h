@@ -5,6 +5,8 @@
 namespace ob {
 enum class Item : uint8_t { Rock, Ice, IronOre, CarbonOre, Silicate, Sulfide, Ammonia, Chromite, PgmOre, RareEarth, Presolar, Lonsdaleite, Icosahedrite,
 	Water, Propellant, Steel, Glass, Polymer, Copper, Nitrate, Alloy, Pgm, Block, Frame, Circuit, Motor, Magnet, CutHead, Core, Relief, Coolant, Kick, Patch, Foam, Round, Drone, Count };
+constexpr Item Supplies[] = {Item::Relief, Item::Coolant, Item::Kick, Item::Patch, Item::Foam, Item::Round};
+constexpr double CryoThreshold = .45, CryoHardness = .65;
 constexpr int NItems = int(Item::Count), NRaw = int(Item::Water);
 enum class Tier : uint8_t { Common, Uncommon, Rare, VeryRare, Unique };
 constexpr const char* TierNames[] = {"Common", "Uncommon", "Rare", "Very rare", "Unique"};
@@ -27,8 +29,8 @@ constexpr std::array<ItemDef, NItems> Items{{
  {"Water", 900, 80, true, Tier::Common, ""}, {"Propellant", 1500, 60, true, Tier::Common, "Burn it or sell it."}, {"Nickel steel", 1100, 80, true, Tier::Common, ""}, {"Glass", 640, 70, true, Tier::Common, ""}, {"Polymer", 2200, 40, true, Tier::Common, ""},
  {"Copper", 2200, 30, true, Tier::Uncommon, ""}, {"Nitrate", 2600, 26, true, Tier::Uncommon, "Fertiliser. Gardens on Ceres want it."}, {"Chrome steel", 4300, 26, true, Tier::Uncommon, ""}, {"Platinum", 90000, 1.2, true, Tier::Rare, ""}, {"Sintered block", 120, 400, true, Tier::Common, "Building stone from waste rock."},
  {"Frame", 4000, 24, true, Tier::Common, ""}, {"Circuit", 3300, 24, true, Tier::Common, ""}, {"Motor", 4600, 20, true, Tier::Common, ""}, {"Magnet", 8800, 12, true, Tier::Rare, ""}, {"Diamond cutter", 26000, 5, true, Tier::VeryRare, ""}, {"Control core", 38000, 5, true, Tier::Rare, ""},
- {"Relief charge", 1500, 12, true, Tier::Common, "Widens the strain window for one crack."}, {"Coolant slug", 1200, 12, true, Tier::Common, "Empties tool heat at once."}, {"Kick stage", 2600, 10, true, Tier::Common, "One hard burn that costs no propellant."},
- {"Patch kit", 1600, 12, true, Tier::Common, "Restores 35% hull away from the dock."}, {"Anchor foam", 1300, 12, true, Tier::Common, "Slows loose rock for 60 s. Cuts vent thrust 85%. Pelican bags vapour 50% faster."}, {"Sounding round", 900, 14, true, Tier::Common, "Sounds twice in one shot."},
+ {"Relief charge", 1500, 12, true, Tier::Common, "Widens the strain window for one crack."}, {"Coolant slug", 1200, 12, true, Tier::Common, "Cools the cutter. At 45% strain, Cryo speeds the cut. Add relief for more vein ore."}, {"Kick stage", 2600, 10, true, Tier::Common, "One hard burn that costs no propellant."},
+ {"Patch kit", 1600, 12, true, Tier::Common, "Restores 35% hull away from the dock."}, {"Anchor foam", 1300, 12, true, Tier::Common, "Slows loose rock for 60 s. Cuts vent thrust 85%. Pelican bags vapour 50% faster."}, {"Sounding round", 900, 14, true, Tier::Common, "Sounds twice. After two knocks, a level block or paired beam frees extra ore."},
  {"Drone", 11800, 6, true, Tier::Uncommon, "Flies catch, haul or repair work."},
 }};
 enum class Rock : uint8_t { Rubble, Monolith, Icy, Metal, Spinner, Hollow, Count };

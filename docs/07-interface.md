@@ -104,9 +104,15 @@ Coordinates are x, y, w, h on 1920 by 1080. L64 is x = 64, R64 is x = width - 64
 
 Margin: hero number at L64, 888, with a 280 by 8 bar; gold triangle below 25%, red below 10%. Hold below. Speed at L64, 48. Hull appears only below 100% or for 4 s after a hit. Prompt centred at y 984. No panels. All but margin dims to 50% after 6 s without change. **3D:** the hold fills with real ore; a gauge on the tank shows propellant.
 
-*Phone:* margin and hold top left; floating stick wherever the left thumb lands (x 59 to 380); drag anywhere right to look; a 48 by 96 up/down rocker at 765, 110; Sound at 632, 322 (60), context button at 735, 205 (60). *Controller:* free D-pad left opens a supplies radial; View opens the chart.
+*Phone:* margin and hold top left; floating stick wherever the left thumb lands (x 59 to 380); drag anywhere right to look; a 48 by 96 up/down rocker at 765, 110; Sound at 632, 322 (60), context button at 735, 205 (60). *Controller:* D-pad Left cycles through supplies in stock. A uses the highlighted item. The selector closes after four seconds or on leaving flight. View opens the chart.
+
+The cargo gauge shows **Boiling** above 50 kg of combined ice in flight. The triangle turns gold above 25% cutter heat. The foam timer stays visible after the last canister is spent.
 
 ### Cutting
+
+- **Triangle + Cryo.** Use coolant from 45% strain. At 90% tool heat or higher it only cools the tool. Cryo reduces remaining hardness by 35%. A clean split with a relief charge or a clean Heron slab draws up to 20% more from the vein.
+- **Ring + Resonant.** Fire a sounding round after two knocks. A level Auk block or clean paired beam cut brings an extra piece’s weight off the same face. Deaf rocks leave the round in stock.
+- A new primer replaces the previous one. A slip keeps it on that seam. A burst or clean split clears it.
 
 The dial replaces the rock panel. It centres on the cut point, not the reticle, at least 220 px from the sides, y 320 to 740.
 

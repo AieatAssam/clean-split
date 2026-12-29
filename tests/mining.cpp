@@ -31,7 +31,75 @@ static State transport(int frames, double heat, bool quilt) {
     return s;
 }
 
+static void primers() {
+    State s{};
+    Site t{};
+    t.rock = Rock::Monolith;
+    t.vein = Item::Chromite;
+    s.store[int(Item::Coolant)] = 5;
+    s.store[int(Item::Relief)] = 2;
+    s.store[int(Item::Round)] = 5;
+    Crack c = Begin(s,t);
+    c.strain = .45;
+    s.toolHeat = .95;
+    assert(ApplySupply(s,Item::Coolant,&c,&t));
+    assert(s.toolHeat == 0 && c.prime == Prime::None);
+    c.strain = .44;
+    assert(ApplySupply(s,Item::Coolant,&c,&t) && c.prime == Prime::None);
+    c.strain = .45;
+    auto plain = c;
+    State control = s;
+    assert(ApplySupply(s,Item::Coolant,&c,&t) && c.prime == Prime::Cryo);
+    Heat(s,c,.01);
+    Heat(control,plain,.01);
+    assert(std::abs((c.strain-.45)*.65 - (plain.strain-.45)) < 1e-9);
+    assert(ApplySupply(s,Item::Relief,&c,&t));
+    assert(!ApplySupply(s,Item::Relief,&c,&t));
+    c.strain = (c.lo+c.hi)/2;
+    assert(Let(s,c) == Release::Clean && c.bonus == CutBonus::Spall && c.prime == Prime::None);
+    t.left = 1;
+    auto piece = Assay(s,t,2,Release::Clean,nullptr,c.bonus);
+    assert(std::abs(piece[int(t.vein)]-.54)<1e-9 && std::abs(t.left-.46)<1e-9);
+    t.left = 3;
+    piece = Assay(s,t,1,Release::Clean,nullptr,c.bonus);
+    assert(std::abs(piece[int(t.vein)]-.6)<1e-9 && std::abs(t.left-2.4)<1e-9);
+    t.left = .01;
+    piece = Assay(s,t,2,Release::Clean,nullptr,c.bonus);
+    assert(t.left == 0 && piece[int(t.vein)] == .01);
+    t.left = 1; t.named = 0; s.attempt.again = true;
+    assert(Assay(s,t,2,Release::Clean,nullptr,c.bonus)[int(t.vein)] == 0);
+    t.named = -1;
+    s.ship = int(Hull_::Heron);
+    c = Begin(s,t);
+    c.strain = c.strain2 = (c.lo+c.hi)/2;
+    assert(ApplySupply(s,Item::Coolant,&c,&t));
+    assert(Let(s,c) == Release::Clean && c.slab && c.bonus == CutBonus::Spall);
+    s.ship = int(Hull_::Auk);
+    c = Begin(s,t);
+    assert(ApplySupply(s,Item::Round,&c,&t) && c.prime == Prime::None);
+    assert(ApplySupply(s,Item::Round,&c,&t) && c.prime == Prime::Resonant);
+    c.strain = (c.lo+c.hi)/2;
+    c.wedge.fill(c.strain);
+    const double heat = s.toolHeat;
+    assert(Let(s,c) == Release::Clean && c.bonus == CutBonus::ExtraPiece);
+    assert(c.prime == Prime::None && s.toolHeat == heat);
+    assert(CutTonnes(2,BlockSize,100,c.bonus) == 2*(BlockSize+1));
+    assert(CutTonnes(2,BlockSize,.3,c.bonus) == .3);
+    s.ship = 0;
+    s.has[int(U::PairedBeam)] = true;
+    c = Begin(s,t);
+    assert(ApplySupply(s,Item::Round,&c,&t));
+    c.strain = c.lo;
+    assert(Let(s,c) == Release::Clean && c.bonus == CutBonus::ExtraPiece);
+    for (auto item : {Item::Round, Item::Coolant}) {
+        c.strain = 1;
+        assert(ApplySupply(s,item,&c,&t));
+        assert(Let(s,c) == Release::Burst && c.prime == Prime::None && c.bonus == CutBonus::None);
+    }
+}
+
 int main() {
+    primers();
     for (Item vein : {Item::RareEarth, Item::Presolar, Item::Lonsdaleite}) {
         State s{};
         Site seam{};

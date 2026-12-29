@@ -17,6 +17,10 @@ Images in `art/concepts/` are AI concepts. Images in `art/renders/` are Blender 
 
 The app is built into `Build/Mac/Clean Split.app`. `tools/play.sh hands` plays the game with a stand-in player that reads the prompts and presses real keys, sticks or glass (`HAND=keys|pad|touch`). iPhone and iPad layouts are tested on the Mac only, until the iOS platform files are added to the engine.
 
+### Testing field supplies
+
+Run `HAND=pad FROM=100 TO=104 OREX=-OreSupplyCheck tools/play.sh hands` after compiling. Repeat with `HAND=keys` and with `HAND=touch RES=1560x720`. This isolated flight stages six supplies, ice, hull damage and a strained seam. It checks consumption through the input bindings and captures both primer badges.
+
 ### Testing the campaign from a fresh save
 
 After `tools/compile.sh`, run the keyboard pilot through the signed claim with

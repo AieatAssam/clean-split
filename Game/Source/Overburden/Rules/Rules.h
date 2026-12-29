@@ -61,18 +61,23 @@ double BurnFuel(const State&, double dv); double Margin(const State&, double dvH
 void Burn(State&, double dv); double PaidRefuel(State&); double Refuel(State&); double Dump(State&, Item, double n); void Rescue(State&); double Repair(State&); double Dock(State&, bool haul = false); double FuelPrice(const State&);  // Dock: moves the hold into the yard, returns tonnes moved. haul: the drones took it and the trip goes on
 bool Use(State&, Item);
 // cracking
-struct Crack { Rock rock; double lo = 0, hi = 0, est = 0, err = 0, strain = 0, last = -1; int soundings = 0; bool relief = false, saved = false; bool twin = false, rest = false, slab = false; double strain2 = 0, pace = 1;
+enum class Prime : uint8_t { None, Cryo, Resonant };
+enum class CutBonus : uint8_t { None, Spall, ExtraPiece };
+struct Crack { Rock rock; Prime prime = Prime::None; CutBonus bonus = CutBonus::None; double lo = 0, hi = 0, est = 0, err = 0, strain = 0, last = -1; int soundings = 0; bool relief = false, saved = false; bool twin = false, rest = false, slab = false; double strain2 = 0, pace = 1;
 	bool wedged = false; std::array<double, NWedges> wedge{}, bite{}; int at = 0; double shift = 0, bag = 0; Twist twist = Twist::Plain; double drift = 0, lie = 0, slow = 1, surge = 0; };  // twin: two arms on one rock. The second runs `pace` times as fast. rest: it is being held back. slab: both let go together, set by Let. wedged: the Auk is clamped on, strain is the mean of her wedges, at is the one under the hammer. bag: vapour caught in this crack, lost if it bursts
 enum class Release { Nothing, Slip, Clean, Burst };  // Nothing: let up before the marked window, which costs nothing. Slip: let up inside the marks but too soon, and half the strain is lost
 void Window(const Crack&, double& lo, double& hi);  // where the soundings say it could part, the marks drawn on the dial
 Crack Begin(State&, Rock, int heard = 0); Crack Begin(State&, const Site&);
 Crack BeginCut(State&, const Site&, int job);  // heard: soundings already made on this rock; they keep helping
+bool ApplySupply(State&, Item, Crack*, Site*);
+int NextSupply(const State&, int current);
+double CutTonnes(double piece, double size, double remaining, CutBonus);
 void Sound(State&, Crack&, Site* = nullptr, int points = 1); std::string Echo(const State&, const Site&); bool Heat(State&, Crack&, double seconds, double focus = 1); Release Let(State&, Crack&); void Cool(State&, double seconds, bool cutting);
 // the Auk. Heat and Let work as before: Heat drives the wedge under the hammer, and strain jumps to 1 if the set gets too uneven
 void NextWedge(Crack&, int step = 1); int LowWedge(const Crack&); double Uneven(const Crack&); double PieceSize(const Crack&);  // PieceSize: 1, SlabSize or BlockSize, after Let
 double Bag(State&, Crack&, Site&, double seconds); double Vent(const State&, Rock);  // the Pelican. Bag: each frame the rock is being heated. Vent: how hard the rock pushes the ship off
 const char* CanSurvey(const State&, int site); double SurveyPay(const State&, const Site&); double SellSurvey(State&, int site); double SoundReach(const State&);  // the Tern. SoundReach: metres
-Piece Assay(State&, Site&, double tonnes, Release, bool* bright = nullptr);  // what a piece holds
+Piece Assay(State&, Site&, double tonnes, Release, bool* bright = nullptr, CutBonus bonus = CutBonus::None);  // what a piece holds
 double Take(State&, const Piece& piece, bool drone = false);  // loads a piece, returns the share that fitted
 // yard
 struct Spot { double x, y, z; }; constexpr Spot ShadeAt{-11000, 9400, 300};  // middle of the Shade, metres from the yard; the body that shades it hangs sunward of here

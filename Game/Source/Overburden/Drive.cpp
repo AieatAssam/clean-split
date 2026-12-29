@@ -156,6 +156,52 @@ static bool LatePlay(float Dt) {  // -OreFrom=191: ships and a named rock. 192: 
 		case 14: go(TEXT("Works")); break; case 15: go(TEXT("p Vesta Tether")); break; case 16: go(TEXT("Deliver")); break; case 17: must(WorkReady(S, 1), TEXT("the braid took it all, strand by strand"), TEXT("delivered")); break; case 18: go(TEXT("Raise the stage")); break; case 19: must(S.works[1].stage == 2, TEXT("the stage is raised"), TEXT("raised")); break; default: return stop(); } return true;
 }
 #include "Earned.inl"
+// Isolated equipment fixture. Use the same keyboard, pad and touch events as flight.
+static bool CheckSupplies() {
+    static int step = -1, taps = 0;
+    static double next = 0;
+    auto& s = G->S;
+    if (step < 0) {
+        if (!P->bCrack || P->Crack.soundings < 2 || Story::On()) return false;
+        Idle();
+        for (auto item : Supplies) s.store[int(item)] = 1;
+        s.toolHeat = .6;
+        s.hull = .5;
+        s.hold[int(Item::Ice)] = 1;
+        P->Crack.strain = .45;
+        step = 0;
+        next = All + .4;
+    }
+    if (All < next) return true;
+    next = All + .42;
+    Idle();
+    if (++taps > 32) { Must(false, TEXT("Supply selector timed out")); End(); return true; }
+    static const int order[] = {0, 1, 4, 5, 3, 2};
+    static const FKey digits[] = {EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six};
+    if (step == 6) {
+        for (auto item : Supplies) Must(s.store[int(item)] == 0, TEXT("One supply spent"));
+        Must(s.foam > 0 && s.hull > .8 && P->Relief, TEXT("Foam, patch and relief active"));
+        End();
+        return true;
+    }
+    const int i = order[step];
+    if (s.store[int(Supplies[i])] < 1) {
+        if (i == 1) Must(P->Crack.prime == Prime::Cryo && s.toolHeat == 0, TEXT("Coolant primed the seam"));
+        if (i == 4) Snap(TEXT("foam_cryo"));
+        if (i == 5) { Must(P->Crack.prime == Prime::Resonant, TEXT("Round primed the seam")); Snap(TEXT("resonant")); }
+        ++step;
+        return true;
+    }
+    Tapped = All;
+    if (Hnd == EHand::Touch) Glass(EAct(int(EAct::One) + i), true);
+    else if (Hnd == EHand::Keys) Key(digits[i], true);
+    else {
+        if (P->SupplySlot == 4) Snap(TEXT("pad_foam"));
+        Key(P->SupplySlot == i ? EKeys::Gamepad_FaceButton_Bottom : EKeys::Gamepad_DPad_Left, true);
+    }
+    return true;
+}
+
 void RunDrive(float Dt) {
  static const bool earned = FParse::Param(FCommandLine::Get(), TEXT("OreEarned"));
 	if (!Live || !G.IsValid() || !P.IsValid()) return;
@@ -169,6 +215,7 @@ void RunDrive(float Dt) {
 	const int b = Story::Beat(), j = Story::At(); if (b != Beat || j != JobWas) { Note(FString::Printf(TEXT("beat %d job %d"), b, j)); Beat = b; JobWas = j; T = 0; Stuck = 0; Idle(); if ((b >= 0 && b > Last) || (b < 0 && j + 100 > Last)) { Must(true, TEXT("this part played through")); End(); } return; } Stuck += Dt; for (double x : {1.5, 5.}) if (T >= x && T - Dt < x) Snap(FString::Printf(TEXT("b%d_j%d_%d"), b, j, int(x))); if (static double let = -99; P->LetTime != let && G->Clock - P->LetTime > 2.2 && P->LetTime > 0) { let = P->LetTime; Snap(TEXT("split")); } if (static double said = 0; P->bCrack && All - said > 8) { said = All; if (P->Crack.twin) Note(FString::Printf(TEXT("second arm %.2f, rest %d, slabs %d of %d clean"), P->Crack.strain2, int(P->Crack.rest), S.slabs, S.clean)); Note(FString::Printf(TEXT("strain %.2f of %.2f, tool %.2f, off %.0f, speed %.0f"), P->Crack.strain, P->Crack.est, S.toolHeat, P->HotRock >= 0 ? FVector::Dist(P->Aim, G->Rocks[P->HotRock].Mesh->GetComponentTransform().TransformPosition(P->HotLocal)) : -1, P->Vel.Size())); } if (Stuck > (j >= 15 && b < 0 ? 300 : 150)) { Must(false, *FString::Printf(TEXT("stuck at beat %d job %d"), b, j)); Snap(TEXT("stuck")); End(); return; }
 	static double tap0 = 0; static uint64 tapF = 0; if (tap0 != Tapped) { tap0 = Tapped; tapF = GFrameCounter; }  // a press lasts three frames at least, or a slow frame swallows it
 	if (All - Tapped > .12 && All > HoldTill && GFrameCounter > tapF + 3) for (auto& k : Keys) if (k.Value && k.Key != EKeys::W.GetFName() && k.Key != EKeys::S.GetFName() && k.Key != EKeys::LeftMouseButton.GetFName() && k.Key != EKeys::C.GetFName() && k.Key != EKeys::RightMouseButton.GetFName() && k.Key != EKeys::X.GetFName() && k.Key != EKeys::Gamepad_RightTrigger.GetFName() && k.Key != EKeys::Gamepad_LeftTrigger.GetFName() && k.Key != EKeys::Gamepad_LeftThumbstick.GetFName()) { k.Value = false; Pc->InputKey(FInputKeyEventArgs::CreateSimulated(FKey(k.Key), IE_Released, 0.f)); }
+	if (static const bool supplies = FParse::Param(FCommandLine::Get(), TEXT("OreSupplyCheck")); supplies && CheckSupplies()) return;
 	if (LatePlay(Dt)) return;
 	if (Story::Card()) { if (b >= 20 && T > 2.5) Choose(b == 22 ? TEXT("Go to Ceres") : TEXT("Go on")); return; } static bool holding = false; if (P->Mode == EMode::Docked) { holding = false; if (Finger[1] && !G->Paused && All - FlewAt < 1) { Touch(1, false, Tip[1]); return; } if (T < 2 || All - FlewAt < 1.5) return; static int step = 0, forJob = -1; if (forJob != j) { forJob = j; step = 0; } auto seq = [&](std::initializer_list<const TCHAR*> s) { if (step < int(s.size())) { if (Choose(*(s.begin() + step))) step++; } else if (T > 8) step = 0; };
 		// Exercise the actual correspondence buttons, including the receipt.

@@ -115,6 +115,34 @@ double Bag(State& s, Crack& c, Site& t, double dt) {
 	if (s.ship != int(Hull_::Pelican) || Rocks[int(c.rock)].vent <= 0 || t.named >= 0) return 0;
 	const double v = std::max(0., std::min({BagRate * (s.foam > 0 ? 1.5 : 1.) * Rocks[int(c.rock)].vent * c.strain * c.strain * dt, BagCap - s.vapour - c.bag, t.tonnes})); c.bag += v; t.tonnes -= v; return v;
 }
+int NextSupply(const State& s, int current) {
+    for (int n = 1; n <= 6; ++n) {
+        const int i = (current + n) % 6;
+        if (s.store[int(Supplies[i])] >= 1) return i;
+    }
+    return -1;
+}
+
+bool ApplySupply(State& s, Item item, Crack* c, Site* site) {
+    if (item == Item::Relief && (!c || c->relief)) return false;
+    if (item == Item::Round && (!c || !site || c->twist == Twist::Deaf)) return false;
+    const bool chill = c && c->strain >= CryoThreshold && s.toolHeat < .9;
+    if (!Use(s, item)) return false;
+    if (item == Item::Relief) c->relief = true;
+    if (item == Item::Coolant && chill) c->prime = Prime::Cryo;
+    if (item == Item::Round) {
+        if (site->heard >= 2) c->prime = Prime::Resonant;
+        Sound(s, *c, site, 2);
+    }
+    return true;
+}
+
+// Recover an extra ordinary piece from the same face, even if there is no
+// neighbouring face for the second beam. Never multiply an entire Auk block.
+double CutTonnes(double piece, double size, double remaining, CutBonus bonus) {
+    return std::min(remaining, piece * (size + (bonus == CutBonus::ExtraPiece ? 1 : 0)));
+}
+
 double SoundReach(const State& s) { return s.ship == int(Hull_::Tern) ? 900 : 90; }
 void Sound(State& s, Crack& c, Site* site, int points) {
 	points *= (Has(s, U::FourPoint) ? 2 : 1) * (s.ship == int(Hull_::Tern) ? 2 : 1); double mid = (c.lo + c.hi) / 2;
@@ -134,7 +162,7 @@ std::string Echo(const State& s, const Site& t) {
 	if (h < 2) return "Faint echo"; auto tier = std::string(TierNames[int(Items[int(t.vein)].tier)]); if (h < 4) return tier + " vein"; char b[96]; std::snprintf(b, 96, "%s, about %.2g t", Items[int(t.vein)].name, t.left); return b;
 }
 bool Heat(State& s, Crack& c, double dt, double focus) {
-	const auto& d = Rocks[int(c.rock)]; if (s.toolHeat >= 1) return false; const double hot = c.twist == Twist::Hot ? 2.5 : 1; focus *= Fitted(s, 0, 1) ? .95 : Fitted(s, 0, 2) ? 1.25 : 1; focus /= c.slow;
+	const auto& d = Rocks[int(c.rock)]; if (s.toolHeat >= 1) return false; const double hot = c.twist == Twist::Hot ? 2.5 : 1; focus *= Fitted(s, 0, 1) ? .95 : Fitted(s, 0, 2) ? 1.25 : 1; focus /= c.slow; if (c.prime == Prime::Cryo) focus /= CryoHardness;
 	if (c.twist == Twist::Drifting) { const double m = .05 * (std::sin((c.drift + dt) * .9) - std::sin(c.drift * .9)); c.drift += dt; c.lo += m; c.hi += m; }
 	if (c.wedged) {
 		const double wait = std::min(c.shift, dt); c.shift -= wait; dt -= wait; c.wedge[c.at] += dt / d.hardness * WedgeRate * focus * c.bite[c.at]; s.toolHeat = std::min(1., s.toolHeat + dt * .015 * hot);
@@ -158,23 +186,40 @@ static void Counting(State& s, int rock, int zone, bool clean) {  // what somebo
 	if (zone >= 0) { h += clean && w.task == LifeTask::There && zone == w.what; return; } if (w.task == LifeTask::Clean) h += clean && (w.what < 0 || w.what == rock); if (w.task == LifeTask::Row) h = clean ? h + 1 : 0;
 }
 Release Let(State& s, Crack& c) {
+    c.bonus = CutBonus::None;
 	double w = c.relief ? .06 : 0, a, b; Window(c, a, b); c.slab = false; if (c.twin) { const double x = c.strain, y = c.strain2, lo = c.lo - w, hi = c.hi + w; const bool over = x > hi || y > hi, inx = x >= lo && x <= hi, iny = y >= lo && y <= hi; c.slab = inx && iny; c.strain = over ? std::max(x, y) : inx ? x : iny ? y : std::max(x, y); if (c.strain >= lo) c.strain2 = 0; else c.strain2 *= .4; }  // both in: a slab. One in: a piece. Either past the marks: a burst
 	if (c.wedged && Uneven(c) >= WedgeBurst + w) c.strain = 1; const double bag = c.bag;
 	 if (c.strain < std::min(a, c.lo - w) - (c.surge > 0 ? .035 : 0.)) return Release::Nothing; c.last = c.strain; if (c.strain < c.lo - w && c.twist == Twist::Brittle) c.strain = 1; if (c.strain < c.lo - w) { const double half = (c.hi - c.lo) / 2; if (c.surge > 0) { c.est = (c.lo + c.hi) * .5; c.err = 0; } else c.est = std::min(.95, std::max(c.est, c.strain + .03 + half * .3)); c.strain *= .4; for (double& x : c.wedge) x *= .4; return Release::Slip; }  // a slip tells you the split lies higher, and the marks move up
-	double& k = s.know[int(c.rock)]; s.cracks++; bool clean = c.strain <= c.hi + w; if (c.wedged) c.slab = clean && Uneven(c) <= LevelSet; c.strain = 0; c.relief = false; c.wedge.fill(0); c.bag = 0; if (clean) s.vapour = std::min(BagCap, s.vapour + bag);  // a burst tears the bag
+	double& k = s.know[int(c.rock)]; s.cracks++; bool clean = c.strain <= c.hi + w; if (c.wedged) c.slab = clean && Uneven(c) <= LevelSet;
+    if (clean && c.prime == Prime::Cryo && (c.relief || (c.twin && c.slab)))
+        c.bonus = CutBonus::Spall;
+    if (clean && c.prime == Prime::Resonant && c.twist != Twist::Deaf &&
+        ((c.wedged && c.slab) || Has(s,U::PairedBeam))) c.bonus = CutBonus::ExtraPiece;
+    c.prime = Prime::None;
+    c.strain = 0; c.relief = false; c.wedge.fill(0); c.bag = 0; if (clean) s.vapour = std::min(BagCap, s.vapour + bag);  // a burst tears the bag
 
 	s.out.cuts++; if (clean) { s.clean++; s.out.clean++; s.slabs += c.slab; s.streak++; s.out.row = std::max(s.out.row, s.streak); s.out.kinds[int(c.rock)]++; s.book.clean[int(c.rock)]++; if (s.streak > s.book.row) { s.book.row = s.streak; s.out.rowBest = s.streak > 10; } k += 2; Counting(s, int(c.rock), -1, true); WriteUp(s); return Release::Clean; }
 	k += .8; s.bursts++; s.streak = 0; Counting(s, int(c.rock), -1, false); if (c.twin) s.toolHeat = 1; return Release::Burst;  // two arms kick back together, and both must cool
 }
 static void Scored(State&, double tonnes, bool clean); static void Unearth(State&, int zone, int rock);
-Piece Assay(State& s, Site& site, double t, Release how, bool* bright) {
+Piece Assay(State& s, Site& site, double t, Release how, bool* bright, CutBonus bonus) {
 	Piece a{}; double sum = 0; s.out.zone = std::min(s.out.zone, site.zone); const auto& d = Rocks[int(site.rock)]; bool clean = how == Release::Clean, shine = clean && Rand(s) < .04; if (bright) *bright = shine; s.bright += shine; double grade = (clean ? 1 + StreakBonus(s) : .4) * GradeYield[int(site.grade)] * (shine ? 1.8 : 1) * (clean && Fitted(s, 3, 2) ? 13. / 12 : 1);
 	double& luck = s.luck[int(site.rock)]; double roll = .75 + .5 * Rand(s) + luck; luck = roll < 1 ? luck + .05 : 0;  // each poor piece lifts the next
 	const bool block = t > BlockSize * 1.5 && clean;  // only the Auk frees pieces this large
 	for (int i = 1; i < 5; i++) { a[i] = d.mix[i] * grade * roll * (.8 + .4 * Rand(s)); sum += a[i]; }
 	double k = sum > .92 ? .92 / sum : 1; sum = 0; for (int i = 1; i < 5; i++) { a[i] *= k * t; sum += a[i]; } a[0] = t - sum;
 	if (site.left > 0) {  // the vein comes out over several pieces; the finest materials do not survive a burst
-		int v = int(site.vein); const bool pays = !(site.named >= 0 && s.attempt.again); double q = std::min({site.left, t * .5, std::max(site.left * (block ? .8 : .45), .02)}); site.left -= q; double keep = clean ? 1 : Items[v].tier >= Tier::VeryRare ? 0 : Items[v].tier == Tier::Rare ? .5 : .75; q *= keep * (block ? BlockVein : 1) * (clean && Fitted(s, 3, 1) ? 12. / 11 : 1); double scale = (t - q) / t; for (double& x : a) x *= scale; a[v] += q; if (!pays) { a[0] += a[v]; a[v] = 0; } if (site.left < .002) site.left = 0; if (site.named >= 0 && site.named == s.attempt.named) s.attempt.kept += q;
+		const int v = int(site.vein);
+        const bool pays = !(site.named >= 0 && s.attempt.again);
+        const double base = std::min({site.left, t * .5, std::max(site.left * (block ? .8 : .45), .02)});
+        const double keep = clean ? 1 : Items[v].tier >= Tier::VeryRare ? 0 : Items[v].tier == Tier::Rare ? .5 : .75;
+        double q = base * (keep * (block ? BlockVein : 1) * (clean && Fitted(s, 3, 1) ? 12. / 11 : 1));
+        if (clean && pays && bonus == CutBonus::Spall) {
+            // Limit the combined yield after fittings and block bonuses.
+            q = std::min({q * 1.2, site.left, t});
+            site.left -= q;
+        } else site.left -= base;
+        double scale = (t - q) / t; for (double& x : a) x *= scale; a[v] += q; if (!pays) { a[0] += a[v]; a[v] = 0; } if (site.left < .002) site.left = 0; if (site.named >= 0 && site.named == s.attempt.named) s.attempt.kept += q;
 	}
 	if (site.named >= 0 && site.named == s.attempt.named) Scored(s, t, clean); if (clean) { Counting(s, int(site.rock), site.zone, true); Unearth(s, site.zone, int(site.rock)); }
 	return a;

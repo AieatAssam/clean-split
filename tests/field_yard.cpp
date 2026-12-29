@@ -57,4 +57,47 @@ static void foam() {
     assert(Vent(s, t.rock) == jet);
 }
 
-int main() { yard(); foam(); }
+static void supplies() {
+    State s{};
+    assert(NextSupply(s, -1) == -1);
+    int slot = -1;
+    for (auto i : Supplies) s.store[int(i)] = 1;
+    for (int i = 0; i < 6; ++i) {
+        slot = NextSupply(s, slot);
+        assert(slot == i);
+    }
+    assert(NextSupply(s, slot) == 0);
+    for (auto i : Supplies) if (i != Item::Foam && i != Item::Kick) s.store[int(i)] = 0;
+    assert(NextSupply(s, -1) == 2 && NextSupply(s, 2) == 4 && NextSupply(s, 4) == 2);
+    assert(ApplySupply(s, Item::Foam, nullptr, nullptr) && s.foam == 60);
+    assert(NextSupply(s, 2) == 2);
+    assert(ApplySupply(s, Item::Kick, nullptr, nullptr));
+    assert(!ApplySupply(s, Item::Kick, nullptr, nullptr));
+    assert(NextSupply(s, -1) == -1);
+
+    auto& site = s.sites.front();
+    site.heard = 2;
+    auto c = Begin(s, site);
+    s.store[int(Item::Round)] = 2;
+    assert(!ApplySupply(s, Item::Round, nullptr, nullptr));
+    assert(ApplySupply(s, Item::Round, &c, &site));
+    assert(c.prime == Prime::Resonant && site.heard == 4 && s.store[int(Item::Round)] == 1);
+    State loaded{};
+    const auto save = Save(s);
+    assert(save.find("\nprime ") == std::string::npos && LoadState(loaded, save));
+    assert(loaded.store[int(Item::Round)] == 1 && loaded.foam == 60);
+    assert(Begin(loaded, loaded.sites.front()).prime == Prime::None);
+    bool checked = false;
+    for (int i = 0; i < NNamed; ++i) if (Named[i].twist == Twist::Deaf) {
+        site.named = i;
+        auto deaf = Begin(s, site);
+        const double err = deaf.err;
+        assert(!ApplySupply(s, Item::Round, &deaf, &site));
+        assert(deaf.err == err && deaf.prime == Prime::None && site.heard == 4);
+        assert(s.store[int(Item::Round)] == 1);
+        checked = true;
+    }
+    assert(checked);
+}
+
+int main() { yard(); foam(); supplies(); }
