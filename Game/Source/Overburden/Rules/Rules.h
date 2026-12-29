@@ -58,7 +58,7 @@ inline bool Has(const State& s, U x) { return s.has[int(x)]; }
 inline const HullDef& Hull(const State& s) { return Ships[s.ship]; } bool Owns(const State&, int ship); bool Swap(State&, int ship);  // Swap: at the dock only, with an empty hold. Refuel after it
 double HoldCap(const State&); double TankCap(const State&); double Load(const State&); double Mass(const State&); double Accel(const State&);
 double BurnFuel(const State&, double dv); double Margin(const State&, double dvHome = DeltaVHome);  // share of the tank left after getting home
-void Burn(State&, double dv); double Refuel(State&); double Dump(State&, Item, double n); void Rescue(State&); double Repair(State&); double Dock(State&, bool haul = false); double FuelPrice(const State&);  // Dock: moves the hold into the yard, returns tonnes moved. haul: the drones took it and the trip goes on
+void Burn(State&, double dv); double PaidRefuel(State&); double Refuel(State&); double Dump(State&, Item, double n); void Rescue(State&); double Repair(State&); double Dock(State&, bool haul = false); double FuelPrice(const State&);  // Dock: moves the hold into the yard, returns tonnes moved. haul: the drones took it and the trip goes on
 bool Use(State&, Item);
 // cracking
 struct Crack { Rock rock; double lo = 0, hi = 0, est = 0, err = 0, strain = 0, last = -1; int soundings = 0; bool relief = false, saved = false; bool twin = false, rest = false, slab = false; double strain2 = 0, pace = 1;

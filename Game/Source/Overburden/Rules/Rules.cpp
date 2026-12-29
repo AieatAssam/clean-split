@@ -29,9 +29,14 @@ double BurnFuel(const State& s, double dv) { return Mass(s) * (1 - std::exp(-dv 
 double Dump(State& s, Item i, double n) { n = std::min(n, s.store[int(i)]); s.store[int(i)] -= n; s.wake += n * .03; return n; }  // dumped rock is debris, and debris draws trouble
 double Margin(const State& s, double dv) { return (s.fuel - BurnFuel(s, dv)) / TankCap(s); }
 void Burn(State& s, double dv) { if (s.book.home) { s.book.home = false; s.book.from = s.hours; for (int i = 0; i < NRocks; i++) s.book.rank[i] = Rank(s, Rock(i)); } s.fuel = std::max(0., s.fuel - BurnFuel(s, dv)); }
-double Refuel(State& s) {
+double PaidRefuel(State& s) {
+    if (s.fuel >= TankCap(s)) return 0;
 	double need = TankCap(s) - s.fuel, own = std::min(need, std::max(0., s.store[int(Item::Propellant)] - s.keep[int(Item::Propellant)])); s.store[int(Item::Propellant)] -= own; s.fuel += own; need -= own;
 	double can = std::min(need, std::max(0., s.cash) / FuelPrice(s)); s.cash -= can * FuelPrice(s); s.fuel += can; need -= can;  // dock price is subsidised for pilots; it cannot be resold
+    return own;
+}
+double Refuel(State& s) {
+    const double own = PaidRefuel(s);
 	s.fuel = std::max(s.fuel, s.ship ? TankCap(s) * .4 : 4);  // the cooperative always gives enough for a short trip. Four tonnes would not take a bigger ship anywhere
 	return own;
 }
@@ -220,14 +225,17 @@ bool Joins(const State& s, M m, int x, int y, int turn) {
 static void Trouble(State&, double); static void Work(State&, Outpost&, double); static void Late(State&, double);
 // Between opening the Shade and deploying the first rig, a drone batch
 // must not spend the parts needed at the far end of the flight.
-static double RigStock(const State& s, Item item) {
+static double ReservedStock(const State& s, Item item) {
+ // Slag glass can otherwise consume each delivery before the press unlocks.
+ if (item == Item::Rock && Has(s,U::Fabrication) && !Has(s,U::Sintering))
+  return Unlocks[int(U::Sintering)].parts;
  if (s.phase != 2 || !s.outposts.empty() || !Has(s, U::Outposts)) return 0;
  return item == Item::Frame ? 3 : item == Item::Motor ? 1 : 0;
 }
 // Decimal recipes can leave 1.1999999999999997 t for a 1.2 t batch.
 bool HasInputs(const State& s, const RecipeDef& r) {
  for (auto input : r.in)
-  if (input.n > 0 && s.store[int(input.item)] - RigStock(s,input.item) + 1e-8 < input.n) return false;
+  if (input.n > 0 && s.store[int(input.item)] - ReservedStock(s,input.item) + 1e-8 < input.n) return false;
  return true;
 }
 static bool StartBatch(State& s, const RecipeDef& r) {
@@ -244,7 +252,7 @@ std::array<double,NItems> OrderShortfall(const State& s) {
  std::array<double,NItems> missing{};
  if (s.phase >= NPhases) return missing;
  auto free = s.store;
- for (auto part : {Item::Frame, Item::Motor}) free[int(part)] = std::max(0., free[int(part)] - RigStock(s,part));
+ for (auto part : {Item::Frame, Item::Motor}) free[int(part)] = std::max(0., free[int(part)] - ReservedStock(s,part));
  for (const auto& m : s.yard) if (m.recipe >= 0 && m.has) {
   const auto& r = Recipes[m.recipe];
   free[int(r.out)] += r.n;
@@ -264,6 +272,9 @@ std::array<double,NItems> OrderShortfall(const State& s) {
   }
   missing[i] = -free[i];
  };
+ // The charter queue must keep repair steel available after a raid.
+ if (std::any_of(s.yard.begin(), s.yard.end(), [](const Machine& m) { return m.health < .35; }))
+  require(require, Item::Steel, 1.5);
  for (int k = 0; k < 4; ++k) {
   auto q = Phases[s.phase].need[k];
   if (q.n > s.given[k]) require(require, q.item, q.n - s.given[k]);
@@ -313,8 +324,8 @@ void Tick(State& s, double dt) {
 			const auto& r = Recipes[m.recipe]; if (int(r.out) < int(Item::Frame) && StoreCap(s) - Stored(s) < r.n && r.n > r.in[0].n) { m.why = "Storage full"; continue; }
 			if (!StartBatch(s, r)) {
     m.why = "Waiting for input";
-    for (auto input : r.in) if (input.n > 0 && RigStock(s,input.item) > 0 && s.store[int(input.item)] >= input.n && s.store[int(input.item)] < input.n + RigStock(s,input.item))
-     m.why = "Parts reserved for first rig";
+    for (auto input : r.in) if (input.n > 0 && ReservedStock(s,input.item) > 0 && s.store[int(input.item)] >= input.n && s.store[int(input.item)] < input.n + ReservedStock(s,input.item))
+     m.why = input.item == Item::Rock ? "Rock reserved for Sintering" : "Parts reserved for first rig";
     continue;
    }
    m.has = true; if (queue) pending[int(r.out)] -= r.n;
@@ -352,7 +363,7 @@ void Tick(State& s, double dt) {
 	bool driver = false; for (int i = 0; i < n; i++) driver |= s.yard[i].type == M::MassDriver && s.yard[i].rate > .5;
 	for (int i = 0; i < NItems; i++) s.demand[i] = std::min(1., s.demand[i] + .003 * dt * (driver ? 2 : 1) * Water(s).market);
 	if (!queue && Has(s, U::StandingOrders)) for (int i = int(Item::Water); i < NItems; ++i) {
-  const double extra = s.store[i] - std::max(s.keep[i], RigStock(s,Item(i)));
+  const double extra = s.store[i] - std::max(s.keep[i], ReservedStock(s,Item(i)));
   if (s.keep[i] > 0 && i != int(Item::Drone) && extra > 0 && s.demand[i] > .6)
    Sell(s, Item(i), std::min(extra, Items[i].depth * .02 * dt));
  }
@@ -718,13 +729,13 @@ static void Late(State& s, double dt) {
 	auto take = [&]() {
   for (auto input : r.in) if (input.n > 0) {
    const int i = int(input.item);
-   const double keep = std::max(s.keep[i], RigStock(s,input.item));
+   const double keep = std::max(s.keep[i], ReservedStock(s,input.item));
    if (s.store[i] - keep + 1e-8 < input.n) return false;
   }
   if (!StartBatch(s,r)) return false;
   for (auto input : r.in) if (input.n > 0) {
    const int i = int(input.item);
-   s.store[i] = std::max({s.store[i], s.keep[i], RigStock(s,input.item)});
+   s.store[i] = std::max({s.store[i], s.keep[i], ReservedStock(s,input.item)});
   }
   return true;
  };

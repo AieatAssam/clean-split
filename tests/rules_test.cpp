@@ -17,6 +17,48 @@ static bool Open(int i) { const U x = U(i); return Unlocks[i].playable || x == U
 #include "life.h"
 #include "inquiry.h"
 int main() {
+ { // An empty wallet cannot create propellant. A sale can pay for another launch.
+   State s;
+   s.cash = s.fuel = 0;
+   s.store[int(Item::Propellant)] = 2;
+   s.keep[int(Item::Propellant)] = 1;
+   CHECK(PaidRefuel(s) == 1);
+   CHECK(s.fuel == 1 && s.store[int(Item::Propellant)] == 1);
+   CHECK(PaidRefuel(s) == 0 && s.fuel == 1);
+   s.store[int(Item::IronOre)] = 1;
+   Sell(s, Item::IronOre, 1);
+   const double paid = s.cash;
+   PaidRefuel(s);
+   CHECK(paid > 0 && std::abs(s.fuel - 1 - paid / FuelPrice(s)) < 1e-8);
+   CHECK(std::abs(s.cash) < 1e-8);
+ }
+ { // Slag glass cannot spend the press unlock, even one delivery at a time.
+   State s;
+   s.has[int(U::Fabrication)] = true;
+   s.store[int(Item::Silicate)] = 10;
+   int tested = 0;
+   for (const auto& recipe : Recipes) if (recipe.out == Item::Glass && recipe.in[0].item == Item::Rock) {
+     ++tested;
+     s.store[0] = Unlocks[int(U::Sintering)].parts;
+     CHECK(!HasInputs(s,recipe));
+     s.store[0] += recipe.in[0].n;
+     CHECK(HasInputs(s,recipe));
+     s.has[int(U::Sintering)] = true;
+     s.store[0] = recipe.in[0].n;
+     CHECK(HasInputs(s,recipe));
+   }
+   CHECK(tested == 1);
+ }
+ { // A damaged yard needs repair steel even when the order is nearly complete.
+   State s;
+   s.phase = 2;
+   for (int k=0; k<4; ++k) s.given[k] = Phases[s.phase].need[k].n;
+   s.yard[0].health = 0;
+   CHECK(OrderShortfall(s)[int(Item::Steel)] >= 1.5);
+   s.store[int(Item::Steel)] = 1.5;
+   CHECK(Mend(s,0));
+   CHECK(OrderShortfall(s)[int(Item::Steel)] == 0);
+ }
  InquiryTests();
  { // The yard must not eat a motor while the Wren is en route to its first rig.
    State s;

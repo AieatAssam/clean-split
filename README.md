@@ -47,7 +47,7 @@ tag="profile-$$-$(date +%s)"
 python3 tools/campaign_stalls.py "$HOME/Library/Containers/net.aieat.cleansplit/Data/Library/Application Support/Epic/Overburden/Saved/OreShots/play_keys$tag/play.txt"
 ```
 
-For a standalone economy test, compile `tests/pacing.cpp` with `Game/Source/Overburden/Rules/Rules.cpp` under C++20 and run the executable with `factory 4242`. This route starts without Rosa's tutorial or job payments. Change the seed to check different sequences of market events and mining outcomes.
+For a standalone economy test, compile `tests/pacing.cpp` with `Game/Source/Overburden/Rules/Rules.cpp` under C++20 and run the executable with `factory 4242`. This route starts without Rosa's tutorial or job payments. The factory pilot pays for fuel, sells stored goods when short, and fails if a tow is needed. Run `python3 tests/factory_seeds.py /path/to/pacing > Build/factory-seeds.csv` to check seeds 1 through 100. The report gives trips per milestone and total simulated hours.
 
 Run `blender -b --factory-startup --python-exit-code 1 -P tests/tether_motion.py -- out=/tmp/rig-test` to check that both ankles stay within reach through two pulls on Gunnel’s line.
 

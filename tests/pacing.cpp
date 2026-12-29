@@ -45,6 +45,10 @@ int main(int c, char** v) {
    int start = b.sorties;
    while (!b.finished() && b.sorties-start < 1200) {
     b.sortie();
+    if (b.stranded || b.s.rescues) {
+     fprintf(stderr, "Job %d trip %d needed a tow\n", j, b.sorties);
+     return 8;
+    }
     b.dock();
     if (c > 3 && b.sorties%10 == 0) {
      printf("%d ",b.sorties);

@@ -19,6 +19,7 @@ struct Bot {
  // Nonzero only for the ordered campaign. Run material trips under the
  // same rules, leaving the actual story transitions to the pilot.
  int orderJob = 0;
+ bool stranded = false;
  bool charter() const { return orderJob == 8 || orderJob == 14 || orderJob == 17 || orderJob == 20; }
  bool finished() {
   if (charter()) return PhaseReady(s);
@@ -85,7 +86,7 @@ struct Bot {
 	int count(M m) { int n = 0; for (auto& o : s.yard) n += o.type == m; return n; }
 	double want(Item i) { if (late()) return need[int(i)]; double w = 0; for (int k = 0; k < NUnlocks; k++) { auto& d = Unlocks[k]; if (!s.has[k] && Open(k) && d.part == i && (d.need1 < 0 || s.has[d.need1]) && (d.need2 < 0 || s.has[d.need2])) w = std::max(w, d.parts); } if (s.phase < NPhases) for (int k = 0; k < 4; k++) if (Phases[s.phase].need[k].item == i) w += Phases[s.phase].need[k].n - s.given[k]; for (auto& c : s.board) if (c.item == i) w += c.n; if (i == Item::Frame || i == Item::Circuit) w += 8; if (i == Item::Motor) w += 4; return w; }
 	void dock() {
-		for (int i = 1; i < NRaw; i++) { tons[s.ship] += s.hold[i]; worth[s.ship] += s.hold[i] * Items[i].price; } const auto landed = s.hold; if (vowCrew) { vows[1]++; kept[1] += s.crew.row >= 0 && s.hours >= s.crew.until; } Dock(s); if (vow >= 0) { State q = s; const auto& d = Unlocks[vow]; for (int i = 1; i < NRaw; i++) Sell(q, Item(i), i == int(d.part) ? q.store[i] - d.parts : landed[i]); const double miss = std::ceil(std::max(0., d.parts - q.store[int(d.part)] - 1e-6)); vows[0]++; kept[0] += q.cash >= d.credits + (Items[int(d.part)].buyable ? miss * Items[int(d.part)].price * BuyMarkup : miss > 0 ? 1e18 : 0); } for (int i = 0; i < NItems; i++) if (claim[i] > 0 && i < NRaw && landed[i] >= said) { if (verbose && s.store[i] + 1e-6 < claim[i]) printf("           wrong: %s %.1f of %.1f\n", Items[i].name, s.store[i], claim[i]); told++; held += s.store[i] + 1e-6 >= claim[i]; } claim.fill(0); if (s.fuel < TankCap(s) - .5) { fuel[s.ship] += TankCap(s) - s.fuel; const double was = s.cash; Refuel(s); fuelPaid += was - s.cash; } if (s.hull < .8) Repair(s); pass(45);
+		for (int i = 1; i < NRaw; i++) { tons[s.ship] += s.hold[i]; worth[s.ship] += s.hold[i] * Items[i].price; } const auto landed = s.hold; if (vowCrew) { vows[1]++; kept[1] += s.crew.row >= 0 && s.hours >= s.crew.until; } Dock(s); if (vow >= 0) { State q = s; const auto& d = Unlocks[vow]; for (int i = 1; i < NRaw; i++) Sell(q, Item(i), i == int(d.part) ? q.store[i] - d.parts : landed[i]); const double miss = std::ceil(std::max(0., d.parts - q.store[int(d.part)] - 1e-6)); vows[0]++; kept[0] += q.cash >= d.credits + (Items[int(d.part)].buyable ? miss * Items[int(d.part)].price * BuyMarkup : miss > 0 ? 1e18 : 0); } for (int i = 0; i < NItems; i++) if (claim[i] > 0 && i < NRaw && landed[i] >= said) { if (verbose && s.store[i] + 1e-6 < claim[i]) printf("           wrong: %s %.1f of %.1f\n", Items[i].name, s.store[i], claim[i]); told++; held += s.store[i] + 1e-6 >= claim[i]; } claim.fill(0); if (s.fuel < TankCap(s) - .5) { fuel[s.ship] += TankCap(s) - s.fuel; const double was = s.cash; if (orderJob) PaidRefuel(s); else Refuel(s); fuelPaid += was - s.cash; } if (s.hull < .8 && (!orderJob || s.cash >= (1 - s.hull) * 4000)) Repair(s); pass(45);
 		for (int i = 0; i < NRaw; i++) if (s.found[i] && Items[i].tier > Tier::Common) first(std::string("found ") + Items[i].name);
 		for (int i = int(s.board.size()) - 1; i >= 0; i--) if (!orderJob && Fill(s, i)) first("first contract"); if (orderJob == 12) for (int k = 0; k < 4; ++k) GiveSail(s,k,1e9);
   if (!orderJob || charter()) for (int k = 0; k < 4; k++) if (s.phase < NPhases) { auto q = Phases[s.phase].need[k]; Give(s, k, !orderJob && late() && st.factory ? s.store[int(q.item)] - reserve(q.item) : 1e9); } if (!orderJob && Advance(s)) { phase[s.phase] = t; first(std::string("charter ") + Phases[s.phase - 1].name); }
@@ -112,7 +113,10 @@ struct Bot {
    }
    if (s.queueOrder) keep = std::max(keep,need[i]);
    double x = s.store[i] - keep; if (x > 0 && s.demand[i] > .45) { double v = Sell(s, Item(i), x); earned += v; } }
-		if (Has(s, U::Heron) && !s.ship) Swap(s, 1); if (!orderJob && late()) choose();
+		if (Has(s, U::Heron) && !s.ship) {
+            const double before = s.fuel;
+            if (Swap(s, 1) && orderJob) s.fuel = std::min(before, s.fuel);
+        } if (!orderJob && late()) choose();
 		if (s.lien <= 0 && lien < 0) { lien = t; first("lien cleared"); }
 		if (s.store[0] > 25) Dump(s, Item::Rock, s.store[0] - 22);
 		if (!st.factory) { supply(); return; }
@@ -155,8 +159,9 @@ struct Bot {
 		for (int i = 0; i < int(s.sites.size()); i++) if (s.surveyDemand > .5 && !(s.sites[i].left > 0 && lack(s.sites[i].vein) > 0)) if (const double v = SellSurvey(s, i); v > 0) { earned += v; first("first survey sold"); }
 	}
 	double cut(Site& a, Crack& c) {  // one crack, up to the moment of letting go. Returns seconds
-		double tgt = c.est + st.aim * (Rand(s) + Rand(s) + Rand(s) - 1.5), sec = 0;
-		while (c.strain < tgt || (c.wedged && Uneven(c) > LevelSet - .02 + st.aim * .3 && c.strain < c.hi)) { c.rest = c.strain2 > c.strain + .03; if (c.wedged && c.shift <= 0 && c.wedge[c.at] > c.wedge[LowWedge(c)] + (c.strain < tgt - .12 ? .11 : .035) + st.aim * .3) { while (c.at != LowWedge(c)) NextWedge(c); } if (!Heat(s, c, c.wedged ? .1 : .25)) { Cool(s, 2, false); pass(2); } if (Bag(s, c, a, .25) > 0) first("first vapour"); sec += c.wedged ? .1 : .25; if (c.strain >= .985) break; } return sec;
+		const double step = orderJob ? 1./60 : c.wedged ? .1 : .25;
+        double tgt = c.est + st.aim * (Rand(s) + Rand(s) + Rand(s) - 1.5), sec = 0;
+		while (c.strain < tgt || (c.wedged && Uneven(c) > LevelSet - .02 + st.aim * .3 && c.strain < c.hi)) { c.rest = c.strain2 > c.strain + .03; if (c.wedged && c.shift <= 0 && c.wedge[c.at] > c.wedge[LowWedge(c)] + (c.strain < tgt - .12 ? .11 : .035) + st.aim * .3) { while (c.at != LowWedge(c)) NextWedge(c); } if (!Heat(s, c, step)) { Cool(s, 2, false); pass(2); } if (Bag(s, c, a, step) > 0) first("first vapour"); sec += step; if (c.strain >= .985) break; } return sec;
 	}
 	int quest = -1, legs = 0, tries = 0, beat = 0; std::array<int, MaxNamed> had{};  // the named rock being tried, trips spent on it, tries made
 	void rumours() {  // somebody who has seen nothing new for a while goes after a named rock, as the chart suggests
@@ -169,6 +174,15 @@ struct Bot {
 		std::map<int, double> now; for (const auto& o : s.outposts) { rigs++; const auto& a = s.sites[size_t(o.site)]; now[o.site] = a.tonnes; if (bore.count(o.site) && bore[o.site] > a.tonnes) { const double q = (bore[o.site] - a.tonnes) * GradeYield[int(a.grade)] * DroneYield; for (int k = 1; k < 5; k++) { rigTons += Rocks[int(a.rock)].mix[k] * q; rigWorth += Rocks[int(a.rock)].mix[k] * q * Items[k].price; } } } bore = now;
 	}
 	void sortie() {
+  if (orderJob && s.fuel < TankCap(s) * .6) {
+      // Sell small lots at the live bid before departure, even below normal reserves.
+      for (int i = 1; i < int(Item::Frame) && s.fuel + s.cash / FuelPrice(s) < TankCap(s) * .65; ++i) {
+          if (Item(i) == Item::Propellant || Item(i) == Item::Steel) continue;
+          while (s.store[i] > .005 && s.fuel + s.cash / FuelPrice(s) < TankCap(s) * .65)
+              earned += Sell(s, Item(i), 1);
+      }
+      PaidRefuel(s);
+  }
   if (orderJob) s.queueOrder = charter() && (orderJob == 17 || (orderJob == 20 && count(M::Separator)) || (orderJob == 14 && count(M::Assembly) && count(M::SinterPress)) || (orderJob == 8 && count(M::Fabricator) && count(M::GlassFurnace)));
 		if (s.ship == 3 && late()) surveys(); trips[s.ship]++;
 		sorties++; Refresh(s); if (!orderJob) rounds(); int zone = 0; for (int z = 0; z <= std::min(s.phase, NZones - 1); z++) if (Rand(s) < .6) zone = z; if (s.ask.row >= 0) if (const auto& q = Life[s.ask.row].ways[s.life[size_t(s.ask.row)] - 2]; q.task == LifeTask::There && Rand(s) < .7) zone = q.what; if (s.fuel < TankCap(s) * .6) { zone = 0; quest = -1; } if (fixed >= 0) zone = fixed; int pick = -1; double bv = -1; for (int i = 0; i < int(s.sites.size()); i++) { auto& a = s.sites[i]; if (a.zone != zone || (orderJob && a.mark) || a.named >= 0 || a.tonnes < 4 || a.outpost || a.sold >= 0 || (Rocks[int(a.rock)].spin > 0 && !Has(s, U::SpinMatch))) continue; double v = GradeYield[int(a.grade)] * (1 + Rand(s) * .8) + (a.left > 0 && a.heard ? 1.5 : 0) + (late() ? taste(a) : 0) + asked(a); if (v > bv) { bv = v; pick = i; } } if (!orderJob && s.fuel >= TankCap(s) * .6) rumours(); if (quest >= 0) for (int i = 0; i < int(s.sites.size()); i++) if (s.sites[i].named == quest && s.sites[i].tonnes >= 1) { pick = i; zone = Named[quest].zone; } if (orderJob >= 12 && Has(s,U::Fabrication)) {
@@ -193,15 +207,27 @@ struct Bot {
    }
   }
   if (pick < 0) return; auto better = [&]() { int q = -1; double b = -1; for (int i = 0; i < int(s.sites.size()); i++) { auto& a = s.sites[i]; if (a.zone != zone || (orderJob && a.mark) || a.named >= 0 || a.tonnes < 12 || a.outpost || a.sold >= 0) continue; const double v = taste(a) + (a.left > 0 && a.heard ? 1.5 : 0) + Rand(s); if (v > b) { b = v; q = i; } } return q; };
-		int guard = 0; const double leg = Hull(s).leg; pass(25 + Dist(s.sites[pick]) / 70 * leg); double dv = 140 + zone * 45; Burn(s, dv);
-		while (guard++ < 60) { if (late() && s.sites[pick].named < 0 && s.sites[pick].tonnes < 1 && Load(s) < HoldCap(s) * .7 && Margin(s, dv) > .2) { const int q = better(); if (q >= 0) { pick = q; pass(40); Burn(s, 40); } } auto& a = s.sites[pick]; if (a.tonnes < 1 || Load(s) > HoldCap(s) * .94 || Margin(s, dv) < .08) break; auto c = a.named >= 0 ? Begin(s, a) : Begin(s, a.rock, a.heard); if (a.named >= 0 && s.attempt.over) break; for (int k = a.heard; k < st.soundings; k++) { Sound(s, c, &a); pass(6); }
+		int guard = 0; const double leg = Hull(s).leg; double dv = 140 + zone * 45;
+        if (orderJob && Margin(s, 2 * dv) < .1) {
+            zone = 0;
+            dv = 140;
+            pick = better();
+            if (pick < 0 || Margin(s, 2 * dv) < .08) return;
+        }
+        pass(25 + Dist(s.sites[pick]) / 70 * leg); Burn(s, dv);
+		while (guard++ < 60) { if (late() && s.sites[pick].named < 0 && s.sites[pick].tonnes < 1 && Load(s) < HoldCap(s) * .7 && Margin(s, dv) > .2) { const int q = better(); if (q >= 0) { pick = q; pass(40); Burn(s, 40); } } auto& a = s.sites[pick]; if (a.tonnes < 1 || Load(s) > HoldCap(s) * .94 || Margin(s, dv) < .08) break; auto c = orderJob ? BeginCut(s, a, orderJob) : a.named >= 0 ? Begin(s, a) : Begin(s, a.rock, a.heard); if (a.named >= 0 && s.attempt.over) break; for (int k = a.heard; k < st.soundings; k++) { Sound(s, c, &a); pass(6); }
 			pass(cut(a, c) + 4); Cool(s, 12, false); auto how = Let(s, c); if (how <= Release::Slip) continue;
 			if (c.wedged) { wedged++; blocks += how == Release::Clean && c.slab; wedgeBursts += how == Release::Burst; }
-			double q = std::min(a.tonnes, (1.6 + 1.6 * Rand(s)) * PieceSize(c)); if (c.slab) first(c.wedged ? "first block" : "first slab"); a.tonnes -= q; bool br = false; auto p = Assay(s, a, q, how, &br); if (br) first("first bright split"); if (how == Release::Burst) { s.hull = std::max(.1, s.hull - .05 * Zones[zone].risk * (s.ship ? 2 : 1)); if (s.ship) { double wait = Has(s, U::HeatVanes) ? 7 : 14; Cool(s, wait, false); pass(wait); } } bool dr = s.drones[0] > 0; pass(dr ? 6 : Has(s, U::CatchNet) ? 9 : 18); Take(s, p); Burn(s, 14); if (s.drones[1] > 0 && Load(s) > HoldCap(s) * .8) { Dock(s, true); }
+			double q = std::min(a.tonnes, (1.6 + 1.6 * Rand(s)) * PieceSize(c)); if (orderJob && s.fuel < BurnFuel(s, dv + 14) * (1 + std::min(q, HoldCap(s) - Load(s)) / Mass(s))) break;
+            if (c.slab) first(c.wedged ? "first block" : "first slab"); a.tonnes -= q; bool br = false; auto p = Assay(s, a, q, how, &br); if (br) first("first bright split"); if (how == Release::Burst) { s.hull = std::max(.1, s.hull - .05 * Zones[zone].risk * (s.ship ? 2 : 1)); if (s.ship) { double wait = Has(s, U::HeatVanes) ? 7 : 14; Cool(s, wait, false); pass(wait); } } bool dr = s.drones[0] > 0; pass(dr ? 6 : Has(s, U::CatchNet) ? 9 : 18); Take(s, p); Burn(s, 14); if (s.drones[1] > 0 && Load(s) > HoldCap(s) * .8) { Dock(s, true); }
 			if (Load(s) > HoldCap(s) * .9 && Has(s, U::Depots) && guard < 50) for (int o = 0; o < int(s.outposts.size()); o++) if (s.sites[s.outposts[o].site].zone == zone && Tender(s, o) > 5) { pass(25); first("first depot stop"); break; } }
 		if (int(sorties) % 9 == 0) for (int w = 0; w < int(s.wrecks.size()); w++) if (!s.wrecks[w].done && s.wrecks[w].zone <= s.phase) { pass(180); Salvage(s, w, true); first("drawing " + std::to_string(w)); break; }
-		if (!Has(s, U::OutpostHauler)) for (int o = 0; o < int(s.outposts.size()); o++) if (s.sites[size_t(s.outposts[size_t(o)].site)].zone == zone && s.outposts[size_t(o)].stored > 8 && Load(s) < HoldCap(s) * .8) { Collect(s, o); pass(30); }  // by hand until the haulers fly
-		pass(30 + Dist(s.sites[pick]) / 60 * leg); if (Margin(s, dv) < 0) Rescue(s); else Burn(s, dv);
+		if (!Has(s, U::OutpostHauler)) for (int o = 0; o < int(s.outposts.size()); o++) if (s.sites[size_t(s.outposts[size_t(o)].site)].zone == zone && s.outposts[size_t(o)].stored > 8 && Load(s) < HoldCap(s) * .8 && (!orderJob || s.fuel >= BurnFuel(s,dv) * (1 + (HoldCap(s) - Load(s)) / Mass(s)))) { Collect(s, o); pass(30); }  // by hand until the haulers fly
+		pass(30 + Dist(s.sites[pick]) / 60 * leg); if (orderJob && Margin(s, dv) < 0) {
+            stranded = true;
+            return;
+        }
+        if (Margin(s, dv) < 0) Rescue(s); else Burn(s, dv);
 	}
 	void run(double hours) { for (auto& x : s.keep) x = 0; while (t < hours) { const double was = t; const int ship = s.ship; if (st.mine) sortie(); else pass(600); dock(); look(); hrs[ship] += t - was; if (at45 <= 0 && t >= 45) at45 = earned; bool done = true; for (int i = 0; i < NUnlocks; i++) done &= !Open(i) || s.has[i]; if (done && all < 0) all = t; } if (t - last > gap && all < 0) { gap = t - last; gapAt = last; } }
 };
