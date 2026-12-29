@@ -12,13 +12,13 @@ struct ItemDef { const char* name; double price; double depth; bool buyable; Tie
 constexpr double BuyMarkup = 2.6;
 constexpr std::array<ItemDef, NItems> Items{{
  {"Waste rock", 0, 1e9, false, Tier::Common, "Weighs the same as ore and pays nothing, until you own a sinter press."},
- {"Ice", 500, 90, false, Tier::Common, "Water, propellant and shielding."},
+ {"Ice", 500, 90, false, Tier::Common, "Refines into water. Boils off faster with a hot cutter."},
  {"Nickel-iron ore", 420, 120, false, Tier::Common, "Feeds the smelter."},
  {"Carbon clay", 600, 70, false, Tier::Common, "Feeds the polymer reactor."},
  {"Silicate", 260, 120, false, Tier::Common, "Feeds the glass furnace."},
  {"Sulfide ore", 900, 40, false, Tier::Uncommon, "Copper. Gold-coloured veins, most often in rubble piles and metal-rich rock. Never in ice."},
- {"Ammonia ice", 1100, 30, false, Tier::Uncommon, "Boils off in a warm hold. Get it home quickly."},
- {"Chromite", 1400, 30, false, Tier::Uncommon, "Hard, dark seams. Slow to heat."},
+ {"Ammonia ice", 1100, 30, false, Tier::Uncommon, "Boils off faster than water ice. Keep the cutter cool."},
+ {"Chromite", 1400, 30, false, Tier::Uncommon, "Smelt with steel to make alloy."},
  {"Platinum ore", 4200, 14, false, Tier::Rare, "Fifteen tonnes make one tonne of metal."},
  {"Rare-earth phosphate", 5200, 10, false, Tier::Rare, "Magnets need it. A burst scatters half."},
  {"Presolar grains", 48000, .8, false, Tier::VeryRare, "Dust older than the Sun. Only a clean split keeps it together."},

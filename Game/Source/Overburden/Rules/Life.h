@@ -4,7 +4,7 @@
 namespace ob {
 enum class LifeSort : uint8_t { Find, Ask, Build };  // Find: comes out of a rock, answered at the dock. Ask: somebody at the airlock, who wants work done before anything changes. Build: the crew does one at a time, for money and ore
 enum class LifeTask : uint8_t { None, Bring, Clean, There, Row };  // Bring: n tonnes of what from store, paid a quarter over list price. Clean: n clean splits, in one kind of rock or any (-1). There: n clean splits in region what. Row: n clean in a row
-enum class Perk : uint8_t { None, Hold, Store, Fuel, Cool, Ear, Orders, Crew, Machine, Count };  // Crew: every machine. Machine: one kind of it. Saved by position
+enum class Perk : uint8_t { None, Hold, Store, Fuel, Cool, Ear, Orders, Crew, Machine, Insulation, Count };  // Crew: every machine. Machine: one kind of it. Saved by position
 struct Gain { Perk perk = Perk::None; double by = 0; M what = M::Count; };  // by: tonnes, credits off a tonne, or a share. About one answer in five has one. The rest are there to be looked at, and say so. The words for it come from Says(), with the new total
 enum class LifeSpot : uint8_t { None, Shelf, Deck, Hab, Ship, Sky, Inside };  // where it is seen: the stones by the pad, the deck, on and around the hab, on the ship, off the deck. Inside: in the hab, the airlock or the cab, or only a fact, so it has words and no model
 struct LifeWay { const char* name; const char* seen; LifeTask task; int what; double n; Gain gain; const char* model; LifeSpot where; };  // seen: what is different afterwards, in words. model: an asset, or "New: " and what has to be made, or "Paint: " and what changes colour, or nothing when it is inside
@@ -299,8 +299,8 @@ constexpr LifeDef Life[] = {
   {"A long rack", "Long pieces ride underneath, tied to a rack.", LifeTask::Bring, int(Item::IronOre), 25, {Perk::Hold, 1.5}, "New: belly rack", LifeSpot::Ship}}},
  {LifeSort::Build, "The gap by the hab", "It is just wide enough for a building.", 2, -1, 0, 38000, 90, {{"A hall", "It has held one wedding so far, and a great many meetings.", LifeTask::Bring, int(Item::Silicate), 29, {}, "/Game/Yard/SM_Hangar", LifeSpot::Hab},
   {"A guest house", "Buyers sleep there. They stay longer and sign more.", LifeTask::Bring, int(Item::CarbonOre), 24, {Perk::Orders, .05}, "/Game/Yard/SM_WkHut", LifeSpot::Hab}}},
- {LifeSort::Build, "Lagging", "There is enough for the ship's tank or the coolant drum.", 2, -1, 0, 30000, 65, {{"The tank", "Less boils off through the quilt.", LifeTask::Bring, int(Item::CarbonOre), 21, {}, "New: tank quilt", LifeSpot::Ship},
-  {"The coolant drum", "The coolant stays cold under its quilt.", LifeTask::Bring, int(Item::CarbonOre), 21, {}, "New: tank quilt", LifeSpot::Ship}}},
+ {LifeSort::Build, "Lagging", "There is enough for the ship's tank or the coolant drum.", 2, -1, 0, 30000, 65, {{"The tank", "Less boils off through the quilt.", LifeTask::Bring, int(Item::CarbonOre), 21, {Perk::Insulation, .5}, "New: tank quilt", LifeSpot::Ship},
+  {"The coolant drum", "The coolant stays cold under its quilt.", LifeTask::Bring, int(Item::CarbonOre), 21, {Perk::Cool, .1}, "New: tank quilt", LifeSpot::Ship}}},
  {LifeSort::Build, "A counter for the deck", "It could count the days since the last burst, or the days to the next boat.", 2, -1, 0, 26000, 45, {{"Days since a burst", "The number is up on the deck. People are careful near the end of a long run.", LifeTask::Bring, int(Item::Silicate), 20, {}, "New: clock", LifeSpot::Deck},
   {"Days to the next boat", "The number is up on the deck, and the crates are ready when it reaches one.", LifeTask::Bring, int(Item::Silicate), 20, {}, "New: clock", LifeSpot::Deck}}},
  {LifeSort::Build, "The top of the mast", "There is nothing on it.", 2, -1, 0, 24000, 40, {{"A flag", "It is stiffened with wire, as there is no wind, and it goes up when you are in.", LifeTask::Bring, int(Item::CarbonOre), 15, {}, "New: flag", LifeSpot::Deck},

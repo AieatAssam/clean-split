@@ -268,16 +268,52 @@ static void Stand_(double look, double turn) {  // on the rock at the anchor: on
 	const double s1 = FMath::Sin(T * .7), s2 = FMath::Sin(T * .5); b.Hip = V3(-3 + 1.0 * s1, 1.4 * s2, 92.5 + low + .5 * FMath::Sin(T * 1.1)); b.Rot = Ax(7, V3(0, 1, 0)) * Ax(2 * s2, V3(1, 0, 0)); b.Bend = V3(5 + look * .22, 0, 6 - turn * .15); b.Head = V3(look * .72 - 4, -turn, 0);
 	Hold(b.Hand[0], 0, X, l, Dir(StandAt()) * -1, V3(-.26, -.97, 0), 1, -10); b.Hand[0].Pole = V3(-.45, .85, -.5); auto& f = b.Hand[1]; f.At = V3(14 + 1.5 * s1, -31, 84 + low + s2); f.R = Around(1, V3(.94, .1, .3), V3(0, 1, -.15)); f.Fist = .34; f.Loose = .75; SnapArc = Full - 84; Knifed = 0; Pose(b, X);
 }
+// The same contact points drive the tension solver and the fractured rock
+// shoulders. Build in rock space so the notch stays put through the spin.
+static void LineCrag(const FTransform& rock, const V3& contact, const V3& normal, const V3& entry, const V3& exit, int index) {
+	auto* rim = Rim.Get();
+	if (!rim || !rim->GetStaticMesh()) return;
+	const auto bounds = rim->GetStaticMesh()->GetBounds();
+	const V3 across = (normal ^ (exit - entry)).GetSafeNormal();
+	const V3 along = (across ^ normal).GetSafeNormal();
+	FRandomStream rng(901 + index);
+	auto shard = [&](V3 centre, V3 axis, V3 half) {
+		const FQuat face = FRotationMatrix::MakeFromZX(axis, along).ToQuat();
+		const V3 scale = half / bounds.BoxExtent;
+		const FTransform world(face, centre - face.RotateVector(bounds.Origin * scale), scale);
+		rim->AddInstance(world.GetRelativeTransform(rock));
+	};
+	// A buried ridge supports the line. Offset the taller fang to the
+	// inside of the turn, leaving the rope visible between the two faces.
+	const double side = ((entry + exit) | across) < 0 ? -1. : 1.;
+	shard(contact - normal * 32, normal, V3(42, 39, 36));
+	for (int j = 0; j < 2; ++j) {
+		const double sign = j ? -side : side;
+		const double h = j ? rng.FRandRange(25, 34) : rng.FRandRange(60, 82);
+		const double width = j ? 14 : 24;
+		const V3 axis = normal + across * (sign * .08) + along * rng.FRandRange(-.32, .32);
+		shard(contact + across * (sign * (width + (j ? 5 : -4))) - normal * 24, axis, V3(j ? 20 : 14, width, h));
+	}
+}
 static void LayOut() {  // where the line comes to lie as the rock turns under it: from the anchor round the axis, a little further out on each turn. Then it is drawn tight like a string over stones, with her hips as one of them. Kept in the rock's own space
 	auto* m = G->Rocks[0].Mesh; const auto X = m->GetComponentTransform(); const V3 c = X.GetLocation(), h = (Hook - c).GetSafeNormal(); TArray<V3> dir, up; TArray<double> low, r; E.Ang.Reset(); double ang = 0, was = 1200; const FCollisionQueryParams Q(NAME_None, true);
 	for (int i = 0; i * Gap < Full; i++) { V3 d = FQuat(E.Axis, -ang).RotateVector(h); d = FQuat((E.Axis ^ d).GetSafeNormal(), .15 * ang / (2 * PI)).RotateVector(d); FHitResult f; V3 n = d; if (m->LineTraceComponent(f, c + d * 3000, c, Q)) { was = V3::Dist(f.ImpactPoint, c); n = (d * 2 + f.ImpactNormal).GetSafeNormal(); } dir.Add(d); up.Add(n); low.Add(was + 2 + (FMath::Abs(i * Gap - HangAt) < Gap * .5 ? 33 : 0)); E.Ang.Add(ang); ang += Gap / FMath::Max(150., V3::VectorPlaneProject(d, E.Axis).Size() * was); }
-	low[0] = V3::Dist(Hook + Nrm * Eyelet, c); const int n = low.Num(), hip = int(HangAt / Gap), past = 42, every = 20; TArray<V3> p; p.SetNum(n); TArray<bool> held; held.Init(false, n); for (int i = 0; i < n; i++) p[i] = dir[i] * low[i]; for (int i = past; i < n; i += every) held[i] = true; held[0] = held[n - 1] = true;  /* it bears on a few places only: the eye of the bolt, a stone past her, and then one every few metres. Between them it is pulled straight, over whatever stands in the way */
+	low[0] = V3::Dist(Hook + Nrm * Eyelet, c); const int n = low.Num(), hip = int(HangAt / Gap), past = hip + 7; TArray<V3> p; p.SetNum(n); TArray<bool> held; held.Init(false, n);
+	for (int i = 0; i < n; i++) p[i] = dir[i] * low[i];
+	for (int i = hip - 7; i + 2 < n; i += i < hip ? 14 : 16 + i % 7) {
+		held[i] = true;
+		low[i] += i <= past ? 18 : 29;
+		p[i] = dir[i] * low[i];
+	}
+	held[0] = held[n - 1] = true;  /* it bears on a few places only: the eye of the bolt, a stone past her, and then one every few metres. Between them it is pulled straight, over whatever stands in the way */
 	for (int a = 0; a + 1 < n;) { int b = a + 1; while (!held[b]) b++; for (int i = a + 1; i < b; i++) p[i] = FMath::Lerp(p[a], p[b], double(i - a) / (b - a)); a = b; }
 	for (int go = 0; go < 8; go++) { for (int i = 1; i + 1 < n; i++) if (!held[i]) { const V3 d = p[i].GetSafeNormal(); FHitResult f; low[i] = m->LineTraceComponent(f, c + d * 3000, c, Q) ? V3::Dist(f.ImpactPoint, c) + (i == hip ? 35 : 4) : 0; } for (int k = 0; k < 60; k++) for (int i = 1; i + 1 < n; i++) if (!held[i]) { V3 q = (p[i - 1] + p[i + 1]) * .5; const double s = q.Size(); if (s < low[i]) q *= low[i] / FMath::Max(1., s); p[i] = q; } }
-	for (int go = 0; go < 3; go++) { TArray<V3> q = p; for (int i = 2; i + 2 < n; i++) q[i] = (p[i - 2] + p[i + 2] + (p[i - 1] + p[i + 1]) * 4 + p[i] * 6) / 16; for (int i = 2; i + 2 < n; i++) { const double s = q[i].Size(); p[i] = s < low[i] - 1.5 ? q[i] * ((low[i] - 1.5) / FMath::Max(1., s)) : q[i]; } }  /* a rope is stiff enough to go over an edge in a curve, and it bites a little into the dust */
+	for (int go = 0; go < 3; go++) { TArray<V3> q = p; for (int i = 2; i + 2 < n; i++) q[i] = (p[i - 2] + p[i + 2] + (p[i - 1] + p[i + 1]) * 4 + p[i] * 6) / 16; for (int i = 2; i + 2 < n; i++) if (!held[i]) { const double s = q[i].Size(); p[i] = s < low[i] - 1.5 ? q[i] * ((low[i] - 1.5) / FMath::Max(1., s)) : q[i]; } }  /* a rope is stiff enough to go over an edge in a curve, and it bites a little into the dust */
 	{ const V3 ph = c + p[hip], d0 = (p[FMath::Min(n - 1, hip + 2)] - p[hip - 2]).GetSafeNormal(); V3 nn = V3::VectorPlaneProject(up[hip], d0).GetSafeNormal(), z = nn ^ d0; auto ground = [&](const V3& at) { FHitResult f; return m->LineTraceComponent(f, at + nn * 160, at - nn * 260, Q) ? ((f.ImpactPoint - ph) | nn) : -35.; };  /* her bed. How high the ground stands, counted from the line at her hips */
 	  const double g0 = ground(ph), tilt = FMath::Clamp((ground(ph + z * 48) - g0 + 5) / 48, -.34, .5); z = (z + nn * tilt).GetSafeNormal(); nn = d0 ^ z; for (int k = 0; k < 2; k++) { const double zf = (k ? 30 : 13) - 97; const V3 side = d0 * (k ? 13 : -15); E.Heel[k] = FMath::Clamp(FMath::Max(ground(ph + z * zf + side) + 26, 2 * (ground(ph + z * (zf * .5) + side) + 25)), -32., 42.); }
 	  E.BedZ = X.InverseTransformVectorNoScale(z); UE_LOG(LogTemp, Display, TEXT("OREPLAY scene: her bed: the ground %.0f cm under the line, shoulders tilted %.2f, ankles at %.0f and %.0f"), -g0, tilt, E.Heel[0], E.Heel[1]); }
+	for (int i = 2; i + 2 < n; ++i) if (held[i])
+		LineCrag(X, c + p[i], up[i], (p[i - 2] - p[i]).GetSafeNormal(), (p[i + 2] - p[i]).GetSafeNormal(), i);
 	E.Lay.Reset(); E.Up.Reset(); for (int i = 0; i < n; i++) { E.Lay.Add(X.InverseTransformPosition(i ? c + p[i] : Hook + Nrm * Eyelet)); E.Up.Add(X.InverseTransformVectorNoScale(up[i])); }
 }
 static V3 Bed(const V3& d0) {  // which way is up for her as she lies: square to the line across her, and along the slope of the ground from her hips to her shoulders

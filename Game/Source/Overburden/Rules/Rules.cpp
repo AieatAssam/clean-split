@@ -71,6 +71,29 @@ Crack Begin(State& s, const Site& t) {  // a named rock breaks one rule
 	const Twist w = t.named >= 0 && t.named < NNamed ? Named[t.named].twist : Twist::Plain; Crack c = Begin(s, t.rock, w == Twist::Deaf ? 0 : t.heard); c.twist = w; const double mid = (c.lo + c.hi) / 2;
 	if (w == Twist::Narrow || w == Twist::OneChance || w == Twist::SmallHands) { const double h = (c.hi - c.lo) / 2 * (w == Twist::Narrow ? .5 : TightRoom); c.lo = mid - h; c.hi = mid + h; } if (const int run = s.attempt.named == t.named ? s.attempt.run : 0; w == Twist::Closing) { const double h = (c.hi - c.lo) / 2 * std::max(.45, std::pow(.94, run)); c.lo = mid - h; c.hi = mid + h; } else if (w == Twist::Slowing) c.slow = 1 + .12 * std::min(run, 20); if (w == Twist::Drifting) c.drift = Rand(s) * 6.28; if (w == Twist::Liar && t.heard < 4) { c.lie = Rand(s) < .5 ? .13 : -.13; c.est = std::clamp(mid + c.lie, .2, .95); } return c;
 }
+// Keep the lesson and named challenges on their authored rules. In ordinary
+// seams the final centimetres run faster as the remaining material lets go.
+Crack BeginCut(State& s, const Site& site, int job) {
+    Crack c = Begin(s, site);
+    if (job < 0 || site.named >= 0) return c;
+    const auto& d = Rocks[int(c.rock)];
+    const double mid = (c.lo + c.hi) * .5;
+    const double skill = std::clamp((c.hi - c.lo) / (2 * d.half), .8, 1.55);
+    const double progress = std::clamp(job / 8., 0., 1.);
+    const double grain = std::clamp(.5 + (mid - d.centre) / (1.2 * d.spread), 0., 1.);
+    // Twin arms need time to match and the five wedges have a separate balance test.
+    const bool paired = c.twin || c.wedged;
+    c.surge = paired ? 0. : .65 + .8 * grain + .45 * progress;
+    const double rate = (.7 + .6 * mid) * (1 + c.surge) / d.hardness;
+    const double seconds = (.40 - .18 * progress) * (1 + (.5 - grain) * .5 * progress) * (c.rock == Rock::Rubble ? 1. : .85);
+    const double half = paired ? d.half * (.75 - .2 * progress)
+        : std::clamp(.5 * seconds * rate, .017, .057);
+    c.lo = mid - half * skill;
+    c.hi = std::min(.97, mid + half * skill);
+    // Repeated surveys remove uncertainty about the location, never the timing.
+    if (site.heard >= 3) { c.est = (c.lo + c.hi) * .5; c.err = 0; }
+    return c;
+}
 const char* CanCut(const State& s, const Site& t) {
 	if (t.named < 0 || t.named >= NNamed) return nullptr; if (Named[t.named].twist == Twist::SmallHands && s.ship) return "Only the Wren fits in there"; if (s.attempt.named != t.named) return "Pick this rock on the chart to try it"; return s.attempt.over ? "That try is over. Start another from the chart" : nullptr;
 }
@@ -91,6 +114,10 @@ double SoundReach(const State& s) { return s.ship == int(Hull_::Tern) ? 900 : 90
 void Sound(State& s, Crack& c, Site* site, int points) {
 	points *= (Has(s, U::FourPoint) ? 2 : 1) * (s.ship == int(Hull_::Tern) ? 2 : 1); double mid = (c.lo + c.hi) / 2;
 	for (int i = 0; i < points; i++) { c.soundings++; if (c.twist == Twist::Deaf) continue; c.err *= .62; c.est = mid + std::clamp(c.est - mid, -c.err, c.err) * (.5 + .5 * Rand(s)); }
+	if (c.surge > 0 && (c.soundings >= 2 || (site && site->heard + points >= 3))) {
+        c.est = mid;
+        c.err = 0;
+    }
 	if (c.twist == Twist::Liar && (site ? site->heard + points : c.soundings) < 4) c.est = std::clamp(mid + (c.lie != 0 ? c.lie : .13), .2, .95);
 	if (site) site->heard += points; s.know[int(c.rock)] += .1 * std::max(0, 5 - c.soundings);
 }
@@ -108,10 +135,19 @@ bool Heat(State& s, Crack& c, double dt, double focus) {
 		const double wait = std::min(c.shift, dt); c.shift -= wait; dt -= wait; c.wedge[c.at] += dt / d.hardness * WedgeRate * focus * c.bite[c.at]; s.toolHeat = std::min(1., s.toolHeat + dt * .015 * hot);
 		c.strain = 0; for (double w : c.wedge) c.strain += w / NWedges; if (Uneven(c) >= WedgeBurst + (c.relief ? .06 : 0)) c.strain = 1; return true;
 	}
-	double k = c.rock == Rock::Metal && Has(s, U::LongLens) ? 1.33 : 1; c.strain += dt / d.hardness * k * focus * (.7 + .6 * c.strain); if (c.twin) { if (c.rest) c.strain2 = std::max(0., c.strain2 - dt * RestLoss); else c.strain2 += dt / d.hardness * k * focus * c.pace * (.7 + .6 * c.strain2); } s.toolHeat = std::min(1., s.toolHeat + dt * .045 * d.heat * hot); return true;
+	double k = c.rock == Rock::Metal && Has(s, U::LongLens) ? 1.33 : 1; if (c.surge > 0) {
+        // The needle accelerates smoothly before the marks. Integrate short steps
+        // so the same release wins at low and high frame rates.
+        const int steps = std::clamp(int(std::ceil(dt * 120)), 1, 120);
+        for (int i = 0; i < steps; ++i) {
+            const double x = std::clamp(1 + (c.strain - c.lo) / .16, 0., 1.);
+            const double speed = 1 + c.surge * x * x * (3 - 2 * x);
+            c.strain += dt / steps / d.hardness * k * focus * (.7 + .6 * c.strain) * speed;
+        }
+    } else c.strain += dt / d.hardness * k * focus * (.7 + .6 * c.strain); if (c.twin) { if (c.rest) c.strain2 = std::max(0., c.strain2 - dt * RestLoss); else c.strain2 += dt / d.hardness * k * focus * c.pace * (.7 + .6 * c.strain2); } s.toolHeat = std::min(1., s.toolHeat + dt * .045 * d.heat * hot); return true;
 }
 void Cool(State& s, double dt, bool cutting) { const double k = cutting ? .3 * Has(s, U::ColdRunning) : 1; s.toolHeat = std::max(0., s.toolHeat - dt * .05 * k * (Has(s, U::HeatVanes) ? 2 : 1) * (Fitted(s, 2, 1) ? 1.5 : 1) * (1 + Has_(s, Perk::Cool))); s.foam = std::max(0., s.foam - dt); }
-void Window(const Crack& c, double& lo, double& hi) { double w = c.err + Rocks[int(c.rock)].half * .5 + (c.relief ? .06 : 0); lo = std::max(0., c.est - w); hi = std::min(1., c.est + w); }
+void Window(const Crack& c, double& lo, double& hi) { if (c.surge > 0 && !c.relief && c.err == 0) { lo = c.lo; hi = c.hi; return; } double w = c.err + (c.surge > 0 ? (c.hi - c.lo) * .5 : Rocks[int(c.rock)].half * .5) + (c.relief ? .06 : 0); lo = std::max(0., c.est - w); hi = std::min(1., c.est + w); }
 static void Counting(State& s, int rock, int zone, bool clean) {  // what somebody asked for, one split at a time. Let knows the rock, Assay the region
 	Job w; if (!Working(s, w) || w.have >= w.want) return; double& h = s.ask.row < 0 ? s.caller.have : s.ask.have;
 	if (zone >= 0) { h += clean && w.task == LifeTask::There && zone == w.what; return; } if (w.task == LifeTask::Clean) h += clean && (w.what < 0 || w.what == rock); if (w.task == LifeTask::Row) h = clean ? h + 1 : 0;
@@ -119,7 +155,7 @@ static void Counting(State& s, int rock, int zone, bool clean) {  // what somebo
 Release Let(State& s, Crack& c) {
 	double w = c.relief ? .06 : 0, a, b; Window(c, a, b); c.slab = false; if (c.twin) { const double x = c.strain, y = c.strain2, lo = c.lo - w, hi = c.hi + w; const bool over = x > hi || y > hi, inx = x >= lo && x <= hi, iny = y >= lo && y <= hi; c.slab = inx && iny; c.strain = over ? std::max(x, y) : inx ? x : iny ? y : std::max(x, y); if (c.strain >= lo) c.strain2 = 0; else c.strain2 *= .4; }  // both in: a slab. One in: a piece. Either past the marks: a burst
 	if (c.wedged && Uneven(c) >= WedgeBurst + w) c.strain = 1; const double bag = c.bag;
-	 if (c.strain < std::min(a, c.lo - w)) return Release::Nothing; c.last = c.strain; if (c.strain < c.lo - w && c.twist == Twist::Brittle) c.strain = 1; if (c.strain < c.lo - w) { const double half = (c.hi - c.lo) / 2; c.est = std::min(.95, std::max(c.est, c.strain + .03 + half * .3)); c.strain *= .4; for (double& x : c.wedge) x *= .4; return Release::Slip; }  // a slip tells you the split lies higher, and the marks move up
+	 if (c.strain < std::min(a, c.lo - w) - (c.surge > 0 ? .035 : 0.)) return Release::Nothing; c.last = c.strain; if (c.strain < c.lo - w && c.twist == Twist::Brittle) c.strain = 1; if (c.strain < c.lo - w) { const double half = (c.hi - c.lo) / 2; if (c.surge > 0) { c.est = (c.lo + c.hi) * .5; c.err = 0; } else c.est = std::min(.95, std::max(c.est, c.strain + .03 + half * .3)); c.strain *= .4; for (double& x : c.wedge) x *= .4; return Release::Slip; }  // a slip tells you the split lies higher, and the marks move up
 	double& k = s.know[int(c.rock)]; s.cracks++; bool clean = c.strain <= c.hi + w; if (c.wedged) c.slab = clean && Uneven(c) <= LevelSet; c.strain = 0; c.relief = false; c.wedge.fill(0); c.bag = 0; if (clean) s.vapour = std::min(BagCap, s.vapour + bag);  // a burst tears the bag
 
 	s.out.cuts++; if (clean) { s.clean++; s.out.clean++; s.slabs += c.slab; s.streak++; s.out.row = std::max(s.out.row, s.streak); s.out.kinds[int(c.rock)]++; s.book.clean[int(c.rock)]++; if (s.streak > s.book.row) { s.book.row = s.streak; s.out.rowBest = s.streak > 10; } k += 2; Counting(s, int(c.rock), -1, true); WriteUp(s); return Release::Clean; }
@@ -235,7 +271,20 @@ std::array<double,NItems> OrderShortfall(const State& s) {
  return missing;
 }
 void Tick(State& s, double dt) {
-	if (dt <= 0) return; s.hours += dt; int n = int(s.yard.size()); std::vector<char> live(n, 0); std::vector<int> q;
+	if (dt <= 0) return; s.hours += dt;
+    // Transit advances the yard clock by the full leg, even when fast-forwarded.
+    if (!s.book.home) {
+        const double exposure = dt * (1 + s.toolHeat) * (1 - Has_(s, Perk::Insulation));
+        for (Item ice : {Item::Ice, Item::Ammonia}) {
+            double& mass = s.hold[int(ice)];
+            if (mass <= 0) continue;
+            const double before = mass;
+            mass *= std::exp(-exposure * (ice == Item::Ice ? .025 : .09));
+            if (mass < .0001) mass = 0;
+            s.out.vented += before - mass;
+        }
+    }
+    int n = int(s.yard.size()); std::vector<char> live(n, 0); std::vector<int> q;
 	for (int i = 0; i < n; i++) if (s.yard[i].type == M::Hopper) { live[i] = 1; q.push_back(i); }
 	auto carries = [&](int i) { M t = s.yard[i].type; return t == M::Conveyor || t == M::Hopper || t == M::Silo; };
 	for (size_t k = 0; k < q.size(); k++) if (carries(q[k])) for (int j = 0; j < n; j++) if (!live[j] && Touch(s.yard[q[k]], s.yard[j], 0)) { live[j] = 1; q.push_back(j); }
@@ -730,6 +779,7 @@ std::string Says(const State& s, const Gain& g, bool had, bool total) {
 	case Perk::Hold: return say(num("Hold takes %.3g t more", by), num(", now %.4g t", HoldCap(s) + more));
 	case Perk::Store: return say(num("Store takes %.0f t more", by), num(", now %.0f t", StoreCap(s) + more));
 	case Perk::Fuel: { State q = s; q.perks[size_t(Perk::Fuel)] += more; return say(num("Dock propellant %.0f cr a tonne cheaper", by), num(", now %.0f cr", FuelPrice(q))); }
+	case Perk::Insulation: return say(num("Ice boils off %.0f%% slower", by * 100), sum);
 	case Perk::Cool: return say(num("Cutter cools %.0f%% faster", by * 100), sum); case Perk::Ear: return say(num("Knocks read %.0f%% closer", by * 100), sum);
 	case Perk::Orders: return say(num("Orders pay %.0f%% more", by * 100), sum); case Perk::Crew: return say(num("Every machine %.0f%% faster", by * 100), sum);
 	case Perk::Machine: { const std::string n = std::string(Machines[int(g.what)].name) + num(" %.0f%% faster", by * 100); if (!total) return n + "."; double day = 0; int made = -1, have = 0; State q = s; q.runs[size_t(g.what)] += more;

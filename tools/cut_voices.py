@@ -18,6 +18,9 @@ for k in json.load(open(sys.argv[1])):
     for i, (L, n) in enumerate(zip(lines, k["ids"])):
         a = max(0, L[0]["start"]-.10); b = L[-1]["end"]+.55
         if i+1 < len(lines): b = min(b, lines[i+1][0]["start"]-.12)
+        # G27's word marks start on the final consonant of "split".
+        if n == "G27" and src.name == "G16-G27.mp3":
+            a, b = 21.97, 24.56
         f = f"atrim={a}:{b},asetpts=PTS-STARTPTS,"+(RADIO if k["radio"] else ROOM)+f"loudnorm=I=-18:TP=-2:LRA=7,areverse,silenceremove=start_periods=1:start_duration=0.02:start_threshold=-46dB,adelay=60,afade=t=in:d=0.1,areverse,asetpts=N/SR/TB,afade=t=in:d=0.02"
         out = R/f"assets/game/sound/S_{n}.wav"; subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-af", f, "-ar", "48000", "-ac", "1", "-c:a", "pcm_s16le", out], check=True)
         loud = float(re.search(r'mean_volume: ([-\d.]+)', subprocess.run(["ffmpeg", "-hide_banner", "-i", out, "-af", "volumedetect", "-f", "null", "-"], capture_output=True, text=True).stderr)[1]); assert -30 < loud < -10, (n, loud, "this line is silent or far too loud")

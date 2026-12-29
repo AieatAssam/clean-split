@@ -301,8 +301,69 @@ void RunDrive(float Dt) {
    }
    return;
   }
-  // -OreBuy: buy the Heron with whatever is in hand, put her away, bring her out again
-		static const bool buy = FParse::Param(FCommandLine::Get(), TEXT("OreBuy")); static int at = 0; if (buy && at < 10) { static const TCHAR* Q[] = {TEXT("Workshop"), TEXT("wFleet"), TEXT("u Heron"), TEXT("Fit"), TEXT("u Wren"), TEXT("Swap"), TEXT("u Heron"), TEXT("Swap"), TEXT("Yard 3"), nullptr}; static double gap = 0; gap += Dt; if (at == 0) { S.has[int(U::Fabrication)] = true; S.cash = FMath::Max(S.cash, 70000.); S.store[int(Item::Frame)] = FMath::Max(S.store[int(Item::Frame)], 4.); } if (gap < 1.6) return; if (at == 9) { Must(S.ship == 1 && P->Worn == 1 && S.has[int(U::Heron)], TEXT("the Heron is bought and on the pad")); at = 10; Stuck = 0; return; } if (Choose(Q[at])) { Snap(FString::Printf(TEXT("buy%d"), at)); if (at == 6) Must(S.ship == 0, TEXT("the Wren came back out")); gap = 0; at++; } return; }
+  // Exercise the first workshop visit before providing the purchase materials.
+  static const bool shopCheck = FParse::Param(FCommandLine::Get(), TEXT("OreShopCheck"));
+  static const bool buy = shopCheck || FParse::Param(FCommandLine::Get(), TEXT("OreBuy"));
+  static int at = 0;
+  if (buy && at < 11) {
+   static const TCHAR* Q[] = {TEXT("Workshop"), TEXT("wFleet"), TEXT("u Long slip"), TEXT("u Wren"),
+    TEXT("u Heron"), TEXT("Fit"), TEXT("u Wren"), TEXT("Swap"), TEXT("u Heron"), TEXT("Swap"), TEXT("Yard 3")};
+   static double gap = 0;
+   gap += Dt;
+   if (at == 4) {
+    S.has[int(U::Fabrication)] = true;
+    S.cash = FMath::Max(S.cash, 70000.);
+    S.store[int(Item::Frame)] = FMath::Max(S.store[int(Item::Frame)], 4.);
+   }
+   if (gap >= 1.6 && Choose(Q[at])) {
+    Snap(FString::Printf(TEXT("buy%d"), at));
+    if (at == 8) Must(S.ship == 0, TEXT("the Wren came back out"));
+    if (at == 10) Must(S.ship == 1 && P->Worn == 1 && S.has[int(U::Heron)], TEXT("the Heron is bought and on the pad"));
+    gap = 0;
+    at++;
+    Stuck = 0;
+   }
+   return;
+  }
+  if (shopCheck) {
+   static double next = 0;
+   if (at < 13) {
+    if (All > next && Choose(at == 11 ? TEXT("Market") : TEXT("mBuy"))) { at++; next = All + 1; }
+    return;
+   }
+   if (All < next) return;
+   // Compare rendered row centres every frame, including the tick after a wheel event.
+   static int frame = 0;
+   static float edge = 0;
+   static bool stable = true;
+   // A carried market selection can start the list midway down.
+   // Identify the two ends by row order, even when one is clipped.
+   const TPair<FString, FVector2f>* first = nullptr;
+   const TPair<FString, FVector2f>* last = nullptr;
+   for (const auto& row : SScreen::Where) if (row.Key.StartsWith(TEXT("b "))) {
+    if (!first || row.Value.Y < first->Value.Y) first = &row;
+    if (!last || row.Value.Y > last->Value.Y) last = &row;
+   }
+   if (!first || !last) { Must(false, TEXT("purchase rows visible")); End(); return; }
+   const auto* centre = &first->Value;
+   const int half = 4 * (NItems + 6), tick = frame % half;
+   const bool down = frame < half;
+   if (tick == half - 16) { edge = centre->Y; Snap(down ? TEXT("buy_bottom") : TEXT("buy_top")); }
+   if (tick >= half - 16) stable &= FMath::Abs(centre->Y - edge) < .5f;
+   if (tick == half - 1) {
+    Must(stable, down ? TEXT("purchase list stays at bottom") : TEXT("purchase list stays at top"));
+    Must(!SScreen::Hid.Contains(down ? last->Key : first->Key) &&
+         SScreen::Hid.Contains(down ? first->Key : last->Key), TEXT("wheel reached the requested edge"));
+    stable = true;
+    if (!down) { End(); return; }
+   }
+   for (const auto& row : SScreen::Where) if (row.Key.StartsWith(TEXT("b ")) && !SScreen::Hid.Contains(row.Key)) {
+    Mouse(row.Value, 0); break;
+   }
+   Key(down ? EKeys::MouseScrollDown : EKeys::MouseScrollUp, tick % 4 == 0);
+   frame++;
+   return;
+  }
 		switch (j) { case 0: case 1: seq({TEXT("Launch")}); break; case 9: case 10: case 15: case 18: case 19: seq({TEXT("Yard 3"), TEXT("Launch")}); break; case 11: break;
 			case 12: { static bool gave = false; if (!gave) { gave = true; for (auto q : SailNeed(S.sails)) if (q.n > 0) S.store[int(q.item)] += q.n; Note(TEXT("given the parts for a sail")); } seq({TEXT("Awning"), TEXT("Deliver"), TEXT("Send the sail")}); break; }
 			case 13: { S.store[int(Item::Circuit)] = FMath::Max(S.store[int(Item::Circuit)], 6.); S.store[int(Item::Frame)] = FMath::Max(S.store[int(Item::Frame)], 6.); if (!Has(S, U::Netting)) { S.store[int(Item::Steel)] = FMath::Max(S.store[int(Item::Steel)], 3.); static double nets = 0; static int k = 0; nets += Dt; static const TCHAR* Q[] = {TEXT("Workshop"), TEXT("wDefence"), TEXT("u Debris nets"), TEXT("Fit")}; if (nets > 1.4 && Choose(Q[k % 4])) { nets = 0; k++; } break; } if (step < 4) seq({TEXT("Workshop"), TEXT("wDefence"), TEXT("u Watch posts"), TEXT("Fit")}); else if (step < 7) seq({TEXT("Workshop"), TEXT("wDefence"), TEXT("u Watch posts"), TEXT("Fit"), TEXT("Deck"), TEXT("cat Defend"), TEXT("build Watch post")}); else { static double w = 0; w += Dt; if (Hnd == EHand::Touch) { if (w > .8) Choose(TEXT("Place")); } else if (Hnd == EHand::Pad) { if (w > .8) { w = 0; Key(EKeys::Gamepad_FaceButton_Bottom, true); } } else if (w > .8) { w = 0; for (int x = 0; x < YardW; x++) for (int y = 0; y < YardH; y++) if (!CanPlace(S, M::Watch, x, y, 0)) { FVector2D q; int vw, vh; Pc->GetViewportSize(vw, vh); if (Pc->ProjectWorldLocationToScreen(FVector((x + .5 - YardW / 2.) * Cell, (y + .5 - YardH / 2.) * Cell, 0), q) && q.X > vw * .25 && q.X < vw * .75 && q.Y > vh * .3 && q.Y < vh * .7) { const FVector2f to = FVector2f(q.X, q.Y) * SScreen::High / vh; static bool there = false; there = !there; Mouse(to, there ? 0 : 1); if (!there) MouseAt = All; x = YardW; break; } } } } break; }

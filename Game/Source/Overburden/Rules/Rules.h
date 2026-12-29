@@ -16,7 +16,7 @@ struct Report { std::string text; double hours; };
 using Piece = std::array<double, NRaw>;
 struct WorkSite { int stage = 0; std::array<double, 4> given{}; };
 struct Attempt { int named = -1; bool again = false, over = false; double tonnes = 0, vein = 0, clean = 0, kept = 0, clock = -1; int run = 0; };  // the named rock being tried. again: its vein was taken on an earlier try, so it counts but pays nothing. clock: hours since the first cut, -1 before it
-struct Slip { double tonnes = 0, worth = 0; int cuts = 0, clean = 0, row = 0; bool shown = false; bool towed = false, best = false, rowBest = false; int zone = NZones; std::array<int, NRocks> kinds{}; std::array<double, NRaw> ore{}; std::array<bool, NRaw> first{}; };  // one trip out, not saved. best: worth more than any before it. rowBest: the longest clean row so far was made on it. zone: the nearest region it cut in. first: ores never landed before
+struct Slip { double vented = 0, tonnes = 0, worth = 0; int cuts = 0, clean = 0, row = 0; bool shown = false; bool towed = false, best = false, rowBest = false; int zone = NZones; std::array<int, NRocks> kinds{}; std::array<double, NRaw> ore{}; std::array<bool, NRaw> first{}; };  // one trip out, not saved. best: worth more than any before it. rowBest: the longest clean row so far was made on it. zone: the nearest region it cut in. first: ores never landed before
 struct Book { int trips = 0, dry = 0, row = 0; double load = 0, usual = 0, from = 0; bool home = true; std::array<double, NRaw> haul{}; std::array<double, NRocks> learn{}; std::array<int, NRocks> clean{}, rank{}; };  // dry: trips since the last tow. row: longest clean row ever. load: worth of the best trip. usual, haul, learn: what a trip has brought lately, worth, tonnes and clean splits. from: the hour this trip began. rank: what you knew when it began
 struct LifeJob { int row = -1; double have = 0, until = 0; };
 constexpr int InquiryCount = 4;
@@ -62,10 +62,11 @@ void Burn(State&, double dv); double Refuel(State&); double Dump(State&, Item, d
 bool Use(State&, Item);
 // cracking
 struct Crack { Rock rock; double lo = 0, hi = 0, est = 0, err = 0, strain = 0, last = -1; int soundings = 0; bool relief = false, saved = false; bool twin = false, rest = false, slab = false; double strain2 = 0, pace = 1;
-	bool wedged = false; std::array<double, NWedges> wedge{}, bite{}; int at = 0; double shift = 0, bag = 0; Twist twist = Twist::Plain; double drift = 0, lie = 0, slow = 1; };  // twin: two arms on one rock. The second runs `pace` times as fast. rest: it is being held back. slab: both let go together, set by Let. wedged: the Auk is clamped on, strain is the mean of her wedges, at is the one under the hammer. bag: vapour caught in this crack, lost if it bursts
+	bool wedged = false; std::array<double, NWedges> wedge{}, bite{}; int at = 0; double shift = 0, bag = 0; Twist twist = Twist::Plain; double drift = 0, lie = 0, slow = 1, surge = 0; };  // twin: two arms on one rock. The second runs `pace` times as fast. rest: it is being held back. slab: both let go together, set by Let. wedged: the Auk is clamped on, strain is the mean of her wedges, at is the one under the hammer. bag: vapour caught in this crack, lost if it bursts
 enum class Release { Nothing, Slip, Clean, Burst };  // Nothing: let up before the marked window, which costs nothing. Slip: let up inside the marks but too soon, and half the strain is lost
 void Window(const Crack&, double& lo, double& hi);  // where the soundings say it could part, the marks drawn on the dial
-Crack Begin(State&, Rock, int heard = 0); Crack Begin(State&, const Site&);  // heard: soundings already made on this rock; they keep helping
+Crack Begin(State&, Rock, int heard = 0); Crack Begin(State&, const Site&);
+Crack BeginCut(State&, const Site&, int job);  // heard: soundings already made on this rock; they keep helping
 void Sound(State&, Crack&, Site* = nullptr, int points = 1); std::string Echo(const State&, const Site&); bool Heat(State&, Crack&, double seconds, double focus = 1); Release Let(State&, Crack&); void Cool(State&, double seconds, bool cutting);
 // the Auk. Heat and Let work as before: Heat drives the wedge under the hammer, and strain jumps to 1 if the set gets too uneven
 void NextWedge(Crack&, int step = 1); int LowWedge(const Crack&); double Uneven(const Crack&); double PieceSize(const Crack&);  // PieceSize: 1, SlabSize or BlockSize, after Let

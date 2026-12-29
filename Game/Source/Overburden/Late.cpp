@@ -31,11 +31,18 @@ void SScreen::Fleet(float x, float y, float w, float bot) {
 	auto& S = G->S; TArray<int> on;  // 0 to 6 a ship, 100 and up something else to fit
 	for (int i = 0; i < NShips; i++) if (Modelled(i) && Owns(S, i)) on.Add(i);
 	for (int k = 0; k < 3; k++) for (int i = 0; i < NUnlocks; i++) { const auto& d = Unlocks[i]; if (d.branch != Branch::Fleet || !d.playable) continue; int ship = -1; for (int j = 1; j < NShips; j++) if (int(HullUnlock[j]) == i) ship = j; if (ship >= 0 && Owns(S, ship)) continue; const bool need = (d.need1 >= 0 && !S.has[d.need1]) || (d.need2 >= 0 && !S.has[d.need2]); if ((S.has[i] ? 2 : need ? 1 : 0) == k) on.Add(ship >= 0 ? ship : 100 + i); }
-	static int sel = -1; if (!on.Contains(sel) || G->Clock - PageAt < .02) { sel = S.ship; for (int i : on) if (i < 100 && i > 0 && !Owns(S, i)) { sel = i; break; } }
+	static int selected = -1;
+	if (!on.Contains(selected) || G->Clock - PageAt < .02) {
+		selected = S.ship;
+		for (int i : on) if (i < NShips && i > 0 && !Owns(S, i)) { selected = i; break; }
+	}
+	// Keep layout, preview and purchase bound to one row for this entire frame.
+	// A click can cross between a hull index and a 100 + unlock index.
+	const int sel = selected;
 	static TMap<int, float> Tall;  /* what each ship's text took, last frame */ const bool ph = K.Phone; const float lh = (ph ? K.Label : K.Body) * (ph ? 1.6f : 1.45f); const bool ship = sel < 100, two = ship && sel != S.ship, own = ship && Owns(S, sel); const float foot = ph ? (own && !two ? 172 : own ? 180 : 168) : ship ? FMath::Max(own ? (two ? 470.f : 400.f) : 520.f, Tall.FindRef(sel)) : 372;
 	Begin(TEXT("fleet"), x, y, w, bot - foot - y, K.Row); y -= Roll.FindRef(ListKey);
 	for (int i : on) { const int un = i >= 100 ? i - 100 : i ? int(HullUnlock[i]) : -1; const auto* d = un >= 0 ? &Unlocks[un] : nullptr; const bool have = i < 100 ? Owns(S, i) : S.has[un], need = d && ((d->need1 >= 0 && !S.has[d->need1]) || (d->need2 >= 0 && !S.has[d->need2])); const FString n = i < 100 ? Str(Ships[i].name) : Str(d->name);
-		if (Pick_(x, y, w, TEXT("u ") + n, n, FString(), have ? (i < 100 ? (i == S.ship ? TEXT("On the pad") : TEXT("In the shed")) : TEXT("Fitted")) : need ? TEXT("Later") : Num(d->credits) + TEXT(" cr"), FString(), sel == i, FString(), have ? Green : need ? Dim : CanUnlock(S, U(un)) ? Enamel : Green)) sel = i; }
+		if (Pick_(x, y, w, TEXT("u ") + n, n, FString(), have ? (i < 100 ? (i == S.ship ? TEXT("On the pad") : TEXT("In the shed")) : TEXT("Fitted")) : need ? TEXT("Later") : Num(d->credits) + TEXT(" cr"), FString(), sel == i, FString(), have ? Green : need ? Dim : CanUnlock(S, U(un)) ? Enamel : Green)) selected = i; }
 	End(y); y = bot - foot + K.Pad * (ph ? .3f : .6f); if (two && sel > 0) Try = sel;
 	if (!ship) { const auto& d = Unlocks[sel - 100]; if (!ph) { Text(x, y, Str(d.name), K.Head, Enamel, 0, true); y += K.Head * 1.35f; } y = Wrap(x, y, w, Str(d.what), ph ? K.Label : K.Body, Enamel) + K.Pad * .5f; if (S.has[sel - 100]) { Text(x, y, TEXT("Fitted and working"), K.Body, Green, 0, true); if (sel - 100 == int(U::Works) && Btn(x, bot - K.Btn, w, K.Btn, TEXT("Go to the Works"), true, true)) Tab = PWorks; return; } if (!Wants(sel - 100, x, y, w)) return; const char* why = CanUnlock(S, U(sel - 100)); if (Btn(x, bot - K.Btn, w, K.Btn, TEXT("Fit it for ") + Num(d.credits) + TEXT(" cr"), !why, true, why ? Str(why) : FString(), TEXT("Fit"))) { Unlock(S, U(sel - 100)); G->Sound(TEXT("Clank"), .9f, .8f); G->Sound(TEXT("Good")); Soon = Str(d.name) + TEXT(" fitted"); G->SaveGame(); } return; }
 	const char* what = sel == 0 ? "Gunnel's boat. One arm, a small hold, and she fits where the others do not." : sel == 1 ? Unlocks[int(U::Heron)].what : ph || !own ? words::Hulls_[sel - 2].shop : words::Hulls_[sel - 2].use;  /* what is still wanted for her has to fit under it */
