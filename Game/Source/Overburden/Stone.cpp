@@ -170,7 +170,13 @@ Ptr Stone::Hollow(const Ptr& rock, const TArray<Cut>& old) { Ptr r = rock; if (o
 static double StageMs[4], StageCpu[4], StageOne[4]; static std::atomic<int64> JobUs[5]; static bool bStages = false;  /* only the test turns this on */
 static void Lap(int i) { static double w = 0; static clock_t k = 0; if (!bStages) return; const double n = FPlatformTime::Seconds(); const clock_t m = clock(); if (i >= 0) { StageOne[i] = (n - w) * 1000; StageMs[i] += (n - w) * 1000; StageCpu[i] += double(m - k) * 1000 / CLOCKS_PER_SEC; } w = n; k = m; }
 static TArray<Bit> Keep(Ptr m, const V3& s, double least) {  /* a loose stone, about its own middle */ TArray<Bit> out; Bit b; b.M = m; if (b.M->TriangleCount() < 12) return out; V3 mid = V3::ZeroVector; double w = 0; for (int t : b.M->TriangleIndicesItr()) { FVector3d p, q, r; b.M->GetTriVertices(t, p, q, r); const double a = ((p - s).Cross(q - s)).Dot(r - s) / 6; w += a; mid += (p + q + r + s) / 4 * a; } if (FMath::Abs(w) < least) return out; b.Mid = mid / w; b.Volume = FMath::Abs(w);
-		for (int v : b.M->VertexIndicesItr()) { const V3 p = b.M->GetVertex(v) - b.Mid; b.M->SetVertex(v, p); b.Size = FMath::Max(b.Size, p.Size()); } for (int x = -1; x < 2; x++) for (int y = -1; y < 2; y++) for (int z = -1; z < 2; z++) if (x || y || z) { const V3 d = V3(x, y, z); double best = -1e18; V3 h; for (int v : b.M->VertexIndicesItr()) { const V3 p = b.M->GetVertex(v); if ((p | d) > best) { best = p | d; h = p; } } b.Hull.AddUnique(h); } out.Add(MoveTemp(b)); return out; }
+		for (int v : b.M->VertexIndicesItr()) { const V3 p = b.M->GetVertex(v) - b.Mid; b.M->SetVertex(v, p); b.Size = FMath::Max(b.Size, p.Size()); } for (int x = -1; x < 2; x++) for (int y = -1; y < 2; y++) for (int z = -1; z < 2; z++) if (x || y || z) { const V3 d = V3(x, y, z); double best = -1e18; V3 h; for (int v : b.M->VertexIndicesItr()) { const V3 p = b.M->GetVertex(v); if ((p | d) > best) { best = p | d; h = p; } } b.Hull.AddUnique(h); }
+ // Shape consumes Display. Keep M intact for the gripper, which can
+ // start another cut as soon as the loose piece comes within reach.
+ b.Display = MakeShared<Mesh, ESPMode::ThreadSafe>(*b.M);
+ out.Add(MoveTemp(b));
+ return out;
+}
 Crumbs Stone::Crumble(const Ptr& whole, double R, const V3& grip, int lumps, double r, uint32 seed) {
 	Crumbs o; if (!whole || whole->TriangleCount() < 20) return o; FDynamicMeshAABBTree3 near(&*whole); TFastWindingTree<FDynamicMesh3> in(&near); FRandomStream q(seed); struct FSite { V3 P; bool Small; }; TArray<FSite> at; { TArray<V3> spot; const double g = r * 1.86; const V3 turn = q.VRand(); const FQuat Q(turn, q.FRandRange(0, 3)); const int n = 5;
 		for (int x = -n; x <= n; x++) for (int y = -n; y <= n; y++) for (int z = -n; z <= n; z++) { const V3 p = grip + Q.RotateVector(V3(x + .5 * ((y + z) & 1), y * .87, z * .82) * g) + q.VRand() * r * .22; if (in.IsInside(p, .5)) spot.Add(p); }

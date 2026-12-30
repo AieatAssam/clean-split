@@ -76,6 +76,9 @@ void StartDrive(AOreGameMode* g, AOrePawn* p) { if (!FParse::Param(FCommandLine:
    fresh &= !FParse::Value(args, opt, value);
   for (const auto* opt : {TEXT("OreLate"), TEXT("OreBuy"), TEXT("OreReplay")})
    fresh &= !FParse::Param(args, opt);
+  if (FParse::Param(args,TEXT("OreUnassisted")))
+   for (const auto* opt : {TEXT("OreFactory"), TEXT("OreSupplyCheck"), TEXT("OreYardCheck"), TEXT("OreShopCheck"), TEXT("OreBackerCheck")})
+    fresh &= !FParse::Param(args,opt);
   Must(fresh, TEXT("earned campaign starts fresh without staged inventory"));
   if (!fresh) { End(); return; }
  }
@@ -85,16 +88,28 @@ void StartDrive(AOreGameMode* g, AOrePawn* p) { if (!FParse::Param(FCommandLine:
 static void WallFrames(bool report) {
 	static const TCHAR* labels[] = {TEXT("startup"), TEXT("film"), TEXT("fade"), TEXT("dock"), TEXT("flight")};
 	static TArray<float> samples[UE_ARRAY_COUNT(labels)];
+ // Do not write the report to disk on the frame following a hitch.
+ static TArray<FString> hitches;
 	static double last = 0;
 	static int count = 0;
 	if (!report) {
 		const double now = FPlatformTime::Seconds();
 		const int scene = count++ < 60 ? 0 : SScreen::Veil > 0 ? 2 : Film::On() ? 1 : P->Mode == EMode::Docked ? 3 : 4;
-		if (last > 0) samples[scene].Add(float((now - last) * 1000));
+		if (last > 0) {
+   const float ms = float((now - last) * 1000);
+   samples[scene].Add(ms);
+   if (scene && ms > 50) hitches.Add(FString::Printf(
+    TEXT("hitch %s job %d beat %d frame %d %.1f ms (game %.1f render %.1f GPU %.1f)"),
+    labels[scene],Story::At(),Story::Beat(),count,ms,
+    FPlatformTime::ToMilliseconds(GGameThreadTime),FPlatformTime::ToMilliseconds(GRenderThreadTime),
+    FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles())));
+  }
 		last = now;
 		return;
 	}
-	for (int i = 0; i < int(UE_ARRAY_COUNT(labels)); ++i) {
+	for (const auto& hitch : hitches) Note(hitch);
+ hitches.Reset();
+ for (int i = 0; i < int(UE_ARRAY_COUNT(labels)); ++i) {
 		auto& frames = samples[i];
 		if (frames.IsEmpty()) continue;
 		frames.Sort();
@@ -227,6 +242,11 @@ void RunDrive(float Dt) {
    static int formStep = 0;
    static double pauseUntil = 0;
    if (All < pauseUntil) return;
+   static double readingSince = -1;
+   if (formStep >= 4) {
+    if (readingSince < 0) readingSince = All;
+    if (All - readingSince > 20) { Must(false,TEXT("signed claim correspondence round trip timed out")); End(); return; }
+   }
    switch (formStep) {
     case 0:
      if (Story::Claim() && Story::Asked()) {
@@ -256,21 +276,25 @@ void RunDrive(float Dt) {
      }
      break;
     case 4:
-     if (SScreen::Where.Contains(TEXT("leadOpen")) && Choose(TEXT("leadOpen"))) {
+     // A queued press can miss a moving row during the closing fade.
+     // Verify both screen transitions before recording a successful run.
+     if (SScreen::Where.Contains(TEXT("leadBack"))) {
+      Must(true,TEXT("signed claim correspondence opens"));
+      Snap(TEXT("outcome"));
       ++formStep;
+      pauseUntil = All + 1;
+     } else if (SScreen::Where.Contains(TEXT("leadOpen")) && Choose(TEXT("leadOpen"))) {
       pauseUntil = All + 1;
      }
      break;
-    case 5:
-     Must(SScreen::Where.Contains(TEXT("leadBack")), TEXT("signed claim correspondence opens"));
-     Snap(TEXT("outcome"));
-     ++formStep;
-     pauseUntil = All + 1;
-     break;
     default:
-     if (Choose(TEXT("leadBack"))) {
+     if (SScreen::Where.Contains(TEXT("leadBack"))) {
+      if (Choose(TEXT("leadBack"))) pauseUntil = All + 1;
+     } else if (SScreen::Where.Contains(TEXT("leadOpen"))) {
       if (earned) {
-       Must(S.phase == NPhases && S.sails && !S.outposts.empty() && S.water, TEXT("earned campaign complete"));
+       if (FParse::Param(FCommandLine::Get(),TEXT("OreUnassisted")))
+        Must(!S.receivedAid && !S.rescues,TEXT("no emergency fuel, ore top-ups or rescues"));
+       Must(!Bad && S.phase == NPhases && S.sails && !S.outposts.empty() && S.water, TEXT("earned campaign complete"));
        Note(FString::Printf(TEXT("finished in %d trips with %d clean splits, %.0f cr and %.0f owing"), S.book.trips, S.clean, S.cash, S.lien));
       }
       End();

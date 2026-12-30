@@ -13,7 +13,7 @@ namespace Stone {
 		FVector At = FVector::ZeroVector, Out = FVector::UpVector; double R = 1; uint32 Seed = 1; int Sides = 0; bool Blunt = true; TArray<FVector4> Face; FVector Mid = FVector::ZeroVector; TArray<FVector> Part[2];  // Face: outward normal and distance from Mid. Part: where the freed rock comes apart, for a clean split and for a burst
 		Cut() {} Cut(FVector at, FVector out, double r, uint32 seed);
 	};
-	struct Bit { Ptr M; FVector Mid; double Size = 0, Volume = 0; TArray<FVector> Hull; };
+	struct Bit { Ptr M, Display; FVector Mid; double Size = 0, Volume = 0; TArray<FVector> Hull; };
 	// The cutter retains the source. SetMesh takes ownership of a separate
  // copy, prepared on the same worker so the game thread only moves it.
  struct Prepared {

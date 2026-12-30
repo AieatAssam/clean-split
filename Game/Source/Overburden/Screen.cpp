@@ -596,7 +596,7 @@ void SScreen::Market() {
 	y = bot - K.Btn; const double n = buy ? N[amt] : FMath::Min(N[amt], S.store[sel]); if (buy) { const double cost = n * d.price * BuyMarkup; if (Btn(x, y, w, K.Btn, !CanBuy(S, Item(sel), n) ? FString::Printf(TEXT("Buy %s for %s cr"), *Much(Item(sel), n), *Num(cost)) : S.cash < cost ? Num(FMath::CeilToDouble(cost - S.cash)) + TEXT(" cr short") : Str(CanBuy(S, Item(sel), n)), !CanBuy(S, Item(sel), n), true, CanBuy(S, Item(sel), n) ? Str(CanBuy(S, Item(sel), n)) : FString(), TEXT("Buy"))) { Buy(S, Item(sel), n); G->Sound(TEXT("Good"), .5f); } }
 	else if (sel == 0) { if (Btn(x, y, w, K.Btn, TEXT("Dump the waste"), true, true)) { ob::Dump(S, Item::Rock, S.store[0]); G->Say(TEXT("Dumped. Loose rock near the yard draws debris")); } }
 	else { const float a = w * .5f; const bool reserve = Story::At() == 5 && !Has(S, U::Smelting); const double comes[] = {CommonNet(S, reserve), SaleNet(S, Item(sel), n)};
-		const bool common = comes[0] > 0; if (Btn(x, y, a - K.Pad * .25f, K.Btn, common ? FString(reserve ? TEXT("Spare ore, ") : TEXT("All common ore, ")) + Num(comes[0]) + TEXT(" cr") : FString(reserve ? TEXT("Iron set aside") : TEXT("No common ore")), common, false, FString(), TEXT("Sell all common ore"))) { double c = S.cash; SellCommon(S, reserve); G->Sound(TEXT("Good"), .6f); G->Say(FString::Printf(TEXT("%s cr to you"), *Num(S.cash - c))); } if (Btn(x + a + K.Pad * .25f, y, w - a - K.Pad * .25f, K.Btn, TEXT("Sell ") + Much(Item(sel), n) + TEXT(", ") + Num(comes[1]) + TEXT(" cr"), n > 0, true, FString(), TEXT("Sell"))) { const double c = S.cash; Sell(S, Item(sel), n); G->Sound(TEXT("Good"), .5f); G->Say(FString::Printf(TEXT("%s cr to you"), *Num(S.cash - c))); } }
+		const bool common = comes[0] > 0; if (Btn(x, y, a - K.Pad * .25f, K.Btn, common ? FString(reserve || S.reserveShare ? TEXT("Spare ore, ") : TEXT("All common ore, ")) + Num(comes[0]) + TEXT(" cr") : FString(reserve ? TEXT("Iron set aside") : S.reserveShare ? TEXT("No spare ore") : TEXT("No common ore")), common, false, FString(), TEXT("Sell all common ore"))) { double c = S.cash; SellCommon(S, reserve); G->Sound(TEXT("Good"), .6f); G->Say(FString::Printf(TEXT("%s cr to you"), *Num(S.cash - c))); } if (Btn(x + a + K.Pad * .25f, y, w - a - K.Pad * .25f, K.Btn, TEXT("Sell ") + Much(Item(sel), n) + TEXT(", ") + Num(comes[1]) + TEXT(" cr"), n > 0, true, FString(), TEXT("Sell"))) { const double c = S.cash; Sell(S, Item(sel), n); G->Sound(TEXT("Good"), .5f); G->Say(FString::Printf(TEXT("%s cr to you"), *Num(S.cash - c))); } }
 }
 void SScreen::Shop() {
 	auto& S = G->S; float x, y, w, h; Panel(x, y, w, h, K.Phone ? FString() : FString(TEXT("Workshop"))); const float bot = y + h; Branch = Tabs(x, y, w, {TEXT("Ship"), TEXT("Factory"), TEXT("Drones"), TEXT("Defence"), TEXT("Fleet")}, Branch, TEXT("w")); y += K.Tab + K.Pad * .5f; Try = -1; if (Branch == int(Branch::Fleet)) { Fleet(x, y, w, bot); return; } TArray<int> on; for (int k = 0; k < 3; k++) for (int i = 0; i < NUnlocks; i++) { const auto& d = Unlocks[i]; if (int(d.branch) != Branch || !d.playable) continue; const bool need = (d.need1 >= 0 && !S.has[d.need1]) || (d.need2 >= 0 && !S.has[d.need2]); if ((S.has[i] ? 2 : need ? 1 : 0) == k) on.Add(i); }
@@ -697,6 +697,8 @@ void SScreen::Charter() {
   }
   const auto& d = Shared[S.phase];
   const auto& p = Phases[S.phase];
+  Begin(TEXT("shareBill"),x,y,w,bot-y-K.Btn-K.Pad);
+  y -= Roll.FindRef(ListKey);
   y = Wrap(x, y, w, Str(p.name), K.Head, Enamel) + K.Pad;
   y = Wrap(x, y, w, FString::Printf(TEXT("A second yard will finish the order. You earn %s of %s cr. Delivered parts stay on site."), *Num(d.fee), *Num(p.reward)), K.Body, Dim) + K.Pad;
   for (auto q : {d.ore, d.part}) {
@@ -710,8 +712,14 @@ void SScreen::Charter() {
    : S.store[int(d.ore.item)] < d.ore.n
     ? FString::Printf(TEXT("Look for %s on the chart."), *Str(Rocks[int(d.source)].name))
     : FString::Printf(TEXT("Make or buy %s."), *Str(Items[int(d.part.item)].name).ToLower());
-  y = Wrap(x, y, w, hint, K.Label, Sky);
-  Snug(y, true);
+  y = Wrap(x, y, w, hint, K.Label, Sky) + K.Pad;
+  if (Btn(x,y,w,K.Btn,S.reserveShare ? TEXT("Release reserved ore") : TEXT("Reserve ore for this build"),true,false,FString(),TEXT("reserveShare"))) {
+   S.reserveShare = !S.reserveShare;
+   G->SaveGame();
+  }
+  y += K.Btn + K.Pad;
+  y = Wrap(x,y,w,TEXT("Machines and bulk sales leave reserved ore in storage."),K.Label,Dim);
+  End(y);
   if (Btn(x, bot - K.Btn, w, K.Btn, FString::Printf(TEXT("Share the build for %s cr"), *Num(d.fee)), ready, true, FString(), TEXT("Share build")) && Partner(S)) {
    G->Sound(TEXT("Good")); G->SyncRocks(); G->Log(7 + S.phase); G->SaveGame();
   }

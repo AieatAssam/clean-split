@@ -99,6 +99,23 @@ static void primers() {
 }
 
 int main() {
+    for (Rock rock : {Rock::Metal, Rock::Monolith}) {
+        State s;
+        Site t{};
+        t.rock = rock;
+        auto seam = BeginCut(s,t,8);
+        auto plain = seam;
+        plain.surge = 0;
+        State ref = s;
+        Heat(s,seam,.01);
+        Heat(ref,plain,.01);
+        assert(seam.strain > plain.strain * 1.5);
+        const double start = seam.lo - .18;
+        seam.strain = plain.strain = start;
+        Heat(s,seam,.005);
+        Heat(ref,plain,.005);
+        assert(std::abs(seam.strain - plain.strain) < 1e-8);
+    }
     primers();
     for (Item vein : {Item::RareEarth, Item::Presolar, Item::Lonsdaleite}) {
         State s{};

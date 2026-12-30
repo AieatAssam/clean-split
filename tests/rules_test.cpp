@@ -64,6 +64,35 @@ int main() {
  InquiryTests();
  BackerTests();
  InvestigationTests();
+ {
+  State s;
+  s.cash = 10000;
+  s.hold[int(Item::IronOre)] = 4;
+  CHECK(!ReturnWithOre(s,5,900));
+  s.hold[int(Item::IronOre)] = FirstIron;
+  CHECK(ReturnWithOre(s,5,900));
+  s.hold.fill(0);
+  s.hold[int(Item::Ice)] = 3;
+  s.store[int(Item::Steel)] = 1;
+  s.reserveShare = true;
+  CHECK(!ReturnWithOre(s,8,2500));
+  s.hold[int(Item::Ice)] = 3.3;
+  CHECK(ReturnWithOre(s,8,2500) && !ReturnWithOre(s,9,2500));
+  s.reserveShare = false;
+  CHECK(!ReturnWithOre(s,8,2500));
+  s.reserveShare = true;
+  s.store[int(Item::Ice)] = 4;
+  State saved;
+  CHECK(LoadState(saved,Save(s)) && saved.reserveShare);
+  const auto quote = CommonNet(saved,false);
+  CHECK(quote > 0 && std::abs(SellCommon(saved,false)-quote)<1e-6);
+  CHECK(saved.store[int(Item::Ice)]==3 && !HasInputs(saved,Recipes[0]));
+  CHECK(Partner(saved) && !saved.reserveShare);
+  s.cash = s.fuel = 0;
+  s.store.fill(0);
+  Refuel(s);
+  CHECK(s.receivedAid);
+ }
  { // The yard must not eat a motor while the Wren is en route to its first rig.
    State s;
    s.phase = 2;
@@ -158,7 +187,7 @@ int main() {
    const double now = CommonNet(s, true);
    CHECK(now < full);
    CHECK(std::abs(SellCommon(s, true) - now) < 1e-7);
-   CHECK(s.store[int(Item::IronOre)] == 4);
+   CHECK(std::abs(s.store[int(Item::IronOre)] - 5.6) < 1e-8);
    const double manual = SaleNet(s, Item::IronOre, 8), before = s.cash;
    Sell(s, Item::IronOre, 8);
    CHECK(std::abs(s.cash - before - manual) < 1e-7);
@@ -255,7 +284,7 @@ int main() {
    State quote = s;
    const double paid = SellCommon(s, true);
    CHECK(paid > 0 && paid == SellCommon(quote, true));
-   CHECK(ore == 4 && s.store[int(Item::Ice)] == 0);
+   CHECK(std::abs(ore - 5.6) < 1e-8 && s.store[int(Item::Ice)] == 0);
    CHECK(SellCommon(s, false) > 0 && ore == 0);
  }
 	{ // cheapest way to own every item if you start by buying: no chain of buy, craft, sell may profit

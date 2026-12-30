@@ -38,7 +38,9 @@ double PaidRefuel(State& s) {
 }
 double Refuel(State& s) {
     const double own = PaidRefuel(s);
-	s.fuel = std::max(s.fuel, s.ship ? TankCap(s) * .4 : 4);  // the cooperative always gives enough for a short trip. Four tonnes would not take a bigger ship anywhere
+	const double floorFuel = s.ship ? TankCap(s) * .4 : 4;
+ s.receivedAid |= s.fuel + 1e-8 < floorFuel;
+ s.fuel = std::max(s.fuel, floorFuel);  // the cooperative always gives enough for a short trip. Four tonnes would not take a bigger ship anywhere
 	return own;
 }
 void Rescue(State& s) { if (!s.sampleDelivered) s.sampleMark = 0; if (!s.split && s.backer != 2) s.cash -= std::max(0., s.cash) * (!s.phase && s.bargains[2] == 1 ? .20 : RescueShare); for (int i = 0; i < NRaw; i++) s.hold[i] = 0; s.vapour = 0; s.fuel = std::max(s.fuel, 1.); s.hull = std::max(s.hull, .4); s.rescues++; s.hours += 6; s.out.towed = true; }
@@ -179,7 +181,11 @@ bool Heat(State& s, Crack& c, double dt, double focus) {
         const int steps = std::clamp(int(std::ceil(dt * 120)), 1, 120);
         for (int i = 0; i < steps; ++i) {
             const double x = std::clamp(1 + (c.strain - c.lo) / .16, 0., 1.);
-            const double speed = 1 + c.surge * x * x * (3 - 2 * x);
+            // Shorten the initial hold on dense rock. The boost fades out
+            // before the needle accelerates into the release window.
+            const bool dense = c.rock == Rock::Metal || c.rock == Rock::Monolith;
+            const double lead = dense ? std::clamp((c.lo - c.strain - .20) / .15,0.,1.) : 0.;
+            const double speed = 1 + .6 * lead + c.surge * x * x * (3 - 2 * x);
             c.strain += dt / steps / d.hardness * k * focus * (.7 + .6 * c.strain) * speed;
         }
     } else c.strain += dt / d.hardness * k * focus * (.7 + .6 * c.strain); if (c.twin) { if (c.rest) c.strain2 = std::max(0., c.strain2 - dt * RestLoss); else c.strain2 += dt / d.hardness * k * focus * c.pace * (.7 + .6 * c.strain2); } s.toolHeat = std::min(1., s.toolHeat + dt * .045 * d.heat * hot); return true;
@@ -333,7 +339,44 @@ YardPreview PreviewPlace(const State& s, M type, int x, int y, int turn) {
 static void Trouble(State&, double); static void Work(State&, Outpost&, double); static void Late(State&, double);
 // Between opening the Shade and deploying the first rig, a drone batch
 // must not spend the parts needed at the far end of the flight.
+double SharedReserve(const State& s, Item item) {
+ if (!s.reserveShare || s.phase >= NPhases || PhaseReady(s)) return 0;
+ const auto ore = Shared[s.phase].ore;
+ return ore.item == item ? ore.n : 0;
+}
+
+// Only suggest a return when this load closes the gap. Account for a hot
+// cutter on the flight home, docking and a few seconds of manoeuvring.
+bool ReturnWithOre(const State& s, int job, double distanceMetres) {
+ Stack goal{};
+ if (job == 5 && !Has(s,U::Smelting)) {
+  const auto& plans = Unlocks[int(U::Smelting)];
+  if (s.cash < plans.credits) return false;
+  goal = {plans.part, FirstIron};
+ } else {
+  constexpr int jobs[] = {8,14,17,20};
+  static_assert(sizeof(jobs)/sizeof(*jobs) == NPhases);
+  if (s.phase >= NPhases || job != jobs[s.phase]) return false;
+  const auto& order = Shared[s.phase];
+  if (!SharedReserve(s,order.ore.item) || s.store[int(order.part.item)] < PartnerParts(s)) return false;
+  goal = order.ore;
+ }
+ const int i = int(goal.item);
+ const double need = goal.n - s.store[i];
+ const double load = Load(s);
+ if (need <= 0 || load <= 0 || s.hold[i] < need) return false;
+ // Dock transfers all minerals in proportion when the store is nearly full.
+ const double room = StoreCap(s) - Stored(s);
+ double incoming = s.hold[i] * std::clamp(room / load,0.,1.);
+ if (goal.item == Item::Ice) {
+  const double seconds = (9 + .47 * std::sqrt(std::max(0.,distanceMetres))) * Hull(s).leg + 30;
+  incoming *= std::exp(-.025 * seconds * HoursPerSecond * (1 + s.toolHeat));
+ }
+ return incoming >= need;
+}
+
 static double ReservedStock(const State& s, Item item) {
+ if (const double held = SharedReserve(s,item); held > 0) return held;
  // Slag glass can otherwise consume each delivery before the press unlocks.
  if (item == Item::Rock && Has(s,U::Fabrication) && !Has(s,U::Sintering))
   return Unlocks[int(U::Sintering)].parts;
@@ -434,7 +477,7 @@ void Tick(State& s, double dt) {
 			if (!StartBatch(s, r)) {
     m.why = "Waiting for input";
     for (auto input : r.in) if (input.n > 0 && ReservedStock(s,input.item) > 0 && s.store[int(input.item)] >= input.n && s.store[int(input.item)] < input.n + ReservedStock(s,input.item))
-     m.why = input.item == Item::Rock ? "Rock reserved for Sintering" : "Parts reserved for first rig";
+     m.why = SharedReserve(s,input.item) ? "Ore reserved for shared build" : input.item == Item::Rock ? "Rock reserved for Sintering" : "Parts reserved for first rig";
     continue;
    }
    m.has = true; if (queue) pending[int(r.out)] -= r.n;
@@ -555,7 +598,7 @@ double Sell(State& s, Item i, double n) {
 }
 // Manual sales remain unrestricted. Quote and execute the same basket.
 static double CommonLot(const State& s, Item i, bool reserveIron) {
- const double keep = reserveIron && i == Item::IronOre ? Unlocks[int(U::Smelting)].parts : 0;
+ const double keep = reserveIron && i == Item::IronOre ? FirstIron : SharedReserve(s,i);
  return std::max(0., s.store[int(i)] - keep);
 }
 double CommonNet(const State& s, bool reserveIron) {
@@ -692,7 +735,7 @@ bool Give(State& s, int k, double n) {
 	if (s.phase >= NPhases || k < 0 || k > 3) return false; auto q = Phases[s.phase].need[k]; n = std::min({n, q.n - s.given[k], s.store[int(q.item)]}); if (n <= 0) return false; s.supplied += n * Items[int(q.item)].price; s.store[int(q.item)] -= n; s.given[k] += n; return true;
 }
 bool PhaseReady(const State& s) { if (s.phase >= NPhases) return false; for (int k = 0; k < 4; k++) if (s.given[k] + 1e-6 < Phases[s.phase].need[k].n) return false; return true; }
-static bool FinishPhase(State& s, double fee) { s.queueOrder = false; Earn(s, fee); s.news.push_back({std::string(Phases[s.phase].name) + " finished. " + Phases[s.phase].what, s.hours}); s.phase++; Fresh(s); s.given.fill(0); if (s.phase < NZones) MakeField(s, s.phase); return true; }
+static bool FinishPhase(State& s, double fee) { s.queueOrder = s.reserveShare = false; Earn(s, fee); s.news.push_back({std::string(Phases[s.phase].name) + " finished. " + Phases[s.phase].what, s.hours}); s.phase++; Fresh(s); s.given.fill(0); if (s.phase < NZones) MakeField(s, s.phase); return true; }
 bool Advance(State& s) { return PhaseReady(s) && FinishPhase(s, Phases[s.phase].reward); }
 // Credit parts already delivered. The partner keeps other deliveries on site.
 double PartnerParts(const State& s) {
@@ -1179,7 +1222,8 @@ std::string Save(const State& s) {
 	// late game: a line only when there is something to say, so an early save reads as it always did
 	bool any = false; for (int i = 2; i < NShips; i++) any |= s.hulls[i];
 	if (any) { o << "hulls"; for (bool h : s.hulls) o << ' ' << h; o << '\n'; }
-	if (s.braceCell >= 0) o << "brace " << s.braceCell << '\n';
+	if (s.reserveShare) o << "shareOre 1\n";
+ if (s.braceCell >= 0) o << "brace " << s.braceCell << '\n';
  if (s.sampleMark) o << "sample " << s.sampleMark << ' ' << s.sampleDelivered << '\n';
  if (s.backer || s.freeRepairs || s.lienPauseLeft || s.standing != std::array<int,3>{})
   o << "backer " << s.backer << ' ' << s.standing[0] << ' ' << s.standing[1] << ' ' << s.standing[2] << ' ' << s.lienPauseLeft << ' ' << s.freeRepairs << '\n';
@@ -1222,7 +1266,8 @@ bool LoadState(State& out, const std::string& t) {
 		else if (k == "m") { l >> a; if (!ok(NMachines)) return false; Machine m{M(a), 0, 0, 0}; l >> m.x >> m.y >> m.turn >> m.recipe >> m.done >> m.has >> m.health >> m.clock; if (m.recipe >= int(Recipes.size()) || m.recipe < -1) return false; s.yard.push_back(m); }
 		else if (k == "c") { l >> a; if (!ok(NItems)) return false; Contract c{Item(a), 0, 0, 0, -1}; l >> c.n >> c.reward >> c.due; s.board.push_back(c); } else if (k == "d") l >> s.drones[0] >> s.drones[1] >> s.drones[2]; else if (k == "q") l >> s.split >> s.shared;
 		else if (k == "hulls") { for (auto& h : s.hulls) l >> h; }
-		else if (k == "brace") {
+		else if (k == "shareOre") l >> s.reserveShare;
+  else if (k == "brace") {
    if (!(l >> s.braceCell) || s.braceCell < 0 || s.braceCell >= YardW*YardH) return false;
   } else if (k == "sample") {
    if (s.sampleMark || !(l >> s.sampleMark >> s.sampleDelivered) ||

@@ -51,6 +51,12 @@ static bool EarnedDock(int job) {
   if (sail ? s.sails > 0 : s.phase > (job == 8 ? 0 : job == 14 ? 1 : job == 17 ? 2 : 3)) return true;
   if (!sail) {
    const auto& d = Shared[s.phase];
+   if (!s.reserveShare && !CanPartner(s)) {
+    if (SScreen::Tab != PCharter) Choose(TEXT("Charter"));
+    else if (!SScreen::Where.Contains(TEXT("reserveShare"))) Choose(TEXT("cShare"));
+    else Choose(TEXT("reserveShare"));
+    return true;
+   }
    if (CanPartner(s) || (buy(d.part.item, PartnerParts(s)) && CanPartner(s))) return false;
   } else {
    const auto bill = SailNeed(s.sails);
@@ -72,14 +78,17 @@ static bool EarnedDock(int job) {
  const double before = s.cash;
  for (int i = 1; i < NRaw; ++i) {
   const auto item = Item(i);
-  const double keep = job == 5 && item == Item::IronOre ? 4 :
+  const double keep = job == 5 && item == Item::IronOre ? FirstIron :
    s.phase < NPhases && item == Shared[s.phase].ore.item ? Shared[s.phase].ore.n : 0;
   if (stock(item) > keep) Sell(s, item, stock(item) - keep);
  }
  if (stock(Item::Rock) > 15) Dump(s, Item::Rock, stock(Item::Rock) - 15);
  if (s.cash > before) { Note(FString::Printf(TEXT("earned sales %.0f cr, landed %.1f t"), s.cash - before, s.slip.tonnes)); return true; }
  if (job == 4 && unlock(U::TrimSaw)) return true;
- if (job == 5 && unlock(U::Smelting)) return true;
+ if (job == 5 && stock(Item::IronOre) >= FirstIron && unlock(U::Smelting)) {
+  Must(stock(Item::IronOre) + 1e-8 >= FirstCharge,TEXT("first pour covered by mined ore"));
+  return true;
+ }
  if (job == 13 && unlock(U::Netting) && unlock(U::Decoys) && buy(Item::Frame, 1) && install(M::Decoy)) return true;
  Rock aim = Rock::Icy;
  if (job == 5) aim = Rock::Metal;
