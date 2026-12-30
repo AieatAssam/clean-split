@@ -42,6 +42,8 @@ The editor pilot starts a new save, takes normal job payments and plays the stor
 
 Run `tools/earned_mac.sh "/Applications/Clean Split.app"` for the full packaged campaign. It prints the isolated report path before launch. The pilot flies every material trip and pays for shared builds. It checks the first furnace charge before the job payout and fails on emergency fuel, ore top-ups or rescues. The run uses offscreen rendering with sound disabled. Look for `hitch` in the report to locate frames over 50 ms after startup.
 
+Run `FACTORY=1 tools/earned_mac.sh "/Applications/Clean Split.app"` to make all four orders in the yard. The pilot sells the parts from investigation replies, buys licences, places machines and queues the job materials. It holds Run Ahead during transit and varies release timing after the cue from the beacon job onward. Check the final production totals, full orders, releases and frame times in the report. Dock decisions use paid game transactions directly, so this run does not check menu navigation.
+
 To measure the packaged Mac game without the editor, use the test pilot's wall-clock report. This example runs from the log card to the first mining site and exits while rock processing can still be active. Confirm the process exits successfully as well as checking the report. For the freight mission, change the range to 110 through 112.
 
 ```sh

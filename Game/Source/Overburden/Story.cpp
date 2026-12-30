@@ -533,7 +533,7 @@ void Story::Tick(float Dt) {
     if (topUp > 1e-8) { S.receivedAid = true; iron += topUp; }
    }
    if (casework::Returning(S,JobN)) { S.sampleMark = 0; S.sampleDelivered = false; }
-   const double pay = JobPay(); if (pay > 0) { const double owed = S.lien; Earn(S, pay); g->Say(owed > S.lien ? FString::Printf(TEXT("Rosa paid %s cr. %s cr of it went to the debt"), *Num(pay), *Num(owed - S.lien)) : FString::Printf(TEXT("Rosa paid you %s cr"), *Num(pay))); } g->Sound(TEXT("Good"), .7f); JobN++; if (JobN >= NJobs) { JobN = Over; Dawn = 5.2; } g->SaveGame(); } return; }
+   const double pay = JobPay(); if (pay > 0) { const double owed = S.lien; Earn(S, pay); g->Say(owed > S.lien ? FString::Printf(TEXT("Rosa paid %s cr. %s cr of it went to the debt"), *Num(pay), *Num(owed - S.lien)) : FString::Printf(TEXT("Rosa paid you %s cr"), *Num(pay))); } g->Sound(TEXT("Good"), .7f); if (S.queueJob) { S.queueJob = 0; S.queueOrder = false; } JobN++; if (JobN >= NJobs) { JobN = Over; Dawn = 5.2; } g->SaveGame(); } return; }
 	const V3 rock = g->Rocks.Num() ? g->Rocks[0].Mesh->GetComponentLocation() : Here; const double far_ = V3::Dist(p->GetActorLocation(), rock) / 100 - g->S.sites[0].radius, ang = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(V3::DotProduct(p->Fore(), (rock - p->GetActorLocation()).GetSafeNormal()), -1., 1.))); auto nag = [&](double s, const TCHAR* v, const TCHAR* t) { if (Since > s && CurT < 0 && Queue.IsEmpty()) { Since = 0; Tell(v, t); } };
 	if (B < 8 && far_ > 420) { p->Vel *= .2; p->SetActorLocation(Here + (p->GetActorLocation() - Here).GetSafeNormal() * 16000); Tell(TEXT("G20"), TEXT("Not that way. Turn round, the work is behind you.")); }
 	g->S.fuel = FMath::Max(g->S.fuel, 3.); g->S.sites[0].tonnes = FMath::Max(g->S.sites[0].tonnes, 40.); if (B < 9) g->S.hull = FMath::Max(g->S.hull, .6);
@@ -660,7 +660,7 @@ FString Story::Job() {
    if (!Has(s, U::Smelting)) return TEXT("Buy Smelting under Factory.");
    if (!Has(s, U::Netting)) return TEXT("Buy Debris nets under Defence before fitting Outposts.");
    if (Rank(s, Rock::Monolith) < 1) return TEXT("Mine a monolith to reach rank 1 before buying Outposts.");
-   return TEXT("Buy Outposts under Defence for 40,000 cr and three frames.");
+   return TEXT("Buy Outposts under Defence for 40,000 cr and one frame.");
   }
   if (s.cash < RigCost || s.store[int(Item::Frame)] < 3 || s.store[int(Item::Motor)] < 1)
    return TEXT("Keep 30,000 cr, three frames and one motor in the yard for the rig.");
@@ -679,7 +679,7 @@ FString Story::Job() {
 	TEXT("Number eleven sits in the shadow of a dead moonlet. Your lamps come up by themselves. Split a piece off it and bring it home."), TEXT("Set up an outpost on a surveyed rock."), TEXT("Number fourteen lies past the last place that can hear a call for help. Deliver what the relay station needs, on the charter page."), TEXT("Sound number fourteen four times. Listen for ice behind the cap."), TEXT("Split a piece off beside the cap and bring it home to Rosa."), TEXT("Deliver the first mirror segment under Charter. Then meet Rosa to sign the water claim.")}; return JobN < NJobs ? N[JobN] : TEXT(""); }
 // Move 3,000 to the saw fitting before the iron trip and 10,000 to
 // eleven's sample before rig deployment. Both contract totals stay fixed.
-double Story::JobPay() { static const double N[] = {0, 0, 2000, 3000, 9000, 24000, 7500, 4000, 0, 6000, 0, 48000, 32000, 15000, 0, 50000, 15000, 0, 0, 90000, 0}; static_assert(UE_ARRAY_COUNT(N) == NJobs); return JobN < NJobs ? N[JobN] : 0; }
+double Story::JobPay() { static const double N[] = {0, 0, 2000, 3000, 9000, 24000, 57000, 4000, 0, 6000, 0, 48000, 32000, 15000, 0, 50000, 15000, 0, 0, 90000, 0}; static_assert(UE_ARRAY_COUNT(N) == NJobs); return JobN < NJobs ? N[JobN] : 0; }
 bool Story::Homeward() { return G.IsValid() && B < 0 && (JobN == 11 || casework::Returning(G->S,JobN)); }
 bool Story::FourKnocks() { return B < 0 && (JobN == 9 || JobN == 18 || JobN == 16); }
 FString Story::Hint() { if (!G.IsValid() || B >= 0) return FString(); switch (JobN) { case 8: case 14: case 17: case 20: case Over: return Str(Lead(G->S)); case 12: return Str(Lead(G->S, true)); default: return FString(); } }

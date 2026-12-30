@@ -42,7 +42,7 @@ struct State {
 	std::array<double, NRocks> luck{};
 	std::vector<Machine> yard; std::vector<Contract> board;
 	std::vector<Site> sites; std::vector<Wreck> wrecks; std::vector<Outpost> outposts; std::vector<Report> news;
-	std::array<bool, NRecipes> drawings{}; std::array<bool, NItems> found{}; bool queueOrder = false, reserveShare = false; int phase = 0; std::array<double, 4> given{}; int fieldsMade = 0;
+	std::array<bool, NRecipes> drawings{}; std::array<bool, NItems> found{}; int queueJob = 0; bool queueOrder = false, reserveShare = false; int phase = 0; std::array<double, 4> given{}; int fieldsMade = 0;
 	Threat threat = Threat::None; double threatAt = 45, wake = 0, dust = 0; int braceCell = -1; int threatSide = 0; double threatSize = 0; bool shut = false; int struck = 0, stopped = 0; double stolen = 0; int bright = 0, streak = 0;  // clean splits in a row, each worth 5% more ore
 
 	bool split = false; double shared = 0;  // split: the yard crew gets a fifth of your pay and works for it
@@ -118,6 +118,11 @@ bool Give(State&, int slot, double n); bool PhaseReady(const State&);
 double SharedReserve(const State&, Item);
 bool ReturnWithOre(const State&, int job, double distanceMetres); bool Advance(State&);
 bool HasInputs(const State&, const RecipeDef&);
+struct WorkshopPlan {
+ std::vector<U> plans;
+ std::vector<M> machines;
+};
+const WorkshopPlan& Workshop(int job);
 std::array<double,NItems> OrderShortfall(const State&);
 double PartnerParts(const State&);
 bool CanPartner(const State&);

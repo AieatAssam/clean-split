@@ -101,3 +101,15 @@ Run `FROM=0 TO=200 RES=1280x720 OREX="-benchmark -fps=24 -OreInquiry" tools/play
 Check each question and answer capture. Both replies must show what the player receives and the deadline. A shipment that completes the first material on the current order brings a second report. A new interview should remember the preceding decision. The pilot signs for the city or Water and Power, then opens the archive to check the outcome. The ordinary pilot leaves correspondence alone.
 
 The rules tests cover all sixteen reply combinations with each of the three water holders, including a save and reload after each answer. They also check incomplete deliveries, malformed records and attempts to claim a reward twice.
+
+### Packaged factory route on Mac
+
+Seed 4242, Shipping, 1280 × 720 offscreen, audio disabled. Each run started with an empty save and ended with a signed claim. The pilot supplied four full orders, launched the sail and installed the rig without a rescue, emergency fuel or ore top-up. Times below use the game clock. The frame counters use wall time.
+
+| Build | Trips | Time | Clean / attempts | Flight frames over 50 ms | Dock | Film | Fade |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 26123009 | 47 | 73m 22s | 120 / 151 | 28 | 2 | 6 | 1 |
+| 26123010 | 40 | 61m 17s | 122 / 143 | 67 | 1 | 12 | 0 |
+| 26123011 | 43 | 66m 30s | 117 / 141 | 87 | 15 | 8 | 0 |
+
+Build 26123011 recorded p99 frame times of 16.4 ms in flight, 16.3 ms at dock and 16.2 ms in film. The worst dock frame took 463.6 ms during the Mirror job, including a 228.5 ms render thread sample. Capture a Metal trace around the last delivery legs and the earlier sail job before attributing the stalls to a particular rendering operation. Restoring the earlier rock worker settings did not consistently reduce the hitch count.

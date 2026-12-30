@@ -170,6 +170,7 @@ static bool LatePlay(float Dt) {  // -OreFrom=191: ships and a named rock. 192: 
 		case 13: { static int q = 0; static const TCHAR* Pq[] = {TEXT("Workshop"), TEXT("wFactory"), TEXT("u Second yard"), TEXT("Choose what it makes"), TEXT("Set the line")}, *Kq[] = {TEXT("Deck"), TEXT("cat Second yard"), TEXT("Set the line")}; const bool walk = Hnd == EHand::Pad; const TCHAR** Q = walk ? Pq : Kq;  /* two ways to the same page */ if (q < (walk ? 5 : 3)) { if (at > .9 && Choose(Q[q])) { q++; at = 0; } } else must(S.line >= 0, TEXT("the second yard is making something"), TEXT("line")); break; }
 		case 14: go(TEXT("Works")); break; case 15: go(TEXT("p Vesta Tether")); break; case 16: go(TEXT("Deliver")); break; case 17: must(WorkReady(S, 1), TEXT("the braid took it all, strand by strand"), TEXT("delivered")); break; case 18: go(TEXT("Raise the stage")); break; case 19: must(S.works[1].stage == 2, TEXT("the stage is raised"), TEXT("raised")); break; default: return stop(); } return true;
 }
+#include "FactoryRun.inl"
 #include "Earned.inl"
 // Isolated equipment fixture. Use the same keyboard, pad and touch events as flight.
 static bool CheckSupplies() {
@@ -218,6 +219,7 @@ static bool CheckSupplies() {
 }
 
 void RunDrive(float Dt) {
+ static const bool own = FParse::Param(FCommandLine::Get(), TEXT("OreOwnYard"));
  static const bool earned = FParse::Param(FCommandLine::Get(), TEXT("OreEarned"));
 	if (!Live || !G.IsValid() || !P.IsValid()) return;
 	WallFrames(false);
@@ -294,6 +296,15 @@ void RunDrive(float Dt) {
       if (earned) {
        if (FParse::Param(FCommandLine::Get(),TEXT("OreUnassisted")))
         Must(!S.receivedAid && !S.rescues,TEXT("no emergency fuel, ore top-ups or rescues"));
+       if (own) {
+        Must(FullOrders == (1 << NPhases)-1,TEXT("all four full orders supplied without sharing"));
+        std::array<double,NItems> bill{};
+        for (const auto& phase : Phases) for (auto q : phase.need) bill[int(q.item)] += q.n;
+        for (auto q : SailNeed(0)) bill[int(q.item)] += q.n;
+        for (int i = 0; i < NItems; ++i) if (bill[i] > 0)
+         Must(S.made[i] >= bill[i],*FString::Printf(TEXT("produced %.1f of %.1f %s"),S.made[i],bill[i],*Str(Items[i].name)));
+        Note(FString::Printf(TEXT("releases %d clean %d burst %d"),S.cracks,S.clean,S.bursts));
+       }
        Must(!Bad && S.phase == NPhases && S.sails && !S.outposts.empty() && S.water, TEXT("earned campaign complete"));
        Note(FString::Printf(TEXT("finished in %d trips with %d clean splits, %.0f cr and %.0f owing"), S.book.trips, S.clean, S.cash, S.lien));
       }
@@ -315,7 +326,14 @@ void RunDrive(float Dt) {
    if (part == 0 && SScreen::Tab != PHome) { Choose(TEXT("Yard 3")); return; }
    if (part == 1 || part == 3) {
     Snap(part == 1 ? TEXT("question") : TEXT("answer"));
-    if (part == 3) Must(S.inquiry[file] == way, TEXT("investigation answer recorded"));
+    if (part == 3) {
+     Must(S.inquiry[file] == way, TEXT("investigation answer recorded"));
+     // Sell correspondence rewards before planning. No gifted parts go into the builds.
+     if (own && reverse && file < 3) {
+      constexpr Item rewards[] = {Item::Circuit, Item::Motor, Item::Magnet};
+      Sell(S,rewards[file],file == 2 ? 4 : 2);
+     }
+    }
     ++part; wait = All + .6; return;
    }
    if (Choose(part == 0 ? TEXT("leadOpen") : part == 2 ? (way == 1 ? TEXT("leadA") : TEXT("leadB")) : TEXT("leadBack"))) {
@@ -368,6 +386,7 @@ void RunDrive(float Dt) {
    if (!EarnedDock(j)) {
     if (step == 2 && j != 12) Snap(TEXT("share"));
     if (j == 12) seq({TEXT("Awning"), TEXT("Send the sail")});
+    else if (own) seq({TEXT("Charter"), TEXT("cTo build"), TEXT("Finish the works")});
     else seq({TEXT("Charter"), TEXT("cShare"), TEXT("Share build")});
    }
    return;
@@ -504,15 +523,19 @@ void RunDrive(float Dt) {
 	{ static const bool swap = FParse::Param(FCommandLine::Get(), TEXT("OreSwap")); static const EHand first = Hnd; static double at = 0; static int n = 0; if (swap && P->Mode == EMode::Flying && All - at > (P->bCrack ? 2.5 : 9)) { at = All; Idle(); holding = false; Hnd = Hnd == EHand::Pad ? first : EHand::Pad; if (n++ < 40) Note(FString::Printf(TEXT("now holding %s, crack %d, strain %.2f"), Hnd == EHand::Pad ? TEXT("pad") : TEXT("the other"), int(P->bCrack), P->Crack.strain)); return; } }
 	// in flight: do what the prompt says
 	FlewAt = All; static EMode mode = EMode::Docked; if (mode != P->Mode) { mode = P->Mode; Note(FString::Printf(TEXT("mode %d fuel %.2f near %d hold %.1f"), int(mode), S.fuel, P->Near, Load(S))); } FStep s = P->Next();
- if (earned && b < 0 && P->Mode == EMode::Flying && P->Near >= 0) {
+ if (earned && b < 0 && P->Mode == EMode::Flying) {
   static double cargo = -1;
-  if (cargo != Load(S)) { cargo = Load(S); Stuck = 0; }
+  // Boil-off decreases weight every frame. Only a catch advances the trip.
+  if (Load(S) > cargo + .01 || Load(S) < cargo - 1.) { cargo = Load(S); Stuck = 0; }
   if (Stuck > 27 && j >= 3 && s.Act == EAct::Sound && !P->bCrack && Load(S) < .1) {
    // Approach a different face if the centre has been cut away.
    if (FMath::Fmod(Stuck, 10.) < .8) { Move(.45f); return; }
   }
   if (Stuck > 30 && FMath::Fmod(Stuck, 10.) < Dt) Note(FString::Printf(TEXT("prompt %s cargo %.1f knocks %d"), *s.Text, Load(S), P->Crack.soundings));
-  if (Stuck > 40 && Load(S) > 0 && j >= 3 && !P->Heating) { Idle(); Tap(EAct::Home); return; }
+  if (Stuck > 38 && j >= 3 && !P->Heating && s.Act != EAct::Use && s.Act != EAct::Rig &&
+      (Load(S) > 0 || (own && S.queueOrder))) {
+   Idle(); holding = false; Tap(EAct::Home); return;
+  }
  }
  if (earned && P->Mode == EMode::Flying && P->Near >= 0 && S.sites[P->Near].tonnes < 1 && !P->bCrack && s.Act == EAct::Chart)
   s = {EAct::Home, TEXT("Fly home"), false};
@@ -524,7 +547,19 @@ void RunDrive(float Dt) {
 	// the Tern: before the work, look across the field and listen to two rocks that are out of a common knock's reach
 	{ static int far = 0; static double since = 0; if (P->Worn == 3 && !Story::On() && far < 2 && !P->bCrack && !P->Work) { int k = -1; double bd = 9e4; for (int i = 0; i < int(S.sites.size()) && i < G->Rocks.Num(); i++) { const double d = FVector::Dist(G->SitePos(i), P->GetActorLocation()); if (i != P->Near && S.sites[i].heard == 0 && d < bd) { bd = d; k = i; } } static int on = -1; if (on >= 0 && S.sites[on].heard > 0) { on = -1; far++; Snap(TEXT("ear")); return; } if (on < 0 && k >= 0) { on = k; since = All; Note(FString::Printf(TEXT("turning to rock %d, %.0f m off"), k, bd / 100)); } if (on >= 0) { if (All - since > 25) { far = 9; Bad++; Note(TEXT("FAIL the Tern got no echo from a far rock")); } Move(0); Do(EAct::Cut, false); if (Turn(G->SitePos(on), Dt) < 3 && s.Act == EAct::Sound && s.Text.StartsWith(TEXT("Listen"))) Tap(EAct::Sound); return; } far = 9; } }
 	Do(EAct::Catch, false); const double off = Turn(at, Dt); static double lead = 0; const bool cut = s.Act == EAct::Cut && s.Hold, let = !s.Text.IsEmpty() && s.Text == TEXT("Let go"); if (b != 5 && !Story::On()) { }
-	if (static const bool close = FParse::Param(FCommandLine::Get(), TEXT("OreClose")); close) P->Work = true; if (P->bCrack && holding) { const double to = Wrong ? 1.2 : P->Crack.est; const bool go = P->Crack.strain >= to || let; Do(EAct::Cut, !go || Wrong); if (P->Crack.twin && !Wrong) { const bool rest = !go && P->Crack.strain2 > P->Crack.strain + .012; if (Hnd == EHand::Touch) { bool hit = false; for (const auto& k : Input::Glass()) if (k.Act == EAct::Rest) { Touch(0, rest, FVector2D(k.At.X, k.At.Y)); hit = true; } if (!hit) Touch(0, false, Tip[0]); } else Do(EAct::Rest, rest); static double pic = 0; if (P->Crack.strain > P->Crack.est * .6 && All - pic > 12) { pic = All; Snap(TEXT("arms")); } } if (P->Crack.wedged && !Wrong && !go) { static double hop = 0; const int low = LowWedge(P->Crack); const bool move = P->GripWay == 2 && P->Crack.at != low && P->Crack.wedge[P->Crack.at] > P->Crack.wedge[low] + .05; if (All - hop > .09) { hop = All; static bool dn = false; dn = move && !dn; if (Hnd == EHand::Touch) { bool hit = false; for (const auto& k : Input::Glass()) if (k.Act == EAct::Rest) { Touch(0, dn, FVector2D(k.At.X, k.At.Y)); hit = true; } if (!hit) Touch(0, false, Tip[0]); } else Do(EAct::Rest, dn); } } static double wq = 0; if (P->GripWay == 2 && P->Crack.wedged && All - wq > .7) { wq = All; const auto& w = P->Crack.wedge; Note(FString::Printf(TEXT("wedges %.2f %.2f %.2f %.2f %.2f, on %d, shift %.2f"), w[0], w[1], w[2], w[3], w[4], P->Crack.at + 1, P->Crack.shift)); } static double wp = 0; if (P->GripWay && All - wp > 2.4) { wp = All; Snap(TEXT("auk")); } if (go && !Wrong) { holding = false; Tapped = All; } return; } holding = false; if (!cut) Do(EAct::Cut, false);
+	if (static const bool close = FParse::Param(FCommandLine::Get(), TEXT("OreClose")); close) P->Work = true; if (P->bCrack && holding) { const double to = Wrong ? 1.2 : P->Crack.est; bool go = P->Crack.strain >= to || let;
+ if (own && j >= 8 && P->Crack.surge > 0) {
+  // Vary the delay after the visible cue. Never read the true release bounds.
+  static double cueAt = -1;
+  if (!go) cueAt = -1;
+  else {
+   if (cueAt < 0) cueAt = All;
+   const double delay = .070 + .011 * ((S.cracks * 7) % 9);
+   go = All - cueAt >= delay;
+   if (go) cueAt = -1;
+  }
+ }
+  Do(EAct::Cut, !go || Wrong); if (P->Crack.twin && !Wrong) { const bool rest = !go && P->Crack.strain2 > P->Crack.strain + .012; if (Hnd == EHand::Touch) { bool hit = false; for (const auto& k : Input::Glass()) if (k.Act == EAct::Rest) { Touch(0, rest, FVector2D(k.At.X, k.At.Y)); hit = true; } if (!hit) Touch(0, false, Tip[0]); } else Do(EAct::Rest, rest); static double pic = 0; if (P->Crack.strain > P->Crack.est * .6 && All - pic > 12) { pic = All; Snap(TEXT("arms")); } } if (P->Crack.wedged && !Wrong && !go) { static double hop = 0; const int low = LowWedge(P->Crack); const bool move = P->GripWay == 2 && P->Crack.at != low && P->Crack.wedge[P->Crack.at] > P->Crack.wedge[low] + .05; if (All - hop > .09) { hop = All; static bool dn = false; dn = move && !dn; if (Hnd == EHand::Touch) { bool hit = false; for (const auto& k : Input::Glass()) if (k.Act == EAct::Rest) { Touch(0, dn, FVector2D(k.At.X, k.At.Y)); hit = true; } if (!hit) Touch(0, false, Tip[0]); } else Do(EAct::Rest, dn); } } static double wq = 0; if (P->GripWay == 2 && P->Crack.wedged && All - wq > .7) { wq = All; const auto& w = P->Crack.wedge; Note(FString::Printf(TEXT("wedges %.2f %.2f %.2f %.2f %.2f, on %d, shift %.2f"), w[0], w[1], w[2], w[3], w[4], P->Crack.at + 1, P->Crack.shift)); } static double wp = 0; if (P->GripWay && All - wp > 2.4) { wp = All; Snap(TEXT("auk")); } if (go && !Wrong) { holding = false; Tapped = All; } return; } holding = false; if (!cut) Do(EAct::Cut, false);
 	if (cut || (P->bCrack && P->Crack.soundings >= 3 && s.Text.IsEmpty())) { if (off < 4 && All - Tapped > .8) { Do(EAct::Cut, true); holding = true; } return; } (void)lead; (void)piece;
 	switch (s.Act) { case EAct::Move: Move(b == 10 ? -1 : off < 12 ? .8f : 0); break; case EAct::Stop: Move(0); Do(EAct::Stop, true); break; case EAct::Sound: Move(0); Do(EAct::Stop, false); if (dist > skin + 5600) Move(.5f); else if (off < 5) { if (Hnd == EHand::Touch && Finger[1]) { if (All - Tapped > .15) Touch(1, false, Tip[1]); } else Tap(EAct::Sound); } break; case EAct::None: Move(0); break; case EAct::Look: break; default: Move(0); if (Hnd == EHand::Touch && Finger[1]) { if (All - Tapped > .15) Touch(1, false, Tip[1]); } else if (T > 1.5) Tap(s.Act); }
 }

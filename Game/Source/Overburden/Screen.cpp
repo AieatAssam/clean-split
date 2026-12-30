@@ -663,11 +663,31 @@ void SScreen::Charter() {
  }
  if (sub == 4) {
   if (S.phase >= NPhases) { Wrap(x,y,w,TEXT("Charter complete."),K.Body,Enamel); return; }
-  y = Wrap(x,y,w,Str(Phases[S.phase].name),K.Head,Enamel) + K.Pad;
-  y = Wrap(x,y,w,TEXT("Finish current batches, then make only what this order needs. Auto-sales pause. Deliver under To build."),K.Body,Dim) + K.Pad;
+  const FString title = S.queueJob ? Story::JobName() : Str(Phases[S.phase].name);
+  y = Wrap(x,y,w,title,K.Head,Enamel) + K.Pad;
+  y = Wrap(x,y,w,TEXT("Queue speed: 36× docked, 18× in flight. Auto-sales pause."),K.Body,Dim) + K.Pad;
   const auto missing = OrderShortfall(S);
   Begin(TEXT("shortfall"), x, y, w, bot - y - K.Btn - K.Pad);
   y -= Roll.FindRef(ListKey);
+  const int job = Story::At();
+  if (!Workshop(job).plans.empty()) {
+   if (Btn(x,y,w,K.Btn,S.queueJob ? TEXT("Queue charter only") : TEXT("Queue job parts and equipment"),true,true,FString(),TEXT("jobQueue"))) {
+    S.queueJob = S.queueJob ? 0 : job;
+    S.queueOrder = true;
+    G->SaveGame();
+   }
+   y += K.Btn + K.Pad;
+  }
+  const auto& plan = Workshop(S.queueJob);
+  for (U u : plan.plans) if (!Has(S,u)) {
+   const auto& unlock = Unlocks[int(u)];
+   y = Wrap(x,y,w,TEXT("Unlock ") + Str(unlock.name) + TEXT("    ") + Much(unlock.part,unlock.parts),K.Label,Enamel) + K.Pad * .35f;
+  }
+  for (M type : plan.machines) {
+   bool built = false;
+   for (const auto& m : S.yard) built |= m.type == type;
+   if (!built) y = Wrap(x,y,w,TEXT("Build ") + Str(Machines[int(type)].name),K.Label,Enamel) + K.Pad * .35f;
+  }
   bool listed = false;
   for (int i = 0; i < NItems; ++i) if (missing[i] > 1e-6) {
    listed = true;
@@ -685,7 +705,7 @@ void SScreen::Charter() {
   if (!listed) y = Wrap(x,y,w,PhaseReady(S) ? TEXT("Collect payment under To build.") : TEXT("All materials are in store or in production."),K.Label,Sky);
   End(y);
   if (Btn(x,bot-K.Btn,w,K.Btn,S.queueOrder ? TEXT("Stop queue") : TEXT("Queue this order"),S.queueOrder || listed,true,FString(),TEXT("orderQueue"))) {
-   S.queueOrder = !S.queueOrder;
+   S.queueJob = 0; S.queueOrder = !S.queueOrder;
    G->SaveGame();
   }
   return;

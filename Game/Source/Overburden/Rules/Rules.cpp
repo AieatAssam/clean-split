@@ -97,7 +97,7 @@ Crack BeginCut(State& s, const Site& site, int job) {
     const bool paired = c.twin || c.wedged;
     c.surge = paired ? 0. : .65 + .8 * grain + .45 * progress;
     const double rate = (.7 + .6 * mid) * (1 + c.surge) / d.hardness;
-    const double seconds = (.40 - .18 * progress) * (1 + (.5 - grain) * .5 * progress) * (c.rock == Rock::Rubble ? 1. : .85);
+    const double seconds = std::max(.135, (.40 - .235 * progress) * (1 + (.5 - grain) * .5 * progress) * (c.rock == Rock::Rubble ? 1. : .85));
     const double half = paired ? d.half * (.75 - .2 * progress)
         : std::clamp(.5 * seconds * rate, .017, .057);
     c.lo = mid - half * skill;
@@ -236,7 +236,12 @@ Piece Assay(State& s, Site& site, double t, Release how, bool* bright, CutBonus 
 	return a;
 }
 double Take(State& s, const Piece& p, bool drone) {
-	auto q = p; if (Has(s, U::TrimSaw)) q[0] *= .25; if (Fitted(s, 1, 1)) q[0] *= .5; double t = 0; for (double& x : q) { x *= drone ? DroneYield : 1; t += x; }
+	auto q = p;
+    if (Has(s,U::TrimSaw)) {
+        // While filling a block order, keep the required stone and trim only surplus.
+        const double need = s.queueOrder && s.phase == 1 ? OrderShortfall(s)[0] : 0.;
+        q[0] -= .75 * std::clamp(q[0] + s.hold[0] - need,0.,q[0]);
+    } if (Fitted(s, 1, 1)) q[0] *= .5; double t = 0; for (double& x : q) { x *= drone ? DroneYield : 1; t += x; }
 	double room = std::max(0., HoldCap(s) - Load(s)), took = 0; for (int i = NRaw - 1; i >= 0; i--) { double n = std::min(q[i], room); s.hold[i] += n; s.mined[i] += n; room -= n; took += n; } return t > 0 ? took / t : 0;  // richest first
 }
 // ---------------------------------------------------------------- yard
@@ -268,7 +273,10 @@ bool RecipeAllowed(const State& s, int r) {
 	switch (Recipes[r].out) { case Item::Relief: case Item::Coolant: case Item::Round: return Has(s, U::SupplyRelief); case Item::Kick: case Item::Patch: case Item::Foam: return Has(s, U::SupplyField); default: return true; }
 }
 bool SetRecipe(State& s, int i, int r) { auto& m = s.yard[i]; if (r < 0 || r >= int(Recipes.size()) || Recipes[r].at != m.type || !RecipeAllowed(s, r)) return false; if (m.has) for (auto q : Recipes[m.recipe].in) s.store[int(q.item)] += q.n; m.recipe = r; m.done = 0; m.has = false; return true; }
-double Pace(const State& s, M t) { return (s.split ? 1 + CrewSpeed : 1) * (Fitted(s, 5, 2) ? 15. / 14 : 1) * (1 + Has_(s, Perk::Crew) + s.runs[size_t(t)]) * (t == M::Smelter || t == M::GlassFurnace || t == M::SinterPress || t == M::Retort ? 1 + .10 * Stage(s, 0) : 1); }
+double Pace(const State& s, M t) {
+ // The dock crew can tend queued batches in person between flights.
+ const double shift = s.queueOrder && s.phase < NPhases ? (s.book.home ? 36. : 18.) : 1.;
+ return shift * (s.split ? 1 + CrewSpeed : 1) * (Fitted(s, 5, 2) ? 15. / 14 : 1) * (1 + Has_(s, Perk::Crew) + s.runs[size_t(t)]) * (t == M::Smelter || t == M::GlassFurnace || t == M::SinterPress || t == M::Retort ? 1 + .10 * Stage(s, 0) : 1); }
 double StoreCap(const State& s) { double c = 0; for (const auto& m : s.yard) c += Machines[int(m.type)].store; return c + Has_(s, Perk::Store); }
 double Stored(const State& s) { double t = 0; for (int i = 0; i < int(Item::Frame); i++) t += s.store[i]; return t; }  // parts sit on racks, bulk fills silos
 static bool Near(const State& s, int i, M t, int gap) { for (const auto& o : s.yard) if (o.type == t && o.health > .3 && Touch(s.yard[i], o, gap)) return true; return false; }
@@ -348,6 +356,18 @@ double SharedReserve(const State& s, Item item) {
 // Only suggest a return when this load closes the gap. Account for a hot
 // cutter on the flight home, docking and a few seconds of manoeuvring.
 bool ReturnWithOre(const State& s, int job, double distanceMetres) {
+ // A partially filled hold is enough when the entire remaining bill can run.
+ if (s.queueOrder && !s.reserveShare && Load(s) > 0) {
+  const auto need = OrderShortfall(s);
+  const double share = std::clamp((StoreCap(s) - Stored(s)) / Load(s),0.,1.);
+  bool any = false;
+  for (int i = 0; i < NRaw; ++i) if (need[i] > 1e-6) {
+   const double keep = Item(i) == Item::Ice || Item(i) == Item::Ammonia ? .94 : 1.;
+   if (s.hold[i] * share * keep < need[i]) return false;
+   any = true;
+  }
+  return any;
+ }
  Stack goal{};
  if (job == 5 && !Has(s,U::Smelting)) {
   const auto& plans = Unlocks[int(U::Smelting)];
@@ -399,11 +419,27 @@ static bool StartBatch(State& s, const RecipeDef& r) {
 }
 // Work back from finished goods to ore, rounding up whole batches. Credit
 // each unit in stock or in a running machine once, even across shared inputs.
+const WorkshopPlan& Workshop(int job) {
+ static const WorkshopPlan empty;
+ switch (job) {
+ case 8: { static const WorkshopPlan p{{U::Fabrication,U::GlassWorks}, {M::Fabricator,M::GlassFurnace}}; return p; }
+ case 12: { static const WorkshopPlan p{{U::Storage,U::Electrolysis,U::Polymers}, {M::Silo,M::PolymerReactor}}; return p; }
+ case 13: { static const WorkshopPlan p{{U::Netting,U::Decoys}, {M::Decoy}}; return p; }
+ case 14: { static const WorkshopPlan p{{U::Sintering,U::Assembling}, {M::SinterPress,M::Assembly}}; return p; }
+ case 16: { static const WorkshopPlan p{{U::Outposts}, {}}; return p; }
+ case 20: { static const WorkshopPlan p{{U::Separation}, {M::Separator}}; return p; }
+ default: return empty;
+ }
+}
 std::array<double,NItems> OrderShortfall(const State& s) {
  std::array<double,NItems> missing{};
  if (s.phase >= NPhases) return missing;
  auto free = s.store;
- for (auto part : {Item::Frame, Item::Motor}) free[int(part)] = std::max(0., free[int(part)] - ReservedStock(s,part));
+ if (s.reserveShare) {
+  const auto item = Shared[s.phase].ore.item;
+  free[int(item)] = std::max(0.,free[int(item)] - SharedReserve(s,item));
+ }
+ if (s.queueJob != 16) for (auto part : {Item::Frame, Item::Motor}) free[int(part)] = std::max(0., free[int(part)] - ReservedStock(s,part));
  for (const auto& m : s.yard) if (m.recipe >= 0 && m.has) {
   const auto& r = Recipes[m.recipe];
   free[int(r.out)] += r.n;
@@ -423,9 +459,32 @@ std::array<double,NItems> OrderShortfall(const State& s) {
   }
   missing[i] = -free[i];
  };
+ if (s.queueJob) {
+  const auto& plan = Workshop(s.queueJob);
+  for (U u : plan.plans) if (!Has(s,u)) {
+   const auto& d = Unlocks[int(u)];
+   require(require,d.part,d.parts);
+  }
+  for (M type : plan.machines) {
+   if (std::any_of(s.yard.begin(),s.yard.end(),[&](const Machine& m){return m.type == type;})) continue;
+   const auto& d = Machines[int(type)];
+   require(require,Item::Frame,d.frames);
+   require(require,Item::Circuit,d.circuits);
+   require(require,Item::Motor,d.motors);
+  }
+  if (s.queueJob == 16 && s.outposts.empty()) {
+   require(require,Item::Frame,3);
+   require(require,Item::Motor,1);
+  }
+  if (s.queueJob == 12 && !s.sails) {
+   const auto sail = SailNeed(0);
+   for (int k = 0; k < 4; ++k) require(require,sail[k].item,sail[k].n - s.sailGiven[k]);
+  }
+ }
  // The charter queue must keep repair steel available after a raid.
  if (std::any_of(s.yard.begin(), s.yard.end(), [](const Machine& m) { return m.health < .35; }))
   require(require, Item::Steel, 1.5);
+ if (s.queueJob == 12 || s.queueJob == 13 || s.queueJob == 16) return missing;
  for (int k = 0; k < 4; ++k) {
   auto q = Phases[s.phase].need[k];
   if (q.n > s.given[k]) require(require, q.item, q.n - s.given[k]);
@@ -447,13 +506,18 @@ void Tick(State& s, double dt) {
             s.out.vented += before - mass;
         }
     }
-    int n = int(s.yard.size()); std::vector<char> live(n, 0); std::vector<int> q;
+    int n = int(s.yard.size());
+    // Transit may tick many times per frame. Reuse scratch storage per worker.
+    thread_local std::vector<char> live, on;
+    thread_local std::vector<int> q;
+    thread_local std::vector<double> cool;
+    live.assign(n,0); q.clear();
 	for (int i = 0; i < n; i++) if (s.yard[i].type == M::Hopper) { live[i] = 1; q.push_back(i); }
 	auto carries = [&](int i) { M t = s.yard[i].type; return t == M::Conveyor || t == M::Hopper || t == M::Silo; };
 	for (size_t k = 0; k < q.size(); k++) if (carries(q[k])) for (int j = 0; j < n; j++) if (!live[j] && Touch(s.yard[q[k]], s.yard[j], 0)) { live[j] = 1; q.push_back(j); }
 	const bool queue = s.queueOrder && s.phase < NPhases;
  auto pending = queue ? OrderShortfall(s) : std::array<double,NItems>{};
- double make = 0, use = 0; std::vector<char> on(n, 0); std::vector<double> cool(n, 0);
+ double make = 0, use = 0; on.assign(n,0); cool.assign(n,0);
 	for (int i = 0; i < n; i++) {
 		auto& m = s.yard[i]; const auto& d = Machines[int(m.type)]; m.rate = 0; m.heatLink = m.waterLink = m.slagLink = m.dustPenalty = false; m.busScale = 1; m.why = ""; if (m.health < .35) { m.why = "Damaged"; continue; } if (s.shut && m.type != M::Radiator && m.type != M::Conveyor && d.power < 0) { m.why = "Shut down"; continue; }
 		if (d.power > 0) { make += d.power * (m.type == M::Solar && s.dust > 0 && !Near(s, i, M::Fence, 5) ? .5 : 1) * (m.type == M::Solar ? 1 + .25 * Stage(s, 0) : 1); on[i] = 1; m.rate = 1; continue; }
@@ -735,7 +799,7 @@ bool Give(State& s, int k, double n) {
 	if (s.phase >= NPhases || k < 0 || k > 3) return false; auto q = Phases[s.phase].need[k]; n = std::min({n, q.n - s.given[k], s.store[int(q.item)]}); if (n <= 0) return false; s.supplied += n * Items[int(q.item)].price; s.store[int(q.item)] -= n; s.given[k] += n; return true;
 }
 bool PhaseReady(const State& s) { if (s.phase >= NPhases) return false; for (int k = 0; k < 4; k++) if (s.given[k] + 1e-6 < Phases[s.phase].need[k].n) return false; return true; }
-static bool FinishPhase(State& s, double fee) { s.queueOrder = s.reserveShare = false; Earn(s, fee); s.news.push_back({std::string(Phases[s.phase].name) + " finished. " + Phases[s.phase].what, s.hours}); s.phase++; Fresh(s); s.given.fill(0); if (s.phase < NZones) MakeField(s, s.phase); return true; }
+static bool FinishPhase(State& s, double fee) { s.queueJob = 0; s.queueOrder = s.reserveShare = false; Earn(s, fee); s.news.push_back({std::string(Phases[s.phase].name) + " finished. " + Phases[s.phase].what, s.hours}); s.phase++; Fresh(s); s.given.fill(0); if (s.phase < NZones) MakeField(s, s.phase); return true; }
 bool Advance(State& s) { return PhaseReady(s) && FinishPhase(s, Phases[s.phase].reward); }
 // Credit parts already delivered. The partner keeps other deliveries on site.
 double PartnerParts(const State& s) {
@@ -1212,7 +1276,7 @@ const char* CanMount(const State& s, int b, int w) {
 bool Mount(State& s, int b, int w) { if (CanMount(s, b, w)) return false; if (s.way[b]) s.cash -= Benches[b].fee; s.way[b] = w; s.fuel = std::min(s.fuel, TankCap(s)); return true; }
 // ---------------------------------------------------------------- save: named lines, so old saves survive new items
 std::string Save(const State& s) {
-	std::ostringstream o; o.precision(17); o << "overburden 1\n"; o << "n " << s.hours << ' ' << s.cash << ' ' << s.lien << ' ' << s.fuel << ' ' << s.hull << ' ' << s.toolHeat << ' ' << s.foam << ' ' << s.rng << ' ' << s.cracks << ' ' << s.clean << ' ' << s.bursts << ' ' << s.rescues << ' ' << s.filled << ' ' << s.streak << '\n'; o << "t " << int(s.threat) << ' ' << s.threatAt << ' ' << s.wake << ' ' << s.dust << ' ' << s.threatSide << ' ' << s.threatSize << ' ' << s.shut << ' ' << s.struck << ' ' << s.stopped << ' ' << s.stolen << ' ' << s.bright << '\n'; o << "h " << s.ship << ' ' << s.slabs << '\n'; o << "p " << s.phase << ' ' << s.fieldsMade << ' ' << s.given[0] << ' ' << s.given[1] << ' ' << s.given[2] << ' ' << s.given[3] << '\n'; if (s.queueOrder) o << "queue 1\n";
+	std::ostringstream o; o.precision(17); o << "overburden 1\n"; o << "n " << s.hours << ' ' << s.cash << ' ' << s.lien << ' ' << s.fuel << ' ' << s.hull << ' ' << s.toolHeat << ' ' << s.foam << ' ' << s.rng << ' ' << s.cracks << ' ' << s.clean << ' ' << s.bursts << ' ' << s.rescues << ' ' << s.filled << ' ' << s.streak << '\n'; o << "t " << int(s.threat) << ' ' << s.threatAt << ' ' << s.wake << ' ' << s.dust << ' ' << s.threatSide << ' ' << s.threatSize << ' ' << s.shut << ' ' << s.struck << ' ' << s.stopped << ' ' << s.stolen << ' ' << s.bright << '\n'; o << "h " << s.ship << ' ' << s.slabs << '\n'; o << "p " << s.phase << ' ' << s.fieldsMade << ' ' << s.given[0] << ' ' << s.given[1] << ' ' << s.given[2] << ' ' << s.given[3] << '\n'; if (s.queueOrder) o << "queue 1 " << s.queueJob << '\n';
 	for (auto& t : s.sites) o << "s " << int(t.rock) << ' ' << t.zone << ' ' << int(t.grade) << ' ' << t.x << ' ' << t.y << ' ' << t.z << ' ' << t.radius << ' ' << t.tonnes << ' ' << int(t.vein) << ' ' << t.left << ' ' << t.heard << ' ' << t.saved << ' ' << t.mark << '\n'; for (auto& w : s.wrecks) o << "w " << w.zone << ' ' << w.x << ' ' << w.y << ' ' << w.z << ' ' << w.a << ' ' << w.b << ' ' << w.done << '\n';
 	for (auto& p : s.outposts) { o << "o " << p.site << ' ' << p.shields << ' ' << p.stored << ' ' << p.health; for (double x : p.ore) o << ' ' << x; o << '\n'; } for (int i = 0; i < NRecipes; i++) if (s.drawings[i]) o << "r " << i << '\n'; for (int i = 0; i < NItems; i++) if (s.found[i]) o << "f " << i << '\n';
 	for (int i = 0; i < NItems; i++) o << "i " << i << ' ' << s.store[i] << ' ' << s.hold[i] << ' ' << s.demand[i] << ' ' << s.keep[i] << ' ' << s.made[i] << ' ' << s.mined[i] << '\n';
@@ -1256,7 +1320,7 @@ bool LoadState(State& out, const std::string& t) {
 		else if (k == "i") { l >> a; if (!ok(NItems)) return false; l >> s.store[a] >> s.hold[a] >> s.demand[a] >> s.keep[a] >> s.made[a] >> s.mined[a]; }
 		else if (k == "t") { l >> a; if (!ok(5)) return false; s.threat = Threat(a); l >> s.threatAt >> s.wake >> s.dust >> s.threatSide >> s.threatSize >> s.shut >> s.struck >> s.stopped >> s.stolen >> s.bright; }
 		else if (k == "a") { l >> s.sails >> s.supplied; for (double& x : s.sailGiven) l >> x; if (s.sails < 0 || s.sails > NSails) return false; }
-		else if (k == "queue") l >> s.queueOrder;
+		else if (k == "queue") { l >> s.queueOrder; if (int job; s.queueOrder && l >> job && !Workshop(job).plans.empty()) s.queueJob = job; }
   else if (k == "p") { l >> s.phase >> s.fieldsMade >> s.given[0] >> s.given[1] >> s.given[2] >> s.given[3]; if (s.phase < 0 || s.phase > NPhases) return false; }
 		else if (k == "s") { Site q{}; int gr = 0, v = 0; l >> a >> q.zone >> gr >> q.x >> q.y >> q.z >> q.radius >> q.tonnes >> v >> q.left >> q.heard >> q.saved; if (!(l >> q.mark)) { q.mark = 0; l.clear(); } if (!ok(NRocks) || q.zone < 0 || q.zone >= NZones || gr < 0 || gr > 2 || v < 0 || v >= NRaw) return false; q.rock = Rock(a); q.grade = Grade(gr); q.vein = Item(v); s.sites.push_back(q); }
 		else if (k == "w") { Wreck w{}; l >> w.zone >> w.x >> w.y >> w.z >> w.a >> w.b >> w.done; if (w.a < FirstAlt || w.b < FirstAlt || w.a >= NRecipes || w.b >= NRecipes) return false; s.wrecks.push_back(w); }

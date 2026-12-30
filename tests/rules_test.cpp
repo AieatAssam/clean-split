@@ -121,6 +121,56 @@ int main() {
     CHECK(!HasInputs(s,r));
    }
  }
+ { // Workshop bills consume stock before the contract can use it.
+   State s;
+   s.queueOrder = true;
+   s.queueJob = 8;
+   const double tended = Pace(s,M::Retort);
+   s.book.home = false;
+   CHECK(tended == 2 * Pace(s,M::Retort));
+   s.book.home = true;
+   auto need = OrderShortfall(s);
+   CHECK(need[int(Item::Steel)] == 10);
+   CHECK(need[int(Item::Silicate)] == 4.5);
+   s.reserveShare = true;
+   s.store[int(Item::Ice)] = 3;
+   CHECK(OrderShortfall(s)[int(Item::Ice)] == need[int(Item::Ice)]);
+   s.reserveShare = false;
+   s.store[int(Item::Ice)] = 0;
+   s.store[int(Item::Steel)] = 10;
+   s.store[int(Item::Silicate)] = 4.5;
+   s.hold[int(Item::Ice)] = 7.06;
+   CHECK(!ReturnWithOre(s,8,900));
+   s.hold[int(Item::Ice)] = 7.6;
+   CHECK(ReturnWithOre(s,8,900));
+   s.hold.fill(0);
+   s.store.fill(0);
+   State restored;
+   CHECK(LoadState(restored,Save(s)) && restored.queueJob == 8);
+   s.phase = 1;
+   s.queueJob = 12;
+   need = OrderShortfall(s);
+   CHECK(need[int(Item::Circuit)] == 2 && need[int(Item::Block)] == 0);
+   CHECK(need[int(Item::Frame)] == 2);
+   s.queueJob = 14;
+   need = OrderShortfall(s);
+   CHECK(std::abs(need[int(Item::Rock)] - 10.6) < 1e-6);
+   s.has[int(U::TrimSaw)] = true;
+   Piece stone{};
+   stone[0] = 2;
+   Take(s,stone);
+   CHECK(s.hold[0] == 2);
+   s.store[0] = 11;
+   Take(s,stone);
+   CHECK(s.hold[0] == 2.5);
+   s.phase = 2;
+   s.queueJob = 16;
+   CHECK(OrderShortfall(s)[int(Item::Frame)] == 4);
+   s.has[int(U::Outposts)] = true;
+   CHECK(OrderShortfall(s)[int(Item::Frame)] == 3);
+   s.store[int(Item::Frame)] = 3;
+   CHECK(OrderShortfall(s)[int(Item::Frame)] == 0);
+ }
  { // The beacon needs steel both directly and as an input to the frames.
    State s;
    auto need = OrderShortfall(s);

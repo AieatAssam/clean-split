@@ -5,6 +5,8 @@ static bool EarnedDock(int job) {
  static double next = 0;
  if (All < next) return true;
  next = All + .4;
+ if (FParse::Param(FCommandLine::Get(),TEXT("OreOwnYard")) &&
+     (job == 8 || job == 12 || job == 13 || job == 14 || job == 16 || job == 17 || job == 20)) return OwnDock(job);
  const auto stock = [&](Item item) { return s.store[int(item)]; };
  auto buy = [&](Item item, double need) {
   while (stock(item) + 1e-6 < need)

@@ -131,10 +131,10 @@ constexpr std::array<RecipeDef, NRecipes> Recipes{{
 struct PhaseDef { const char* name; std::array<Stack, 4> need; double reward; const char* what; };
 constexpr int NPhases = 4;
 constexpr std::array<PhaseDef, NPhases> Phases{{  // each phase opens the next region, the way a settlement extends its survey
- {"Beacon line", {{{Item::Water, 6}, {Item::Steel, 4}, {Item::Frame, 2}, None}}, 20000, "Lights the way to the Drift."},
- {"Repair dock", {{{Item::Circuit, 5}, {Item::Motor, 3}, {Item::Block, 16}, {Item::Nitrate, 2}}}, 80000, "Opens the Shade."},
- {"Relay station", {{{Item::Alloy, 7}, {Item::Magnet, 4}, {Item::Drone, 2}, {Item::Copper, 6}}}, 300000, "Reaches the Deep Field."},
- {"Ceres Mirror, first segment", {{{Item::Core, 3}, {Item::CutHead, 2}, {Item::Alloy, 18}, {Item::Glass, 48}}}, 1200000, "Lights the first square in the crater city."},
+ {"Beacon line", {{{Item::Water, 6}, {Item::Steel, 4}, {Item::Frame, 2}, None}}, 125000, "Lights the way to the Drift."},
+ {"Repair dock", {{{Item::Circuit, 3}, {Item::Motor, 2}, {Item::Block, 6}, {Item::Nitrate, 2}}}, 155000, "Opens the Shade."},
+ {"Relay station", {{{Item::Alloy, 4}, {Item::Magnet, 2}, {Item::Drone, 1}, {Item::Copper, 4}}}, 300000, "Reaches the Deep Field."},
+ {"Ceres Mirror, first segment", {{{Item::Core, 2}, {Item::CutHead, 1}, {Item::Alloy, 7}, {Item::Glass, 12}}}, 1200000, "Lights the first square in the crater city."},
 }};
 // A partner yard finishes the order for the balance of the charter fee.
 struct SharedBuild { Stack ore, part; Rock source; double fee; };
@@ -202,12 +202,12 @@ constexpr std::array<UnlockDef, NUnlocks> Unlocks{{
  {"Deep racks", Branch::Ship, true, 85000, Item::Frame, 8, Rock::Rubble, 0, u(U::HoldRacks), u(U::DropTank), "Ten more tonnes."},
  {"Home run", Branch::Ship, true, 60000, Item::Circuit, 4, Rock::Rubble, 0, u(U::DockComputer), No, "Autopilot back to the yard from anywhere."},
  {"Electrolysis", Branch::Factory, true, 10000, Item::Water, 4, Rock::Icy, 1, No, No, "Make your own propellant."},
- {"Smelting", Branch::Factory, true, 9000, Item::IronOre, 4, Rock::Rubble, 0, No, No, "Steel from nickel-iron ore."},
+ {"Smelting", Branch::Factory, true, 9000, Item::IronOre, 4, Rock::Rubble, 0, No, No, "Smelt nickel-iron into steel. Clean cuts free 50% larger pieces on ordinary rocks."},
  {"Fabrication", Branch::Factory, true, 8000, Item::Steel, 2, Rock::Rubble, 0, u(U::Smelting), No, "Build frames and circuits in your yard."},
  {"Bulk storage", Branch::Factory, true, 8000, Item::Steel, 2, Rock::Rubble, 0, u(U::Smelting), No, "Silos, so you can wait for a better price."},
  {"Glassworks", Branch::Factory, true, 6000, Item::Silicate, 3, Rock::Rubble, 0, u(U::Smelting), No, "Glass from silicate."},
- {"Sintering", Branch::Factory, true, 15000, Item::Rock, 20, Rock::Rubble, 2, u(U::Fabrication), No, "Waste rock starts paying."},
- {"Polymer chemistry", Branch::Factory, true, 14000, Item::CarbonOre, 4, Rock::Rubble, 0, u(U::Electrolysis), u(U::GlassWorks), "Polymer from carbon clay and water."},
+ {"Sintering", Branch::Factory, true, 15000, Item::Rock, 4, Rock::Rubble, 1, u(U::Fabrication), No, "Waste rock starts paying."},
+ {"Polymer chemistry", Branch::Factory, true, 14000, Item::CarbonOre, 2, Rock::Rubble, 0, u(U::Electrolysis), u(U::GlassWorks), "Polymer from carbon clay and water."},
  {"Cutting supplies", Branch::Factory, true, 20000, Item::Steel, 4, Rock::Rubble, 0, u(U::Fabrication), u(U::Electrolysis), "Make relief charges, coolant slugs and sounding rounds."},
  {"Field supplies", Branch::Factory, true, 32000, Item::Polymer, 3, Rock::Rubble, 0, u(U::Polymers), u(U::SupplyRelief), "Make kick stages, patch kits and anchor foam."},
  {"Assembly", Branch::Factory, true, 25000, Item::Circuit, 2, Rock::Rubble, 0, u(U::Polymers), u(U::Fabrication), "Motors and drones."},
@@ -228,7 +228,7 @@ constexpr std::array<UnlockDef, NUnlocks> Unlocks{{
  {"Watch posts", Branch::Defence, true, 20000, Item::Circuit, 1, Rock::Rubble, 0, u(U::Netting), No, "See trouble sooner. Light it up when it comes."},
  {"Decoy crates", Branch::Defence, true, 12000, Item::Frame, 2, Rock::Rubble, 0, u(U::Netting), No, "Let the skimmers steal something worthless."},
  {"Storm vault", Branch::Defence, true, 46000, Item::Circuit, 6, Rock::Rubble, 0, u(U::WatchPost), No, "Ride out a solar storm without shutting down."},
- {"Outposts", Branch::Defence, true, 40000, Item::Frame, 3, Rock::Monolith, 1, u(U::Smelting), u(U::Netting), "Leave a rig working on a rock you have sounded."},
+ {"Outposts", Branch::Defence, true, 40000, Item::Frame, 1, Rock::Monolith, 1, u(U::Smelting), u(U::Netting), "Leave a rig working on a rock you have sounded."},
  {"Outpost armour", Branch::Defence, true, 80000, Item::Alloy, 6, Rock::Metal, 2, u(U::Outposts), No, "Outposts take twice as many shields."},
  {"Outpost haulers", Branch::Automation, true, 120000, Item::Drone, 2, Rock::Rubble, 0, u(U::Outposts), u(U::HaulDrones), "Outposts ship ore home by themselves."},
  {"Deep ear", Branch::Ship, true, 90000, Item::Magnet, 3, Rock::Hollow, 3, u(U::FourPoint), No, "Scans show the rarity of a vein from two kilometres."},

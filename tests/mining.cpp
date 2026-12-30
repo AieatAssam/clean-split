@@ -132,7 +132,7 @@ int main() {
     assert(std::abs(loss - transport(3600, 0, false).slip.vented) < 1e-10);
     assert(transport(1, 1, false).slip.vented > loss);
     assert(transport(1, 0, true).slip.vented < loss);
-    for (int fps : {24, 60, 120}) for (int job : {0, 8}) {
+    for (int fps : {24, 30, 60, 120}) for (int job : {0, 8}) {
         int count = 0, slow = 0;
         double duration = 0;
         for (int r = 0; r < NRocks; ++r) for (int seed = 1; seed <= 50; ++seed) {
@@ -175,6 +175,7 @@ int main() {
             ++count;
         }
         std::printf("%d fps job %d: %.3f s, 250ms reaction %d/%d\n", fps, job, duration / count, slow, count);
-        assert(count && (job ? slow < count / 2 : slow > count / 2));
+        assert(count && (job ? slow < count / 10 : slow > count / 2));
+        if (job) assert(duration / count >= .14 && duration / count <= .19);
     }
 }
