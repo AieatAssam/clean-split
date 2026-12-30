@@ -6,7 +6,7 @@ class AOreGameMode; class AOrePawn; struct FStep;
 namespace Story {
 	struct FSay { FString Who, Text; float Alpha = 0; }; struct FCard { TArray<FString> Text; float Black = 1, Alpha = 1; bool Wait = false; FString Button; };
 	void Start(AOreGameMode* G, AOrePawn* P, bool Again); void Bind(AOreGameMode* G, AOrePawn* P); void Skip(); void Jump(int Beat); void Tick(float Dt); bool On(); bool Card(); const FCard& Words(); void Go(); FSay Say(); void Speak(const TCHAR* Who, const FString& Text, const TCHAR* Voice = nullptr);
-	bool Next(FStep& S); bool Can(EAct A); bool Shows(int What); bool Allow(int Page); int Points(); void Let(int How); void Sounded(); void Collected(int rock); void Push(float Dt, FVector& Vel);  // Let and Sounded: the ship tells the story what just happened
+	bool Next(FStep& S); bool Can(EAct A); bool Shows(int What); bool Allow(int Page); int Points(); void Let(int How); void Sounded(); void SeamOpened(int mark); void Push(float Dt, FVector& Vel);  // Let and Sounded: the ship tells the story what just happened
 	int Destination(); int At(); void Set(int Job); void Resume(int Job); FString Hint(); bool Homeward(); bool FourKnocks(); FString Job(); FString JobName(); bool JobCount(double& Have, double& Want, FString& Unit); double JobPay(); bool CanLaunch(); bool Flights();
 	// the claim on number fourteen: 0 not on the table, 1 open, 2 signed and still being looked at
 	int Claim(); void OpenClaim(bool First = false); void CloseClaim(); bool Waiting(); bool Asked(); void SignClaim(int Who); void Hurry(); bool Talking();  // Waiting: the form lies there unsigned. Asked: Rosa has said her piece and the names may show. Hurry: on to the next line

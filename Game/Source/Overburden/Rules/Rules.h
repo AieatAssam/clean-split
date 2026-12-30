@@ -21,6 +21,8 @@ struct Book { int trips = 0, dry = 0, row = 0; double load = 0, usual = 0, from 
 struct LifeJob { int row = -1; double have = 0, until = 0; };
 constexpr int InquiryCount = 4;
 struct State {
+ int sampleMark = 0;
+ bool sampleDelivered = false;
  int backer = 0, freeRepairs = 0, relayReply = 0;
  double lienPauseLeft = 0, relayUntil = 0, metered = 0;
  std::array<int,3> standing{};
@@ -35,7 +37,7 @@ struct State {
 	std::vector<Machine> yard; std::vector<Contract> board;
 	std::vector<Site> sites; std::vector<Wreck> wrecks; std::vector<Outpost> outposts; std::vector<Report> news;
 	std::array<bool, NRecipes> drawings{}; std::array<bool, NItems> found{}; bool queueOrder = false; int phase = 0; std::array<double, 4> given{}; int fieldsMade = 0;
-	Threat threat = Threat::None; double threatAt = 45, wake = 0, dust = 0; int threatSide = 0; double threatSize = 0; bool shut = false; int struck = 0, stopped = 0; double stolen = 0; int bright = 0, streak = 0;  // clean splits in a row, each worth 5% more ore
+	Threat threat = Threat::None; double threatAt = 45, wake = 0, dust = 0; int braceCell = -1; int threatSide = 0; double threatSize = 0; bool shut = false; int struck = 0, stopped = 0; double stolen = 0; int bright = 0, streak = 0;  // clean splits in a row, each worth 5% more ore
 
 	bool split = false; double shared = 0;  // split: the yard crew gets a fifth of your pay and works for it
 	int sails = 0; std::array<double, 4> sailGiven{}; double supplied = 0;  // supplied: list value of everything ever sold, handed over or built in
@@ -117,6 +119,8 @@ bool Salvage(State&, int wreck, bool first); const char* CanSettle(const State&,
 bool GiveSail(State&, int slot, double n); bool SailReady(const State&); double SailReward(int k); double SailReward(const State&); bool LaunchSail(State&);  // SailReward(s): what the next sail pays now, with the water choice
 struct Impact { double beacons = 0, dock = 0, relay = 0, mirror = 0, city = 0, sail = 0, section = 0, awning = 0, warming = 0; int traffic = 0; }; Impact Impact_(const State&);  // what the player's deliveries have changed, all 0 to 1 except warming (degrees a decade) and traffic (ships)
 double Warning(const State&); bool Mend(State&, int machine); bool SetClock(State&, int machine, double); void Strike(State&);
+std::array<int,2> ExposedMachines(const State&);
+bool Brace(State&, int index);
 struct Goal { std::string text; double progress; }; std::vector<Goal> Goals(const State&);  // the nearest things worth doing next
 std::string Lead(const State&, bool sail = false);  // the next thing to do for the charter, or for the lead sail, worked back through every machine
 // second yard, depots, water, the Works

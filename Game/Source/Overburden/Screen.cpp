@@ -1,4 +1,5 @@
 #include "Screen.h"
+#include "Rules/Investigation.h"
 #include "Ore.h"
 #include "Film.h"
 #include "Story.h"
@@ -484,6 +485,23 @@ void SScreen::Home() {
 	Begin(TEXT("home"), x, y, w, foot - y - K.Pad * .5f); y -= Roll.FindRef(TEXT("home")); if (first) { y += K.Pad * .1f; door(); y += K.Pad * .5f; rosa(); }
 	bool archive = false;
  for (int answer : S.inquiry) archive |= answer != 0;
+ if (S.threat == Threat::Stream) {
+  const auto exposed = ExposedMachines(S);
+  if (S.braceCell >= 0) {
+   y = Wrap(x,y,w,FString::Printf(TEXT("Plate fixed at %d, %d. It can stop one hit."),S.braceCell % YardW + 1,S.braceCell / YardW + 1),K.Label,Sky) + K.Pad;
+  } else if (exposed[0] >= 0) {
+   y = Wrap(x,y,w,TEXT("One plate stops one hit. Which machine should the crew shield?"),K.Label,Gold) + K.Pad*.4f;
+   for (int i : exposed) if (i >= 0) {
+    const auto& m = S.yard[i];
+    const FString text = FString::Printf(TEXT("%s   /   %d, %d   /   %.0f%% intact"),*Str(Machines[int(m.type)].name),m.x+1,m.y+1,m.health*100);
+    if (Btn(x,y,w,K.Btn,text,true,false,FString(),FString::Printf(TEXT("brace%d"),i)) && Brace(S,i)) {
+     G->SaveGame();
+     G->Sound(TEXT("Clank"));
+    }
+    y += K.Btn + K.Pad*.35f;
+   }
+  }
+ }
  bool offerDue = backers::RelayDue(S);
  for (int i=0; i<4; ++i) offerDue |= backers::Available(S,i);
  if (pending || archive || offerDue || S.freeRepairs || S.bargains[0] == 1 || (!S.phase && S.bargains[2] == 1) || S.hours < S.relayUntil) {
@@ -608,6 +626,7 @@ static FString Delivery(const State& s, const std::array<Stack, 4>& bill, const 
 
 void SScreen::Charter() {
 	auto& S = G->S; float x, y, w, h; Panel(x, y, w, h, K.Phone ? FString() : FString(TEXT("Charter"))); const float bot = y + h; int& sub = Sub[PCharter]; sub = Tabs(x, y, w, {TEXT("To build"), TEXT("Contracts"), TEXT("Drawings"), TEXT("Share"), TEXT("Queue"), TEXT("Backer")}, sub, TEXT("c")); y += K.Tab + K.Pad * .7f;
+ const char* commission = casework::Commission(S.phase,Story::At());
  int& reviewing = Sel[PCharter];
  if (sub != 5) reviewing = 0;
  if (sub == 5) {
@@ -685,8 +704,8 @@ void SScreen::Charter() {
    if (q.item == d.part.item) held += q.n - PartnerParts(S);
    Need(x, y, w, Str(Items[int(q.item)].name), FMath::Min(held, q.n), q.n, q.item >= Item::Frame ? TEXT("") : TEXT(" t"), int(q.item), 0);
   }
-  const bool ready = CanPartner(S);
-  const FString hint = ready
+  const bool ready = CanPartner(S) && !commission;
+  const FString hint = commission ? Str(commission) : ready
    ? FString::Printf(TEXT("You keep %s cr after deductions."), *Num(TakeHome(S, d.fee)))
    : S.store[int(d.ore.item)] < d.ore.n
     ? FString::Printf(TEXT("Look for %s on the chart."), *Str(Rocks[int(d.source)].name))
@@ -698,7 +717,7 @@ void SScreen::Charter() {
   }
   return;
  }
-	if (sub == 0) { if (S.phase >= NPhases) { Wrap(x, y, w, Has(S, U::Works) ? TEXT("Charter complete. Choose a project under Works.") : TEXT("Charter complete. Unlock Works under Workshop, Fleet."), K.Body, Enamel); return; } const auto& p = Phases[S.phase]; Text(x, y, Str(p.name), K.Head, Enamel, 0, true); y += K.Head * 1.4f; y = Wrap(x, y, w, Str(p.what) + TEXT(" For a smaller order and fee, choose Share."), K.Body, Dim) + K.Pad * .7f; bool any = false; for (int k = 0; k < 4; k++) { auto q = p.need[k]; if (q.n <= 0) continue; Need(x, y, w, Str(Items[int(q.item)].name), S.given[k], q.n, q.item >= Item::Frame ? TEXT("") : TEXT(" t"), int(q.item), S.store[int(q.item)]); } const FString goes = Delivery(S, p.need, S.given); if (!goes.IsEmpty()) y = Wrap(x, y, w, TEXT("Ready to deliver    ") + goes, K.Label, Sky) + K.Pad * .3f; Snug(y, true); any = !goes.IsEmpty(); if (PhaseReady(S)) { if (Btn(x, bot - K.Btn, w, K.Btn, FString::Printf(TEXT("Finish it. Pays %s cr"), *Num(p.reward)), true, true, FString(), TEXT("Finish the works"))) if (Advance(S)) { G->Sound(TEXT("Good")); G->SyncRocks(); G->Log(7 + S.phase); G->SaveGame(); } } else if (Btn(x, bot - K.Btn, w, K.Btn, any ? TEXT("Deliver what is in store") : TEXT("Nothing in store that it needs"), any, true, TEXT("Nothing in store that it needs"), TEXT("Deliver"))) { const bool hadLetter = inquiry::Received(S, S.phase);
+	if (sub == 0) { if (S.phase >= NPhases) { Wrap(x, y, w, Has(S, U::Works) ? TEXT("Charter complete. Choose a project under Works.") : TEXT("Charter complete. Unlock Works under Workshop, Fleet."), K.Body, Enamel); return; } const auto& p = Phases[S.phase]; Text(x, y, Str(p.name), K.Head, Enamel, 0, true); y += K.Head * 1.4f; y = Wrap(x, y, w, Str(p.what) + TEXT(" For a smaller order and fee, choose Share."), K.Body, Dim) + K.Pad * .7f; bool any = false; for (int k = 0; k < 4; k++) { auto q = p.need[k]; if (q.n <= 0) continue; Need(x, y, w, Str(Items[int(q.item)].name), S.given[k], q.n, q.item >= Item::Frame ? TEXT("") : TEXT(" t"), int(q.item), S.store[int(q.item)]); } const FString goes = Delivery(S, p.need, S.given); if (!goes.IsEmpty()) y = Wrap(x, y, w, TEXT("Ready to deliver    ") + goes, K.Label, Sky) + K.Pad * .3f; Snug(y, true); any = !goes.IsEmpty(); if (PhaseReady(S) && commission) { Wrap(x,bot-K.Btn,w,Str(commission),K.Label,Gold); } else if (PhaseReady(S)) { if (Btn(x, bot - K.Btn, w, K.Btn, FString::Printf(TEXT("Finish it. Pays %s cr"), *Num(p.reward)), true, true, FString(), TEXT("Finish the works"))) if (Advance(S)) { G->Sound(TEXT("Good")); G->SyncRocks(); G->Log(7 + S.phase); G->SaveGame(); } } else if (Btn(x, bot - K.Btn, w, K.Btn, any ? TEXT("Deliver what is in store") : TEXT("Nothing in store that it needs"), any, true, TEXT("Nothing in store that it needs"), TEXT("Deliver"))) { const bool hadLetter = inquiry::Received(S, S.phase);
    for (int k = 0; k < 4; k++) Give(S, k, 1e9);
    if (!hadLetter && inquiry::Received(S, S.phase)) {
     G->Say(TEXT("Reply delivered to Yard 3"));

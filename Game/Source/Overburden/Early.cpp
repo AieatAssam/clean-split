@@ -39,13 +39,23 @@ void UEarlyShips::Warm() {
 	auto* pc = GetWorld()->GetFirstPlayerController(); auto* p = pc ? Cast<AOrePawn>(pc->GetPawn()) : nullptr; if (!p || !Held || !Held->HasLoadCompleted()) return;
 	static const TCHAR* Hulls_[] = {TEXT("SM_Wren_"), TEXT("SM_Heron_"), TEXT("SM_Auk_"), TEXT("SM_Tern_"), TEXT("SM_Pelican_")};
 	if (ToDo.IsEmpty() && Next == 0) { TArray<UObject*> in; Held->GetLoadedAssets(in); for (UObject* o : in) if (auto* m = Cast<UStaticMesh>(o)) ToDo.Add(m); }
-	for (int n = 0; n < 6 && Next < ToDo.Num(); n++, Next++) { UStaticMesh* m = ToDo[Next]; int hull = -1; const FString name = m->GetName(); for (int i = 0; i < 5; i++) if (name.StartsWith(Hulls_[i])) hull = i;
+	// Warm the film set in the same small batches. Its pipelines must
+ // never delay a ship preview, even while the city is compiling.
+ if (!FilmQueued && Voyage && Voyage->HasLoadCompleted()) {
+  FilmQueued = true;
+  FilmStart = ToDo.Num();
+  TArray<UObject*> assets;
+  Voyage->GetLoadedAssets(assets);
+  for (UObject* asset : assets)
+   if (auto* mesh = Cast<UStaticMesh>(asset)) ToDo.Add(mesh);
+ }
+ for (int n = 0; n < 6 && Next < ToDo.Num(); n++, Next++) { UStaticMesh* m = ToDo[Next]; int hull = -1; const FString name = m->GetName(); for (int i = 0; i < 5; i++) if (name.StartsWith(Hulls_[i])) hull = i;
 		auto* c = NewObject<UStaticMeshComponent>(p); c->SetMobility(EComponentMobility::Movable); c->SetCollisionEnabled(ECollisionEnabled::NoCollision); c->bCastInsetShadow = false; c->SetStaticMesh(m); c->PrecachePSOs(); Stands.Add(c); Of.Add(hull); }
 }
 bool UEarlyShips::Ready(int Hull) {
 	static const bool off = FParse::Param(FCommandLine::Get(), TEXT("OreNoEarly")); if (off) return true;
 	const double now = FPlatformTime::Seconds(); if (Waiting != Hull) { Waiting = Hull; Waited = now; }
-	bool ready = Held && Held->HasLoadCompleted() && Next > 0 && Next >= ToDo.Num(); for (int i = 0; ready && i < Stands.Num(); i++) if ((Of[i] == Hull || Of[i] < 0) && Stands[i]->IsPSOPrecaching()) ready = false;
+	bool ready = Held && Held->HasLoadCompleted() && Next > 0 && Next >= (FilmQueued ? FilmStart : ToDo.Num()); for (int i = 0; ready && i < Stands.Num() && (!FilmQueued || i < FilmStart); i++) if ((Of[i] == Hull || Of[i] < 0) && Stands[i]->IsPSOPrecaching()) ready = false;
 	if (!ready && now - Waited < 2) return false; Waiting = -1; return true;
 }
 void UEarlyShips::Tick(float Dt) {
@@ -58,7 +68,13 @@ void UEarlyShips::Tick(float Dt) {
 		IAssetRegistry& reg = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get(); TArray<FSoftObjectPath> want;
 		auto take = [&](const TCHAR* folder, std::initializer_list<const TCHAR*> starts) { TArray<FAssetData> all; reg.GetAssetsByPath(FName(folder), all); for (const auto& a : all) { const FString n = a.AssetName.ToString(); for (const TCHAR* s : starts) if (n.StartsWith(s)) { want.Add(a.GetSoftObjectPath()); break; } } };
 		take(TEXT("/Game/Meshes"), {TEXT("SM_Wren_"), TEXT("SM_Heron_"), TEXT("SM_Auk_"), TEXT("SM_Tern_"), TEXT("SM_Pelican_")});
-		take(TEXT("/Game/Yard/Keeps"), {TEXT("SM_KpFt")});
+		// The first beacon order unveils these together. Load the rocks, their
+  // cut materials and cap before the player can commission the line.
+  take(TEXT("/Game/Meshes"), {TEXT("rock_hollow"), TEXT("rock_spinner")});
+  take(TEXT("/Game/Play"), {TEXT("MI_skin_"), TEXT("MI_fresh_"), TEXT("MI_loose_")});
+  take(TEXT("/Game/Sound"), {TEXT("S_Place")});
+  take(TEXT("/Game/Yard"), {TEXT("SM_Seal"), TEXT("SM_Rig")});
+  take(TEXT("/Game/Yard/Keeps"), {TEXT("SM_KpFt")});
 		take(TEXT("/Game/Yard"), {TEXT("SM_Wreck"), TEXT("SM_Goods"), TEXT("SM_Smelter"), TEXT("SM_Conveyor"), TEXT("SM_Silo"),
    TEXT("SM_GlassFurnace"), TEXT("SM_PolymerReactor"), TEXT("SM_Separator"), TEXT("SM_Fabricator"),
    TEXT("SM_Assembly"), TEXT("SM_SinterPress"), TEXT("SM_Watch"), TEXT("SM_Electrolyser")});
@@ -69,7 +85,10 @@ void UEarlyShips::Tick(float Dt) {
 	}
  // The trip to Ceres used to pull the film set off disk between two frames.
  // Keep this separate from Held: film meshes must never become workshop stands.
- const bool approachingFilm = Story::On() || (Story::At() >= 10 && Story::At() <= 12) || (SScreen::Open && SScreen::Tab == PAwning);
+ // A resumed save can go straight from the last delivery to sunrise.
+ const int job = Story::At();
+ const bool approachingFilm = Story::On() || (job >= 8 && job <= 12) ||
+  job >= 18 || (SScreen::Open && SScreen::Tab == PAwning);
  if (!Voyage && approachingFilm && Held && Held->HasLoadCompleted()) {
   IAssetRegistry& registry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get();
   TArray<FSoftObjectPath> paths;
@@ -91,7 +110,8 @@ void UEarlyShips::Tick(float Dt) {
   }
   if (paths.Num()) Voyage = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(paths));
  }
- if (Voyage && !approachingFilm) Voyage.Reset();
+ // Keep the handle through the campaign. Releasing it after the prologue
+ // makes the next trip reload the set on the fourth sounding of six.
  Warm();
 	/* while the workshop is open the ships' pictures are asked for in full, so that the one stepped to is not blurred at first */
 	if ((Ask -= Dt) <= 0 && Held && Held->HasLoadCompleted() && SScreen::Open && SScreen::Tab == PShop) { Ask = 2;

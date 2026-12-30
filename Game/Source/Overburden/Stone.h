@@ -14,7 +14,16 @@ namespace Stone {
 		Cut() {} Cut(FVector at, FVector out, double r, uint32 seed);
 	};
 	struct Bit { Ptr M; FVector Mid; double Size = 0, Volume = 0; TArray<FVector> Hull; };
-	struct Result { Ptr Rock; TArray<Bit> Bits[2]; double Ms = 0; };
+	// The cutter retains the source. SetMesh takes ownership of a separate
+ // copy, prepared on the same worker so the game thread only moves it.
+ struct Prepared {
+  Ptr Source, Display;
+  Prepared() = default;
+  explicit Prepared(const Ptr& rock) : Source(rock) {
+   if (rock) Display = MakeShared<Mesh, ESPMode::ThreadSafe>(*rock);
+  }
+ };
+ struct Result { Ptr Rock, Display; TArray<Bit> Bits[2]; double Ms = 0; };
 	struct Source { TArray<FVector3f> P, N; TArray<FVector2f> UV; TArray<uint32> I; };  // copied out of the asset on the game thread
 	using Feel = TFunctionRef<bool(const FVector& From, const FVector& Dir, FVector& Hit)>;  // where a line meets the rock, in the rock's own units
 	void Fit(Cut& C, Feel Ground);  // sets the side walls square to the ground they come out through, as a real break does: no feather edges

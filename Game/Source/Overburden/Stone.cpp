@@ -207,7 +207,10 @@ Result Stone::Split(const Ptr& rock, const Cut& c, TSharedPtr<Late, ESPMode::Thr
 		for (int t : gone) o.Rock->RemoveTriangle(t); o.Rock->CompactInPlace(); }
 	for (int k = 0; k < 2; k++) o.Bits[k].Sort([](const Bit& a, const Bit& b) { return a.Volume > b.Volume; }); Lap(3); o.Ms = (FPlatformTime::Seconds() - t0) * 1000; return o;
 }
-Stone::Job Stone::Begin(const Ptr& rock, const Cut& c) { Job j; j.Rest = MakeShared<Late, ESPMode::ThreadSafe>(); j.First = Quiet([rock, c, rest = j.Rest] { return Split(rock, c, rest); }); return j; }
+Stone::Job Stone::Begin(const Ptr& rock, const Cut& c) { Job j; j.Rest = MakeShared<Late, ESPMode::ThreadSafe>(); j.First = Quiet([rock, c, rest = j.Rest] { auto cut = Split(rock, c, rest);
+  if (cut.Rock && cut.Rock->TriangleCount() > 1000)
+   cut.Display = MakeShared<Mesh, ESPMode::ThreadSafe>(*cut.Rock);
+  return cut; }); return j; }
 Result Stone::Job::Get(bool burst) { Result o = First.Get(); if (burst && Rest) { o.Bits[1].Append(Rest->Bits); o.Bits[1].Sort([](const Bit& a, const Bit& b) { return a.Volume > b.Volume; }); } return o; }
 #if !UE_BUILD_SHIPPING
 #include "Async/ParallelFor.h"

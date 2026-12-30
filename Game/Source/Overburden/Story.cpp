@@ -1,4 +1,5 @@
 #include "Story.h"
+#include "Rules/Investigation.h"
 #include "Figure.h"
 #include "Ore.h"
 #include "Film.h"
@@ -361,9 +362,9 @@ static void Part(int who) {  // the line and the boat are two things again
 }
 static void To(int b) { B = b; T = Since = 0; Did = false; }
 static void Tell(const TCHAR* v, const TCHAR* t) { Story::Speak(Gun, t, v); }
-static bool Carry = false;
-static int Tows = 0;
-void Story::Bind(AOreGameMode* g, AOrePawn* p) { Carry = false; Tows = g->S.rescues; G = g; P = p; B = -1; Queue.Reset(); CurT = -1; ClaimOn = 0; Chain.Reset(); Forget(); Later.Reset(); Show = 0; }
+static int reveal = 0;
+static bool openedSix = false, openedIce = false;
+void Story::Bind(AOreGameMode* g, AOrePawn* p) { reveal = 0; openedSix = openedIce = false; G = g; P = p; B = -1; Queue.Reset(); CurT = -1; ClaimOn = 0; Chain.Reset(); Forget(); Later.Reset(); Show = 0; }
 static int Script = -1;  // test: -OreGrip=let, hold or early plays the hand on the line
 static bool Away = false;  // near the Earth, on borrowed scenery
 void Story::Start(AOreGameMode* g, AOrePawn* p, bool again) {
@@ -396,20 +397,22 @@ bool Story::Next(FStep& s) {  // what the prompt says during the shift
 void Story::Push(float Dt, V3& vel) { if (B == 8 || B == 9) vel = V3::ZeroVector; if (B == 10) Drawn(Dt, vel); }
 bool Story::Far() { return Away; }
 static int JobMark() { switch (JobN) { case 9: case 10: return 6; case 15: return 11; case 18: case 19: return 14; default: return 0; } }  // which of Gunnel's marks the job is about
-void Story::Collected(int rock) {
- if (B < 0 && G.IsValid() && (JobN == 15 || JobN == 19) && rock >= 0 && rock == Marked(G->S, JobMark()))
-  Carry = true;
+// A confirmed cut starts the reveal. Venting or bagging gas also removes
+// mass, so the remaining tonnage cannot tell us whether the cap was opened.
+void Story::SeamOpened(int mark) {
+ if (B >= 0 || Show) return;
+ if ((JobN == 10 && mark == 6) || (JobN == 19 && mark == 14 && !openedIce))
+  reveal = mark;
 }
-static bool Dug(const State& S, int n) { const int k = Marked(S, n); return k >= 0 && S.sites[k].tonnes < (n == 6 ? 159 : n == 11 ? 179 : 33999); }
 static constexpr int Over = 100;
 // ---------------------------------------------------------------- her marked rocks, opened: number six, and number fourteen
-static double ShowT = 0; static V3 Mouth, Up6, Side6, Room, Deep; static double RoomR = 1; static TFuture<Stone::Ptr> Void; static TArray<Stone::Cut> VoidCuts; static TArray<TWeakObjectPtr<UStaticMeshComponent>> Gear; static TWeakObjectPtr<USpotLightComponent> Torch;
+static double ShowT = 0; static V3 Mouth, Up6, Side6, Room, Deep; static double RoomR = 1; static TFuture<Stone::Prepared> Void; static TArray<Stone::Cut> VoidCuts; static TArray<TWeakObjectPtr<UStaticMeshComponent>> Gear; static TWeakObjectPtr<USpotLightComponent> Torch;
 static UStaticMeshComponent* CapNear(const V3& at) { UStaticMeshComponent* best = nullptr; double bd = 1e18; auto* seal = G->Mesh(TEXT("/Game/Yard/SM_Seal")); TInlineComponentArray<UStaticMeshComponent*> all(G->Stage); for (auto* c : all) if (c && c->GetStaticMesh() == seal) if (const double d = V3::DistSquared(c->GetComponentLocation(), at); d < bd) { bd = d; best = c; } return best; }
 static void Dig(FRock& r) {  // what was taken out from inside: a way in under the fresh hole, and the room it opens into, kept clear of the outside everywhere else
 	const auto X = r.Mesh->GetComponentTransform(); const V3 c = X.GetLocation(), m = X.TransformPosition(r.Cut.Mid), in = (-Up6 * .8 + (c - m).GetSafeNormal() * .6).GetSafeNormal(); const FCollisionQueryParams Q(NAME_None, true); Deep = in; Room = m + in * 720;
 	auto wall = [&](const V3& from, const V3& d) { FHitResult h; return r.Mesh->LineTraceComponent(h, from + d * 4000, from, Q) ? V3::Dist(h.ImpactPoint, from) : 900.; }; auto make = [&](const V3& mid, double R, uint32 seed, TFunctionRef<double(const V3&)> far) { Stone::Cut k; k.At = X.InverseTransformPosition(mid); k.Mid = k.At; k.Out = X.InverseTransformVectorNoScale(-in); k.R = R / r.Unit; k.Seed = seed; for (int i = 0; i < 16; i++) { const double z = 1 - 2 * (i + .5) / 16, a = i * 2.39996 + seed; const V3 d(FMath::Sqrt(1 - z * z) * FMath::Cos(a), FMath::Sqrt(1 - z * z) * FMath::Sin(a), z); k.Face.Add(FVector4(X.InverseTransformVectorNoScale(d), far(d) / r.Unit)); } return k; };
 	RoomR = 0; FRandomStream q(66); VoidCuts.Reset(); VoidCuts.Add(make(Room, 560, 5, [&](const V3& d) { const double w = FMath::Clamp(wall(Room, d) - 190, 230., 640. * q.FRandRange(.84, 1.)); RoomR += w / 16; return w; })); VoidCuts.Add(make(m + in * 235, 300, 9, [&](const V3& d) { const double along = FMath::Abs(d | in); return FMath::Lerp(165., 320., along * along); }));
-	Void = Async(EAsyncExecution::ThreadPool, [rock = r.Solid, cuts = VoidCuts]() { return Stone::Hollow(rock, cuts); });
+	Void = Stone::Quiet([rock = r.Solid, cuts = VoidCuts]() { return Stone::Prepared(Stone::Hollow(rock, cuts)); });
 }
 static FTransform Six; static TWeakObjectPtr<UStaticMeshComponent> Left6, Walls; static TWeakObjectPtr<UPrimitiveComponent> Hid;  // number six from inside: where it stands, what was left in it, the walls the lens sees, and the rock they stand in for
 static double Bare = 0;  // the room is open and still unfurnished: seconds it has waited for its walls to be solid to the touch
@@ -454,7 +457,7 @@ static void Begin(int mark) {
 static void Scene(float Dt) {  // nothing is said, and nothing is on the glass
 	const int k = Marked(G->S, Show); auto* p = P.Get(); if (k < 0 || p->Mode != EMode::Flying || G->Paused) { EndShow(); return; } auto& r = G->Rocks[k]; const double was = ShowT; ShowT += Dt; if (Void.IsValid() && !Void.IsReady()) ShowT = FMath::Min(ShowT, 3.5); const double t = ShowT; auto once = [&](double x) { return t >= x && was < x; }; p->Vel *= FMath::Exp(-Dt * 1.5); const V3 across = V3::CrossProduct(Up6, Side6).GetSafeNormal(); Mute(.03f);
 	if (Show == 6) {
-		if (Void.IsValid() && Void.IsReady()) { const Stone::Ptr m = Void.Get(); Void.Reset(); if (m && m->TriangleCount() > 1000) { r.Solid = m; auto* c = CastChecked<UDynamicMeshComponent>(r.Mesh); c->SetMesh(Stone::Mesh(*m)); c->UpdateCollision(false); r.Made++; r.Old.Append(VoidCuts); Bare = .001; UE_LOG(LogTemp, Display, TEXT("OREPLAY scene: the room was open %.2f s after the piece came away"), t); } }
+		if (Void.IsValid() && Void.IsReady()) { const auto prepared = Void.Get(); const auto& m = prepared.Source; Void.Reset(); if (m && m->TriangleCount() > 1000) { r.Solid = m; auto* c = CastChecked<UDynamicMeshComponent>(r.Mesh); c->SetMesh(MoveTemp(*prepared.Display)); c->UpdateCollision(false); r.Made++; r.Old.Append(VoidCuts); Bare = .001; UE_LOG(LogTemp, Display, TEXT("OREPLAY scene: the room was open %.2f s after the piece came away"), t); } }
 		if (Bare > 0) { FHitResult h; Bare += Dt; if (r.Mesh->LineTraceComponent(h, Room, Room + Deep * 1200, FCollisionQueryParams(NAME_None, true)) || Bare > 4) { UE_LOG(LogTemp, Display, TEXT("OREPLAY scene: walls solid after %.2f s"), Bare); Bare = 0; Furnish(r); } else ShowT = FMath::Min(ShowT, 3.5); }
 		if (!Torch.IsValid() && t > 2) { auto* l = NewObject<USpotLightComponent>(G->Stage); l->SetupAttachment(G->Stage->GetRootComponent()); l->SetMobility(EComponentMobility::Movable); l->SetIntensityUnits(ELightUnits::Candelas); l->SetIntensity(1100); l->SetAttenuationRadius(5000); l->SetInnerConeAngle(20); l->SetOuterConeAngle(44); l->SetSourceRadius(6); l->SetLightColor(FLinearColor(1, .95f, .88f)); l->SetCastShadows(true); l->RegisterComponent(); G->Stage->AddInstanceComponent(l); Torch = l; }  // the boat's work lamp, let down to the hole
 		if (t < 3.6) { const double e = t / 3.6; const V3 at = Mouth + Up6 * 700 + across * 120; if (Torch.IsValid()) { Torch->SetIntensity(float(300 * Soft((t - 2) / 1.3))); Torch->SetWorldLocationAndRotation(at, (Mouth - at).Rotation()); } Eye(Mouth + Up6 * (900 - 150 * e) + Side6 * (560 - 90 * e) + across * 160, Mouth + Up6 * 60, 44); }
@@ -484,7 +487,10 @@ static void ClaimTick(float Dt) {
 		wait += Dt; auto tell = [&](const TCHAR* w) { stage++; wait = 0; UE_LOG(LogTemp, Display, TEXT("OREPLAY ending: %s"), w); };
 		if (stage == 0) { flew = true; landed = 9; Dawn = 1; tell(TEXT("job 20 done")); } else if (stage == 1 && ClaimOn == 1) tell(TEXT("the form is out")); else if (stage == 2 && wait > 3 && Story::Asked()) { { int who = 2; FParse::Value(FCommandLine::Get(), TEXT("OreSign="), who); Story::SignClaim(who); } tell(TEXT("signed")); } else if (stage == 3 && wait > 5) { Story::CloseClaim(); SScreen::Tab = PHome; tell(TEXT("form put away")); } else if (stage == 4 && (G->Logs & EndBit)) { tell(TEXT("the closing picture has been seen")); FPlatformMisc::RequestExit(false); }
 	}
-	static bool lit = false; if (Dawn > 0 && !p->FreeCam && !Bought::On() && (Dawn -= Dt) <= 0) { Dawn = 0; if (p->Mode == EMode::Docked) { lit = true; UE_LOG(LogTemp, Display, TEXT("OREPLAY ending: daylight over the city")); Film::Start(G.Get(), p, Film::Dawn, Film::Dawn); return; } } if (lit && !S.water && p->Mode == EMode::Docked) { lit = false; flew = true; landed = 1.7; }  /* the job is done, the city has seen it, and the form is on the table: no errand in between */
+	// A save can fall between the mirror payment and the first sunrise.
+ static bool lit = false;
+ if (JobN == Over && !S.water && !(G->Logs & ClaimBit) && !ClaimOn && !lit && !Dawn && !flew && landed > 1.6) Dawn = 1;
+  if (Dawn > 0 && p->Mode == EMode::Docked && !p->FreeCam && !Bought::On() && (Dawn -= Dt) <= 0) { Dawn = 0; if (p->Mode == EMode::Docked) { lit = true; UE_LOG(LogTemp, Display, TEXT("OREPLAY ending: daylight over the city")); Film::Start(G.Get(), p, Film::Dawn, Film::Dawn); return; } } if (lit && !S.water && p->Mode == EMode::Docked) { lit = false; flew = true; landed = 1.7; }  /* the job is done, the city has seen it, and the form is on the table: no errand in between */
 	static double still = 0; still = S.water && !(G->Logs & EndBit) && S.hours - S.waterAt < 60 && !ClaimOn && !Story::Talking() && !Bought::On() && SScreen::Tab == PHome && p->Mode == EMode::Docked ? still + (look ? Dt * 60 : Dt) : 0; if (still > (look ? 60 : 2.5)) { still = 0; G->Logs |= EndBit; G->SaveGame(); UE_LOG(LogTemp, Display, TEXT("OREPLAY ending: the closing picture")); Film::Start(G.Get(), p, Film::Close, Film::Close); return; }  /* signed, answered: the way the opening came in, taken back out */
 	if (Dawn <= 0 && flew && landed > 1.6 && JobN >= NJobs && !S.water && !ClaimOn) { flew = false; if (!(G->Logs & ClaimBit)) Story::OpenClaim(true); }
 	if (Chain.Num() && Quiet() && !SScreen::Full && !(ClaimOn == 1 && T < 1.4)) { const auto l = Chain[0]; Chain.RemoveAt(0); Story::Speak(*Str(l.who), Str(l.text), *Str(l.id)); }
@@ -500,20 +506,32 @@ void Story::Tick(float Dt) {
 	if (Stone::Calm && (B != 9 || Rush)) Stone::Calm = false;  // the jobs under way look at this as they go, and pick up speed
 	if (!G.IsValid() || !P.IsValid()) return; if (Film::Playing_()) { if (Does) { Talk(Dt); if (Chain.Num() && Quiet()) { const auto l = Chain[0]; Chain.RemoveAt(0); Speak(*Str(l.who), Str(l.text), *Str(l.id)); } } return; } Talk(Dt); T += Dt; Since += Dt; auto* p = P.Get(); auto* g = G.Get(); auto once = [&](double x) { return T >= x && T - Dt < x; };
 	if (B < 0) {  // Rosa's jobs
-		{ const int m = JobMark(), k = m ? Marked(g->S, m) : -1; if (k < 0 || g->S.rescues != Tows) Carry = false; else if (p->Mode == EMode::Flying) Carry = Carry && Load(g->S) > 0; Tows = g->S.rescues; }
 		auto& S = g->S; if (g->Title) return; if (Show) { Scene(Dt); if (Show) return; } ClaimTick(Dt); if (Later.Num() && !JobMark() && JobN != 11 && Quiet() && p->Mode == EMode::Flying) { const auto l = Later[0]; Later.RemoveAt(0); Speak(*l.Who, l.Text, *l.Voice); } if (JobN >= NJobs) return; static int spoke = -1; if (spoke != JobN) { spoke = JobN; T = 0; static const TCHAR* L[] = {TEXT("You are Gunnel's. I'm Rosa, I run the crew on Yard 3. There is a rubble pile with your name on it. Go and look at it before you touch it."), TEXT("That is the one. Four tonnes will do. Knock first. She will have told you that."), TEXT("That is plenty. Bring it in before it gets heavy to bring."), TEXT("Down in one piece. Sell the ore while they still want it. What is left after the lien is yours."), TEXT("Now spend some. A trim saw leaves the waste rock out there, where it belongs."), TEXT("Next thing is steel. Bring me four tonnes of nickel iron and I will talk to someone about a smelter."), TEXT("Set the smelter down so it touches the belt, and give it an array of its own. Tell it steel, and leave it alone."), TEXT("Stones coming in on the yard. It happens. A little damage, nothing we cannot mend. Watch the deck when they land."), TEXT("You asked about fourteen. She wrote that she would ask me. She never did. Light the beacon line, and we will both find out."),
 			TEXT("The beacons reach the Drift now. Her number six is on your chart. Sound it four times. She only got the one."), TEXT("Four knocks and nothing in the middle. And a cap on it. Stand off as far as the cutter reaches, open it beside the cap, and tell me what you see."), TEXT("Empty. Come home, and keep that off the open channel."), TEXT("That cap is Water and Power's. We will say nothing yet. Build a lead sail for the Awning meanwhile."), TEXT("Two boats went past the yard last shift with their lamps off. Skimmers. Put up a watch post, or leave them a decoy to steal."), TEXT("Now the repair dock. With that standing, a boat can go as far as the Shade and still be mended when it comes back."),
 			TEXT("Her eleven is in the Shade. No Sun out there at all. Go slow, use your lamps, and bring some of it home."), TEXT("Good metal. And frost on your cutter. There is ice behind that cap, and Water and Power keep telling us there is none left to find. The city stands on its own ice. Pump that, and the floor moves."), TEXT("Fourteen is in the Deep Field. Nobody hears you from out there until the relay is up. Build it first. Then go."), TEXT("The relay holds. Fourteen is on your chart. Whatever she heard out there, go and hear it for yourself."), TEXT("Full. All the way through. Open it beside the cap, and bring me a piece I can put on a table."), TEXT("Clean ice. Thirty years of water for this city, and they put a lid on it. Gunnel knew. Finish the mirror while I decide who hears this first.")}; static const TCHAR* V[] = {TEXT("R1"), TEXT("R2"), TEXT("R3"), TEXT("R4"), TEXT("R5"), TEXT("R6"), TEXT("R7"), TEXT("R8"), TEXT("R9"), TEXT("R10"), TEXT("R11"), TEXT("R12"), TEXT("R13"), TEXT("R14"), TEXT("R15"), TEXT("R16"), TEXT("R17"), TEXT("R19"), TEXT("R20"), TEXT("R21"), TEXT("R22")}; static_assert(UE_ARRAY_COUNT(L) == NJobs && UE_ARRAY_COUNT(V) == NJobs); Speak(Ros, L[JobN], V[JobN]); if (JobN == 0) { if (Opened == 2) Speak(Ros, TEXT("They sent me the recording. She had to cut it herself. I would have held on as well."), TEXT("R36")); else Speak(Ros, TEXT("They sent me the recording. You opened your hand when she told you. She never liked saying a thing twice."), TEXT("R35")); } if (FCString::Strstr(L[JobN], TEXT("Gunnel knew."))) g->Log(12);  /* her long freight home, after Rosa has seen that Gunnel knew */ if (JobN == 0) for (int i = 0; i < int(S.sites.size()); i++) if (S.sites[i].rock == Rock::Rubble && S.sites[i].zone == 0) { p->Target = i; S.sites[i].saved = true; break; } if (const int k = JobMark() ? Marked(S, JobMark()) : -1; k >= 0) { p->Target = k; S.sites[k].saved = true; } if (JobN == 16) Speak(Ros, TEXT("Leave a rig out on a rock you trust. It can earn while we think."), TEXT("R18")); Cash0 = S.supplied; Passed = S.struck + S.stopped; if (JobN == 7 && S.threat == Threat::None) { S.threat = Threat::Stream; S.threatSide = 1; S.threatSize = .5; S.threatAt = S.hours + 28 * HoursPerSecond; } }
-		{ static int of = -1; static bool had = false; const int m = JobN == 10 ? 6 : JobN == 19 ? 14 : 0; if (of != JobN) { of = JobN; had = !m || Dug(S, m); } else if (m && !had && Dug(S, m)) { had = true; Begin(m); if (Show) { Scene(0); return; } } }
-		static double held = 0; const int here = JobMark() ? Marked(S, JobMark()) : -1, heard = here < 0 ? 0 : S.sites[here].heard; bool ok = false; switch (JobN) { case 0: ok = p->Mode == EMode::Flying && p->Near == p->Target; break; case 1: ok = Load(S) >= 4; break; case 2: ok = p->Mode == EMode::Docked && T > 1; break; case 3: ok = S.supplied > Cash0 + 1; break; case 4: ok = Has(S, U::TrimSaw); break; case 5: ok = Has(S, U::Smelting); break; case 6: ok = S.made[int(Item::Steel)] > .01; for (auto& m : S.yard) ok |= m.type == M::Smelter && m.rate > 0; break; case 7: ok = T > 20 && S.threat == Threat::None; break; case 8: ok = S.phase > 0; break;
-			case 9: case 18: held = heard >= 4 ? held + Dt : 0; ok = held > 2.8; break;  /* the last echo is heard out before anyone speaks */ case 10: ok = Dug(S, 6); break; case 11: ok = p->Mode == EMode::Docked && T > 1; break; case 12: ok = S.sails > 0; break; case 13: for (auto& m : S.yard) ok |= m.type == M::Watch || m.type == M::Decoy; break; case 14: ok = S.phase > 1; break;
-			case 15: ok = Carry && p->Mode == EMode::Docked; break; case 16: ok = !S.outposts.empty(); break; case 17: ok = S.phase > 2; break; case 19: ok = Carry && p->Mode == EMode::Docked; break; case 20: ok = S.phase > 3; break; }
+		if (reveal) {
+   const int mark = reveal;
+   reveal = 0;
+   Begin(mark);
+   if (Show) { openedSix = mark == 6; openedIce = mark == 14; Scene(0); return; }
+  }
+  static double held = 0;
+  const int here = JobMark() ? Marked(S, JobMark()) : -1;
+  const int heard = here < 0 ? 0 : S.sites[here].heard;
+  // Legacy saves can have a mined-out cap. Leave one last sampling cut
+  // after a lost specimen. No vein is restored.
+  if (here >= 0 && p->Mode == EMode::Docked && !casework::Returning(S,JobN) && !(JobN == 10 && openedSix) &&
+      S.sites[here].tonnes < 1) S.sites[here].tonnes = 1;
+  bool ok = false; switch (JobN) { case 0: ok = p->Mode == EMode::Flying && p->Near == p->Target; break; case 1: ok = Load(S) >= 4; break; case 2: ok = p->Mode == EMode::Docked && T > 1; break; case 3: ok = S.supplied > Cash0 + 1; break; case 4: ok = Has(S, U::TrimSaw); break; case 5: ok = Has(S, U::Smelting); break; case 6: ok = S.made[int(Item::Steel)] > .01; for (auto& m : S.yard) ok |= m.type == M::Smelter && m.rate > 0; break; case 7: ok = T > 20 && S.threat == Threat::None; break; case 8: ok = S.phase > 0; break;
+			case 9: case 18: held = heard >= 4 && p->Mode == EMode::Flying && p->Near == here ? held + Dt : 0; ok = held > 2.8; break;  /* the last echo is heard out before anyone speaks */ case 10: ok = openedSix; break; case 11: ok = p->Mode == EMode::Docked && T > 1; break; case 12: ok = S.sails > 0; break; case 13: for (auto& m : S.yard) ok |= m.type == M::Watch || m.type == M::Decoy; break; case 14: ok = S.phase > 1; break;
+			case 15: ok = S.sampleDelivered && casework::Returning(S,JobN) && p->Mode == EMode::Docked; break; case 16: ok = !S.outposts.empty(); break; case 17: ok = S.phase > 2; break; case 19: ok = S.sampleDelivered && casework::Returning(S,JobN) && p->Mode == EMode::Docked; break; case 20: ok = S.phase > 3; break; }
 		if (ok) {
    // The plans consume four tonnes. Rosa supplies the first charge if the hold came back light.
    if (JobN == 5) {
     auto& iron = S.store[int(Item::IronOre)];
     iron += FMath::Clamp(1.6 - iron, 0., FMath::Max(0., StoreCap(S) - Stored(S)));
    }
+   if (casework::Returning(S,JobN)) { S.sampleMark = 0; S.sampleDelivered = false; }
    const double pay = JobPay(); if (pay > 0) { const double owed = S.lien; Earn(S, pay); g->Say(owed > S.lien ? FString::Printf(TEXT("Rosa paid %s cr. %s cr of it went to the debt"), *Num(pay), *Num(owed - S.lien)) : FString::Printf(TEXT("Rosa paid you %s cr"), *Num(pay))); } g->Sound(TEXT("Good"), .7f); JobN++; if (JobN >= NJobs) { JobN = Over; Dawn = 5.2; } g->SaveGame(); } return; }
 	const V3 rock = g->Rocks.Num() ? g->Rocks[0].Mesh->GetComponentLocation() : Here; const double far_ = V3::Dist(p->GetActorLocation(), rock) / 100 - g->S.sites[0].radius, ang = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(V3::DotProduct(p->Fore(), (rock - p->GetActorLocation()).GetSafeNormal()), -1., 1.))); auto nag = [&](double s, const TCHAR* v, const TCHAR* t) { if (Since > s && CurT < 0 && Queue.IsEmpty()) { Since = 0; Tell(v, t); } };
 	if (B < 8 && far_ > 420) { p->Vel *= .2; p->SetActorLocation(Here + (p->GetActorLocation() - Here).GetSafeNormal() * 16000); Tell(TEXT("G20"), TEXT("Not that way. Turn round, the work is behind you.")); }
@@ -622,9 +640,12 @@ int Story::Destination() {
  if (JobN == 5 && G->S.store[int(Item::IronOre)] < Unlocks[int(U::Smelting)].parts) return MetalRun(G->S);
  return -1;
 }
-int Story::At() { return JobN; } void Story::Set(int j) { JobN = j; } void Story::Resume(int j) { if (j == 99) for (j = 8; j < 9 && G.IsValid() && G->S.phase > 0; j++); JobN = j; } bool Story::CanLaunch() { return true; } bool Story::Flights() { return true; }
+int Story::At() { return JobN; } void Story::Set(int j) { JobN = j; } void Story::Resume(int j) { if (j == 99) for (j = 8; j < 9 && G.IsValid() && G->S.phase > 0; j++); JobN = j; } bool Story::CanLaunch() { return JobN != Over || !G.IsValid() || G->S.water || (G->Logs & ClaimBit); } bool Story::Flights() { return true; }
 FString Story::JobName() { static const TCHAR* N[] = {TEXT("Go and look"), TEXT("Four tonnes"), TEXT("Bring it in"), TEXT("Sell the ore"), TEXT("Fit the trim saw"), TEXT("Steel of our own"), TEXT("Set the smelter down"), TEXT("Stones on the yard"), TEXT("The beacon line"), TEXT("Number six"), TEXT("Beside the cap"), TEXT("Keep it quiet"), TEXT("The first lead sail"), TEXT("Lamps off"), TEXT("The repair dock"), TEXT("Number eleven"), TEXT("A rig of your own"), TEXT("The relay"), TEXT("Number fourteen"), TEXT("A piece of it"), TEXT("Daylight for the city")}; return JobN < NJobs ? N[JobN] : TEXT("Yard 3"); }
 FString Story::Job() {
+ if (G.IsValid() && casework::Returning(G->S,JobN))
+  return G->S.sampleDelivered ? TEXT("The sample reached Yard 3. Dock to meet Rosa.") :
+   JobN == 19 ? TEXT("Ice from fourteen aboard. Dock before it boils away.") : TEXT("Sample from eleven aboard. Dock at Yard 3.");
  if (G.IsValid() && JobN == 13) {
   const auto& s = G->S;
   if (Has(s, U::WatchPost)) return TEXT("Place a watch post on the deck to halve losses in raids.");
@@ -656,7 +677,7 @@ FString Story::Job() {
 	TEXT("Gunnel wrote a six beside one rock in the Drift, a good way past the Shoals. Fly there and sound it four times."), TEXT("Split a piece off the rock, close to the steel cap."), TEXT("Somebody emptied number six from the inside and shut the lid on it. Fly home and dock."), TEXT("Keep the cap off the radio. Deliver polymer, steel and circuits under Awning, then launch the sail."), TEXT("Fit a watch post or a decoy crate on the deck."), TEXT("Water and Power fly in the Shade, and so did Gunnel. A boat needs a dock to come back to from there. Deliver what the repair dock needs, on the charter page."),
 	TEXT("Number eleven sits in the shadow of a dead moonlet. Your lamps come up by themselves. Split a piece off it and bring it home."), TEXT("Set up an outpost on a surveyed rock."), TEXT("Number fourteen lies past the last place that can hear a call for help. Deliver what the relay station needs, on the charter page."), TEXT("Sound number fourteen four times. Listen for ice behind the cap."), TEXT("Split a piece off beside the cap and bring it home to Rosa."), TEXT("Deliver the first mirror segment under Charter. Then meet Rosa to sign the water claim.")}; return JobN < NJobs ? N[JobN] : TEXT(""); }
 double Story::JobPay() { static const double N[] = {0, 0, 2000, 3000, 6000, 27000, 7500, 4000, 0, 6000, 0, 48000, 32000, 15000, 0, 40000, 25000, 0, 0, 90000, 0}; static_assert(UE_ARRAY_COUNT(N) == NJobs); return JobN < NJobs ? N[JobN] : 0; }
-bool Story::Homeward() { return G.IsValid() && B < 0 && (JobN == 11 || ((JobN == 15 || JobN == 19) && Carry)); }
+bool Story::Homeward() { return G.IsValid() && B < 0 && (JobN == 11 || casework::Returning(G->S,JobN)); }
 bool Story::FourKnocks() { return B < 0 && (JobN == 9 || JobN == 18 || JobN == 16); }
 FString Story::Hint() { if (!G.IsValid() || B >= 0) return FString(); switch (JobN) { case 8: case 14: case 17: case 20: case Over: return Str(Lead(G->S)); case 12: return Str(Lead(G->S, true)); default: return FString(); } }
 bool Story::JobCount(double& a, double& b, FString& u) { if (!G.IsValid()) return false; const auto& S = G->S; if (JobN == 9 || JobN == 18) { const int k = Marked(S, JobMark()); a = k < 0 ? 0 : S.sites[k].heard; b = 4; u = TEXT("Soundings"); return true; } if (JobN == 1) { a = Load(S); b = 4; u = TEXT("In the hold"); return true; } if (JobN == 5) { a = S.store[int(Item::IronOre)]; b = 4; u = TEXT("Nickel-iron ore"); return true; } if (JobN == 4) { a = S.cash; b = 6000; u = TEXT("Money"); return true; } return false; }

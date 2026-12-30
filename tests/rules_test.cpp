@@ -17,6 +17,7 @@ static bool Open(int i) { const U x = U(i); return Unlocks[i].playable || x == U
 #include "life.h"
 #include "inquiry.h"
 #include "backers.h"
+#include "investigation.h"
 int main() {
  { // An empty wallet cannot create propellant. A sale can pay for another launch.
    State s;
@@ -62,6 +63,7 @@ int main() {
  }
  InquiryTests();
  BackerTests();
+ InvestigationTests();
  { // The yard must not eat a motor while the Wren is en route to its first rig.
    State s;
    s.phase = 2;

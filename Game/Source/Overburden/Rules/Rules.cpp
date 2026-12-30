@@ -41,7 +41,7 @@ double Refuel(State& s) {
 	s.fuel = std::max(s.fuel, s.ship ? TankCap(s) * .4 : 4);  // the cooperative always gives enough for a short trip. Four tonnes would not take a bigger ship anywhere
 	return own;
 }
-void Rescue(State& s) { if (!s.split && s.backer != 2) s.cash -= std::max(0., s.cash) * (!s.phase && s.bargains[2] == 1 ? .20 : RescueShare); for (int i = 0; i < NRaw; i++) s.hold[i] = 0; s.vapour = 0; s.fuel = std::max(s.fuel, 1.); s.hull = std::max(s.hull, .4); s.rescues++; s.hours += 6; s.out.towed = true; }
+void Rescue(State& s) { if (!s.sampleDelivered) s.sampleMark = 0; if (!s.split && s.backer != 2) s.cash -= std::max(0., s.cash) * (!s.phase && s.bargains[2] == 1 ? .20 : RescueShare); for (int i = 0; i < NRaw; i++) s.hold[i] = 0; s.vapour = 0; s.fuel = std::max(s.fuel, 1.); s.hull = std::max(s.hull, .4); s.rescues++; s.hours += 6; s.out.towed = true; }
 double Repair(State& s) {
  if (s.hull < 1 && s.freeRepairs) { --s.freeRepairs; s.hull = 1; return 0; }
  double c = (1 - s.hull) * (s.backer == 1 ? 3000 : 4000), p = std::min(c, std::max(0., s.cash)); s.cash -= p; s.hull = c > 0 ? std::max(.6, s.hull + (1 - s.hull) * p / c) : 1; return p; }
@@ -51,7 +51,9 @@ double StreakBonus(const State& s) { return std::min(StreakMost, StreakStep * st
 double Dock(State& s, bool haul) {
 	double room = std::max(0., StoreCap(s) - Stored(s)), all = Load(s), f = all > 0 ? std::min(1., room / all) : 0, moved = all * f;
 	for (int i = 0; i < NRaw; i++) { if (s.hold[i] > 0 && !s.found[i]) { s.found[i] = s.out.first[i] = true; if (Items[i].tier > Tier::Common) Fresh(s); if (Items[i].tier > Tier::Common) s.news.push_back({std::string("First ") + Items[i].name + " landed", s.hours}); } double q = s.hold[i] * f; s.out.ore[i] += q; s.out.worth += q * Items[i].price * s.demand[i]; s.store[i] += q; s.hold[i] -= q; }
-	s.out.tonnes += moved; if (!haul) {
+	// The player can hand over a specimen even when bulk storage is full.
+ if (s.sampleMark && (!haul || moved > 0)) s.sampleDelivered = true;
+ s.out.tonnes += moved; if (!haul) {
 		auto& b = s.book; auto& o = s.out; if (o.towed) b.dry = 0;
 		if (o.tonnes > .05 || o.cuts) {
 			if (!o.towed) { b.dry++; const double k = b.trips++ ? .3 : 1; b.usual += (o.worth - b.usual) * k; for (int i = 0; i < NRaw; i++) b.haul[i] += (o.ore[i] - b.haul[i]) * k; for (int i = 0; i < NRocks; i++) b.learn[i] += (o.kinds[i] - b.learn[i]) * k; o.best = b.trips > 4 && o.worth > b.load; b.load = std::max(b.load, o.worth); }
@@ -398,6 +400,7 @@ void Tick(State& s, double dt) {
             const double before = mass;
             mass *= std::exp(-exposure * (ice == Item::Ice ? .025 : .09));
             if (mass < .0001) mass = 0;
+            if (ice == Item::Ice && !mass && s.sampleMark == 14 && !s.sampleDelivered) s.sampleMark = 0;
             s.out.vented += before - mass;
         }
     }
@@ -763,15 +766,70 @@ double Warning(const State& s) { double w = 5; for (const auto& m : s.yard) if (
 static void Say(State& s, const std::string& t) { s.news.push_back({t, s.hours}); if (s.news.size() > 40) s.news.erase(s.news.begin()); }
 bool Mend(State& s, int i) { auto& m = s.yard[i]; double need = (1 - m.health) * 1.5; if (need <= 0 || s.store[int(Item::Steel)] + 1e-9 < std::min(need, .1)) { if (need > 0 && s.cash > need * 1500) { s.cash -= need * 1500; m.health = 1; return true; } return false; } double q = std::min(need, s.store[int(Item::Steel)]); s.store[int(Item::Steel)] -= q; m.health = std::min(1., m.health + q / 1.5); return true; }
 bool SetClock(State& s, int i, double c) { if (!Has(s, U::Overdrive) || i < 0 || i >= int(s.yard.size())) return false; s.yard[i].clock = std::clamp(c, .25, 2.); return true; }
+// The crew and the impact simulation trace the same lanes. No random
+// numbers are consumed to draw the warning or change the assignment.
+static int FirstInLane(const State& s, int lane) {
+ const int side = s.threatSide;
+ int best = -1, distance = 999;
+ for (int i=0; i<int(s.yard.size()); ++i) {
+  const auto& m = s.yard[i];
+  if (m.type == M::Wall && m.health < .05) continue;
+  int w,h;
+  Size(m,w,h);
+  if (side < 2 ? lane < m.y || lane >= m.y+h : lane < m.x || lane >= m.x+w) continue;
+  const int d = side == 0 ? m.x : side == 1 ? YardW-m.x-w : side == 2 ? m.y : YardH-m.y-h;
+  if (d < distance) { best = i; distance = d; }
+ }
+ return best;
+}
+std::array<int,2> ExposedMachines(const State& s) {
+ std::array<int,2> picks{-1,-1};
+ if (s.threat != Threat::Stream) return picks;
+ std::array<int,YardW*YardH> lanes{};
+ for (int lane=0; lane<(s.threatSide < 2 ? YardH : YardW); ++lane) {
+  const int i = FirstInLane(s,lane);
+  if (i >= 0 && i < int(lanes.size())) ++lanes[i];
+ }
+ double best = -1, next = -1;
+ for (int i=0; i<int(s.yard.size()) && i<int(lanes.size()); ++i) {
+  const auto& m = s.yard[i];
+  if (!lanes[i] || m.type == M::Wall || m.health <= .1) continue;
+  const double score = lanes[i] * (1 + Machines[int(m.type)].credits);
+  if (score > best) { next = best; picks[1] = picks[0]; best = score; picks[0] = i; }
+  else if (score > next) { next = score; picks[1] = i; }
+ }
+ return picks;
+}
+bool Brace(State& s, int index) {
+ if (index < 0 || s.braceCell >= 0 || !s.book.home) return false;
+ const auto picks = ExposedMachines(s);
+ if (index != picks[0] && index != picks[1]) return false;
+ const auto& m = s.yard[index];
+ s.braceCell = m.y * YardW + m.x;
+ return true;
+}
 void Strike(State& s) {
+ const int braced = s.braceCell;
+ s.braceCell = -1;
 	double z = s.threatSize; int side = s.threatSide; char b[160];
 	if (s.threat == Threat::Stream) {
 		int n = int(3 + 5 * z), hit = 0, held = 0;
+  const char* saved = nullptr;
 		for (int k = 0; k < n; k++) {
-			int lane = int(Rand(s) * (side < 2 ? YardH : YardW)), best = -1, bd = 999; for (int i = 0; i < int(s.yard.size()); i++) { int w, h; Size(s.yard[i], w, h); auto& m = s.yard[i]; if (m.type == M::Wall && m.health < .05) continue; if (side < 2 ? lane < m.y || lane >= m.y + h : lane < m.x || lane >= m.x + w) continue; int d = side == 0 ? m.x : side == 1 ? YardW - m.x - w : side == 2 ? m.y : YardH - m.y - h; if (d < bd) { bd = d; best = i; } }
-			if (best < 0) continue; auto& m = s.yard[best]; if (m.type == M::Wall) { m.health = std::max(0., m.health - .12); held++; continue; } bool net = false; for (auto& o : s.yard) if (o.type == M::Net && o.health > .3 && Touch(o, m, 4) && Rand(s) < .6) { o.health -= .06; net = true; break; } if (net) { held++; continue; } m.health = std::max(.1, m.health - .3); hit++;
+			const int best = FirstInLane(s,int(Rand(s) * (side < 2 ? YardH : YardW)));
+   if (best < 0) continue; auto& m = s.yard[best]; if (m.type == M::Wall) { m.health = std::max(0., m.health - .12); held++; continue; } bool net = false; for (auto& o : s.yard) if (o.type == M::Net && o.health > .3 && Touch(o, m, 4) && Rand(s) < .6) { o.health -= .06; net = true; break; } if (net) { held++; continue; }
+   if (!saved && braced == m.y * YardW + m.x) {
+    saved = Machines[int(m.type)].name;
+    ++held;
+    continue;
+   }
+   m.health = std::max(.1, m.health - .3); hit++;
 		}
-		s.struck += hit; s.stopped += held; std::snprintf(b, 160, "Debris stream passed: %d held, %d got through", held, hit); Say(s, b);
+		s.struck += hit; s.stopped += held;
+  if (saved) std::snprintf(b,160,"The plate took a hit at the %s. %d got through.",saved,hit);
+  else if (braced >= 0) std::snprintf(b,160,"The plate went untouched. %d hits elsewhere.",hit);
+  else std::snprintf(b,160,"Debris stream passed: %d held, %d got through",held,hit);
+  Say(s,b);
 	} else if (s.threat == Threat::Storm) {
 		if (Has(s, U::StormCellar)) { for (auto& t : s.sites) t.heard = std::max(t.heard, 2); Say(s, "The flare lit up the rocks. You can see how rare every vein is"); }
 		bool vault = false; for (auto& m : s.yard) vault |= m.type == M::Vault && m.health > .3; int n = 0; if (!vault && !s.shut) for (auto& m : s.yard) if (Machines[int(m.type)].circuits > 0) { m.health = std::max(.2, m.health - .22 * z); n++; } Say(s, vault ? "Solar storm passed. The vault held" : s.shut ? "Solar storm passed over a dark yard" : n ? "Solar storm burned out some electronics" : "Solar storm passed");
@@ -895,7 +953,8 @@ static void Late(State& s, double dt) {
 }
 double Tender(State& s, int i) {
 	if (!Has(s, U::Depots) || i < 0 || i >= int(s.outposts.size())) return 0; auto& o = s.outposts[i]; const double all = Load(s), f = all > 0 ? std::min(1., std::max(0., DepotCap - o.stored) / all) : 0;
-	for (int k = 0; k < NRaw; k++) { const double q = s.hold[k] * f; s.hold[k] -= q; o.ore[k] += q; o.stored += q; s.mined[k] -= q; }  // Collect and the haulers count it again when it moves on
+	if (f == 1 && !s.sampleDelivered) s.sampleMark = 0;
+ for (int k = 0; k < NRaw; k++) { const double q = s.hold[k] * f; s.hold[k] -= q; o.ore[k] += q; o.stored += q; s.mined[k] -= q; }  // Collect and the haulers count it again when it moves on
 	const double v = std::max(0., std::min(TankCap(s) - s.fuel, s.store[int(Item::Propellant)])); s.fuel += v; s.store[int(Item::Propellant)] -= v; return all * f;
 }
 // ---------------------------------------------------------------- who gets the water, and the Works
@@ -1120,7 +1179,9 @@ std::string Save(const State& s) {
 	// late game: a line only when there is something to say, so an early save reads as it always did
 	bool any = false; for (int i = 2; i < NShips; i++) any |= s.hulls[i];
 	if (any) { o << "hulls"; for (bool h : s.hulls) o << ' ' << h; o << '\n'; }
-	if (s.backer || s.freeRepairs || s.lienPauseLeft || s.standing != std::array<int,3>{})
+	if (s.braceCell >= 0) o << "brace " << s.braceCell << '\n';
+ if (s.sampleMark) o << "sample " << s.sampleMark << ' ' << s.sampleDelivered << '\n';
+ if (s.backer || s.freeRepairs || s.lienPauseLeft || s.standing != std::array<int,3>{})
   o << "backer " << s.backer << ' ' << s.standing[0] << ' ' << s.standing[1] << ' ' << s.standing[2] << ' ' << s.lienPauseLeft << ' ' << s.freeRepairs << '\n';
  for (int i=0; i<4; ++i) if (s.bargains[i]) o << "bargain " << i << ' ' << s.bargains[i] << '\n';
  if (s.relayReply) o << "relayReply " << s.relayReply << ' ' << s.relayUntil << '\n';
@@ -1161,7 +1222,12 @@ bool LoadState(State& out, const std::string& t) {
 		else if (k == "m") { l >> a; if (!ok(NMachines)) return false; Machine m{M(a), 0, 0, 0}; l >> m.x >> m.y >> m.turn >> m.recipe >> m.done >> m.has >> m.health >> m.clock; if (m.recipe >= int(Recipes.size()) || m.recipe < -1) return false; s.yard.push_back(m); }
 		else if (k == "c") { l >> a; if (!ok(NItems)) return false; Contract c{Item(a), 0, 0, 0, -1}; l >> c.n >> c.reward >> c.due; s.board.push_back(c); } else if (k == "d") l >> s.drones[0] >> s.drones[1] >> s.drones[2]; else if (k == "q") l >> s.split >> s.shared;
 		else if (k == "hulls") { for (auto& h : s.hulls) l >> h; }
-		else if (k == "backer") {
+		else if (k == "brace") {
+   if (!(l >> s.braceCell) || s.braceCell < 0 || s.braceCell >= YardW*YardH) return false;
+  } else if (k == "sample") {
+   if (s.sampleMark || !(l >> s.sampleMark >> s.sampleDelivered) ||
+       (s.sampleMark != 11 && s.sampleMark != 14)) return false;
+  } else if (k == "backer") {
    if (!(l >> s.backer >> s.standing[0] >> s.standing[1] >> s.standing[2] >> s.lienPauseLeft >> s.freeRepairs)
        || s.backer < 0 || s.backer > 3 || s.freeRepairs < 0 || s.freeRepairs > 3 || s.lienPauseLeft < 0 || s.lienPauseLeft > 40000) return false;
    for (int n : s.standing) if (n < -3 || n > 3) return false;

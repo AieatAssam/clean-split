@@ -12,6 +12,6 @@ public:
 	virtual bool DoesSupportWorldType(const EWorldType::Type Type) const override { return Type == EWorldType::Game || Type == EWorldType::PIE; }
 private:
 	void Warm();
-	TSharedPtr<FStreamableHandle> Held, Voyage; bool Asked = false; double Since = 0, Ask = 0, Waited = 0; int Waiting = -1, Next = 0;
+	TSharedPtr<FStreamableHandle> Held, Voyage; bool Asked = false, FilmQueued = false; int FilmStart = INDEX_NONE; double Since = 0, Ask = 0, Waited = 0; int Waiting = -1, Next = 0;
 	UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> Stands; TArray<int> Of; TArray<class UStaticMesh*> ToDo;
 };
