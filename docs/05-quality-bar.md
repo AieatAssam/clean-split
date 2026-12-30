@@ -111,5 +111,21 @@ Seed 4242, Shipping, 1280 × 720 offscreen, audio disabled. Each run started wit
 | 26123009 | 47 | 73m 22s | 120 / 151 | 28 | 2 | 6 | 1 |
 | 26123010 | 40 | 61m 17s | 122 / 143 | 67 | 1 | 12 | 0 |
 | 26123011 | 43 | 66m 30s | 117 / 141 | 87 | 15 | 8 | 0 |
+| 26123013 | 35 | 50m 34s | 137 / 137 | 66 | 3 | 7 | 0 |
+
+Build 26123013 reached the Drift on trip 6 and the repair dock order on trip 14. The pilot waits 70–158 ms after its release cue. Use the separate 250 ms reaction check at 24, 30, 60 and 120 fps for ordinary cuts. The 100-seed factory benchmark uses a different route. With earned starter fees and ore reservations it reached the Drift in 9–13 trips, median 11.
+
+| Scene | Frames | p99 (ms) | Worst (ms) |
+| --- | ---: | ---: | ---: |
+| Startup | 59 | 143.9 | 143.9 |
+| Film | 19,435 | 16.5 | 144.6 |
+| Dock | 34,090 | 16.3 | 126.5 |
+| Flight | 274,701 | 16.5 | 619.4 |
+
+Flight frames over 50 ms stayed near 24 per 100,000 across both builds. The worst cluster on 26123013 occurred during the second consecutive trip to site 42 on the Mirror order. Frame 285830 took 619.4 ms with 3.0 ms game, 267.9 ms render and 11.8 ms GPU samples. Those counters can refer to different pipeline stages. Keep screenshots and Instruments captures out of the wall-time comparison.
+
+A separate run with Instruments finished in 37 trips with 128 clean releases and one burst. The second and third visits to site 42 ended before the seventh strain sample. A five-second Metal System Trace on the following Mirror leg at site 56 recorded 3,886,399,488 bytes allocated throughout, a longest GPU interval of 6.7 ms and a longest command-buffer submission of 110.7 ms. This trace does not establish the cause of the site 42 stall. On the next capture, trigger when the pilot arrives at the site and align frame timestamps with Instruments.
+
+### Earlier measurements
 
 Build 26123011 recorded p99 frame times of 16.4 ms in flight, 16.3 ms at dock and 16.2 ms in film. The worst dock frame took 463.6 ms during the Mirror job, including a 228.5 ms render thread sample. Capture a Metal trace around the last delivery legs and the earlier sail job before attributing the stalls to a particular rendering operation. Restoring the earlier rock worker settings did not consistently reduce the hitch count.

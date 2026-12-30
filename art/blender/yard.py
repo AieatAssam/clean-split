@@ -157,6 +157,14 @@ def Solar(b):
         p = rot @ V((0, 0, -.12)); b.box((cx, p.y, 3.72+p.z), (.12, 4.8, .16), "grey", .02, rot)
 @model
 def Radiator(b):
+    for side in (-1,1):
+        y=5.1*side
+        b.cyl((-1.64,y,.85),(1.64,y,.85),.19,"steel",n=24)
+        for x in (-1.35,0,1.35):
+            for z in (1.12,1.29,7.14):
+                b.cyl((x,y,z),(x,y,z+.09),.175,"orange" if z==1.29 else "dark",n=20)
+            for i in range(7):
+                b.cyl((x,y,1.55+.9*i),(x,y-side*.34,1.55+.9*i),.046,"steel",n=10)
     b.box((0, 0, .5), (3.4, 10.6, .5), "grey", .05)
     for k in (-1, 0, 1):
         for y in range(7): b.box((k*1.35, -4.2+y*1.4, 4.1), (.07, 1.3, 6.4), "radiator", .01)
@@ -328,6 +336,11 @@ def Deck(b):  # one cell of the platform: grating on a truss
     for i in (-1, 1):
         for j in (-1, 1): b.cyl((i*2.9, j*2.9, -.4), (0, 0, -3), .08, "grey", n=8)
     b.ball((0, 0, -3), .2, "steel"); b.cyl((-3, 0, -3), (3, 0, -3), .1, "grey", n=8); b.cyl((0, -3, -3), (0, 3, -3), .1, "grey", n=8)
+    # Return each lower chord to the rim, including the exposed ends on single-cell platforms.
+    for k in (-1, 1):
+        for x, y in ((k*2.91, 0), (0, k*2.91)):
+            b.cyl((x, y, -3), (x, y, -.3), .085, "grey", n=8)
+            b.box((x, y, -3), (.28, .28, .32), "steel", 0)
 @model
 def Pad(b):  # where the ship lands: 30 m across
     b.cyl((0, 0, -.8), (0, 0, 0), 15, "grey", n=64); b.cyl((0, 0, 0), (0, 0, .03), 14.4, "deck", n=64)
@@ -415,6 +428,12 @@ def DkPipes(b):  # stock for the next job: pipe and beam in a rack, lashed
 @model
 def DkReel(b):  # line and power for whoever works outside, on a reel
     for s in (-1, 1): b.box((0, s*.52, .55), (.12, .08, 1.0), "steel", .01, Matrix.Rotation(s*0, 3, "X").to_quaternion()); b.box((0, s*.52, .06), (1.3, .20, .10), "steel", .01); b.cyl((0, s*.40, 1.0), (0, s*.44, 1.0), .72, "white", n=32); b.cyl((0, s*.44, 1.0), (0, s*.47, 1.0), .16, "steel", n=16); [b.cyl((math.cos(a)*.50, s*.39, 1+math.sin(a)*.50), (math.cos(a)*.50, s*.455, 1+math.sin(a)*.50), .10, "dark", n=12) for a in [i*math.tau/5 for i in range(5)]]
+    for side in (-1,1):
+        for j in range(10):
+            a=j*math.tau/10
+            x,z=.22*math.cos(a),1+.22*math.sin(a)
+            b.cyl((x,side*.43,z),(x,side*.475,z),.028,"steel",n=8)
+        b.cyl((0,side*.43,1),(0,side*.57,1),.11,"orange",n=24)
     for i in range(11): y = -.36+i*.072; b.cyl((0, y-.033, 1.0), (0, y, 1.0), .52, "orange", r2=.555, n=28, cap=False); b.cyl((0, y, 1.0), (0, y+.033, 1.0), .555, "orange", r2=.52, n=28, cap=False)
     pts = [(.50, .1, .80), (.72, .1, .35), (1.0, .14, .07)]+[(1.75+.55*math.cos(a)*(1-.02*i), .2+.55*math.sin(a)*(1-.02*i), .05+.022*(i//12)) for i in range(38) for a in [math.pi+i/12*math.tau]]
     [b.cyl(p, q, .034, "orange", n=6, cap=False) for p, q in zip(pts, pts[1:])]; b.box((1.75, .2, .10), (.09, 1.3, .03), "dark", 0); b.box((0, 0, .07), (.5, 1.0, .06), "steel", 0); b.cyl((0, .52, 1.0), (0, .70, 1.0), .03, "steel", n=8); b.box((0, .72, .88), (.04, .03, .30), "steel", 0); b.cyl((0, .72, .74), (0, .88, .74), .03, "dark", n=8)

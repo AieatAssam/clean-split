@@ -129,6 +129,8 @@ constexpr std::array<RecipeDef, NRecipes> Recipes{{
  {M::SinterPress, Item::Block, 2, 3, {{{Item::Rock, 2.2}, {Item::Water, .05}, None}}, "Wet press", "A splash of water, a third faster."},
 }};
 struct PhaseDef { const char* name; std::array<Stack, 4> need; double reward; const char* what; };
+// Rosa pays each milestone once. The factory benchmark starts before the first cargo.
+constexpr double StarterPay[] = {0,0,2000,3000,9000,24000,57000,4000};
 constexpr int NPhases = 4;
 constexpr std::array<PhaseDef, NPhases> Phases{{  // each phase opens the next region, the way a settlement extends its survey
  {"Beacon line", {{{Item::Water, 6}, {Item::Steel, 4}, {Item::Frame, 2}, None}}, 125000, "Lights the way to the Drift."},

@@ -70,6 +70,15 @@ static void BackerTests() {
  CHECK(Answer(covered,3,1) && covered.standing[0] == 1);
  Repair(covered);
  CHECK(covered.freeRepairs == 3);
+ State cancelled = reload(covered);
+ CHECK(EndCover(cancelled) && !EndCover(cancelled));
+ CHECK(!reload(cancelled).freeRepairs && near(backers::Spot(cancelled,Item::Water),1));
+ const double beforeMeter = meter.lien;
+ meter.metered = 159000;
+ Meter(meter,2000);
+ CHECK(near(beforeMeter-meter.lien,50));
+ Meter(meter,2000);
+ CHECK(near(beforeMeter-meter.lien,50));
  auto sale = [](State a, Item item) { a.store[int(item)]=2; return Sell(a,item,2); };
  CHECK(near(sale(covered,Item::Steel),sale(base,Item::Steel)*.95));
  CHECK(near(sale(covered,Item::Frame),sale(base,Item::Frame)));
@@ -111,6 +120,9 @@ static void BackerTests() {
   order.board.clear();
   State regular = order;
   regular.backer = 0;
+  CHECK(near(HoldCap(order)-HoldCap(regular),id == 3 ? 2 : 0));
+  CHECK(near(Pace(order,M::Assembly)/Pace(regular,M::Assembly),id == 2 ? 1.25 : 1.));
+  CHECK(near(Pace(order,M::Smelter)/Pace(regular,M::Smelter),id == 1 ? 1.25 : 1.));
   Post(order);
   Post(regular);
   CHECK(!order.board.empty() && near(order.board.front().reward,regular.board.front().reward*(id==1 ? 1.15 : 1.)));

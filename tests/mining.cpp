@@ -169,13 +169,13 @@ int main() {
                 if (++green > fps * 2) return 1;
             }
             assert(Let(s, c) == Release::Burst);
-            assert(green >= 3);
+            assert(green >= int(.35 * fps));
             slow += green > .25 * fps;
             duration += double(green) / fps;
             ++count;
         }
         std::printf("%d fps job %d: %.3f s, 250ms reaction %d/%d\n", fps, job, duration / count, slow, count);
-        assert(count && (job ? slow < count / 10 : slow > count / 2));
-        if (job) assert(duration / count >= .14 && duration / count <= .19);
+        assert(count && slow == count);
+        assert(duration / count >= .35 && duration / count <= .46);
     }
 }

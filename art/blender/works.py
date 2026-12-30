@@ -904,6 +904,11 @@ def WkFrame(b):  # a cell of the deck before its plates are on: the same truss a
     for i in (-1, 1):
         for j in (-1, 1): b.cyl((i*2.9, j*2.9, -.4), (0, 0, -3), .08, "grey", n=8); b.box((i*2.72, j*2.72, -.08), (.34, .34, .05), "bare", 0); [b.box((i*1.44+u*.16, j*1.9, -.10), (.14, .10, .06), "orange", 0) for u in (-1, 1)]
     b.ball((0, 0, -3), .2, "steel"); b.cyl((-3, 0, -3), (3, 0, -3), .1, "grey", n=8); b.cyl((0, -3, -3), (0, 3, -3), .1, "grey", n=8); b.cyl((-2.8, -.35, -.36), (2.8, -.35, -.36), .05, "dark", n=6); b.cyl((-2.8, -.50, -.36), (2.8, -.50, -.36), .04, "orange", n=6)
+    # Return each lower chord to the rim, including the exposed ends on single-cell platforms.
+    for k in (-1, 1):
+        for x, y in ((k*2.91, 0), (0, k*2.91)):
+            b.cyl((x, y, -3), (x, y, -.3), .085, "grey", n=8)
+            b.box((x, y, -3), (.28, .28, .32), "steel", 0)
 @model
 def WkLaying(b):  # a cell being plated today: two plates down, one on its edge in a clamp, a crate of clips, a line of planks
     WkFrame(b)

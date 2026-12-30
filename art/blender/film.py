@@ -652,6 +652,32 @@ def Berth(b):  # open cradle where big hulls are mended and sails are stretched
         for z in (-11, 0, 11): b.cyl((-48, s*12, z), (48, s*12, z), .22, "grey", n=8)
         for x in range(-48, 48, 16): b.cyl((x, s*12, -11), (x+16, s*12, 0), .1, "steel", n=6); b.cyl((x+16, s*12, 0), (x, s*12, 11), .1, "steel", n=6)
         b.box((20*s, s*13.6, 4), (9, 2.6, 3), "white", .15); b.panels((20*s, s*13.6, 4), (9, 2.6, 3), "z+", 4, 1); b.box((-30*s, s*13.2, -6), (6, 2, 2.4), "orange", .12)
+        # Walkable side galleries, triangular cross sections with paired diagonals.
+        y = s*13.5
+        b.box((0,y,-1.4),(96,3,.38),"dark",.06)
+        for z in (-1.2,.1,10.8):
+            b.cyl((-48,s*14.8,z),(48,s*14.8,z),.14,"steel",n=12)
+        for i in range(24):
+            x = -48 + i*4
+            b.box((x+2,y,-1.16),(3.94,2.75,.1),"grey",.025)
+            b.cyl((x,s*14.8,-1.2),(x,s*14.8,.1),.075,"yellow",n=10)
+            for z in (-11,11):
+                b.cyl((x,s*12,z),(x+2,s*14.8,10.8 if z>0 else -1.2),.14,"steel",n=10)
+                b.cyl((x+2,s*14.8,10.8 if z>0 else -1.2),(x+4,s*12,z),.14,"steel",n=10)
+            if not i%2: b.box((x+2,s*12,-.7),(1.2,.35,.23),"lamp",.035)
+        for x,z,length in ((20*s,4,9),(-30*s,-6,6)):
+            for edge in (-1,1):
+                a=x+edge*(length/2-.35)
+                b.box((a,y,z),( .32,3,3.24),"steel",.04)
+                b.cyl((a,y,z),(a,y,-1.4),.24,"grey",n=16)
+                b.cyl((a,s*12,z),(a,s*12,0),.21,"steel",n=12)
+            for j in range(6):
+                b.box((x-1.5+j*.6,s*15,z),(.49,.13,1.3),"dark",.035)
+            b.cyl((x,s*12,z),(x,s*10.9,z),1.2,"steel",n=40)
+            b.cyl((x,s*10.9,z),(x,s*10.8,z),.92,"dark",n=40)
+            for j in range(12):
+                a=math.tau*j/12
+                b.box((x+1.07*math.cos(a),s*10.84,z+1.07*math.sin(a)),(.13,.19,.13),"yellow",.01)
     b.pipe([(-40, 12.6, -9), (0, 12.6, -9), (34, 12.6, -4)], .28, "steel")
 @model
 def Outyard(b):  # somebody else's yard, seen from a long way off

@@ -16,7 +16,7 @@ int Rank(const State& s, Rock r) { return std::min(10, int(std::sqrt(s.know[int(
 // ---------------------------------------------------------------- ship
 static int Stage(const State& s, int w) { return s.works[w].stage; }  // 0 Mirror, 1 Tether, 2 Barges, 3 Trojan, 4 Antenna
 static double Longer(const State& s) { return 1 + .06 * Stage(s, 3); }  // the Trojan yard lengthens every hull
-double HoldCap(const State& s) { return (Hull(s).hold + 6 * Has(s, U::HoldRacks) + 10 * Has(s, U::DeepRacks)) * Longer(s) * (Fitted(s, 1, 2) ? 17. / 16 : 1) + Has_(s, Perk::Hold); }
+double HoldCap(const State& s) { return (Hull(s).hold + (s.backer == 3 ? 2 : 0) + 6 * Has(s, U::HoldRacks) + 10 * Has(s, U::DeepRacks)) * Longer(s) * (Fitted(s, 1, 2) ? 17. / 16 : 1) + Has_(s, Perk::Hold); }
 double TankCap(const State& s) { return (Hull(s).tank + 2 * Has(s, U::DropTank)) * Longer(s) * (Fitted(s, 1, 2) ? 17. / 16 : 1); }
 double FuelPrice(const State& s) { return std::max(100., Water(s).fuel - 80 * Stage(s, 2) - Has_(s, Perk::Fuel)); }
 double Load(const State& s) { double t = 0; for (int i = 0; i < NRaw; i++) t += s.hold[i]; return t; }
@@ -95,13 +95,14 @@ Crack BeginCut(State& s, const Site& site, int job) {
     const double grain = std::clamp(.5 + (mid - d.centre) / (1.2 * d.spread), 0., 1.);
     // Twin arms need time to match and the five wedges have a separate balance test.
     const bool paired = c.twin || c.wedged;
-    c.surge = paired ? 0. : .65 + .8 * grain + .45 * progress;
+    c.surge = paired ? 0. : .40 + .45 * grain + .25 * progress;
     const double rate = (.7 + .6 * mid) * (1 + c.surge) / d.hardness;
-    const double seconds = std::max(.135, (.40 - .235 * progress) * (1 + (.5 - grain) * .5 * progress) * (c.rock == Rock::Rubble ? 1. : .85));
+    const double seconds = .45 - progress * (.025 + .055 * grain);
+    const double lens = c.rock == Rock::Metal && Has(s,U::LongLens) ? 1.33 : 1.;
     const double half = paired ? d.half * (.75 - .2 * progress)
-        : std::clamp(.5 * seconds * rate, .017, .057);
-    c.lo = mid - half * skill;
+        : .5 * seconds * rate * lens / std::min(1.,skill);
     c.hi = std::min(.97, mid + half * skill);
+    c.lo = paired ? mid - half * skill : c.hi - 2 * half * skill;
     // Repeated surveys remove uncertainty about the location, never the timing.
     if (site.heard >= 3) { c.est = (c.lo + c.hi) * .5; c.err = 0; }
     return c;
@@ -276,7 +277,9 @@ bool SetRecipe(State& s, int i, int r) { auto& m = s.yard[i]; if (r < 0 || r >= 
 double Pace(const State& s, M t) {
  // The dock crew can tend queued batches in person between flights.
  const double shift = s.queueOrder && s.phase < NPhases ? (s.book.home ? 36. : 18.) : 1.;
- return shift * (s.split ? 1 + CrewSpeed : 1) * (Fitted(s, 5, 2) ? 15. / 14 : 1) * (1 + Has_(s, Perk::Crew) + s.runs[size_t(t)]) * (t == M::Smelter || t == M::GlassFurnace || t == M::SinterPress || t == M::Retort ? 1 + .10 * Stage(s, 0) : 1); }
+ const bool specialist = (s.backer == 1 && (t == M::Smelter || t == M::GlassFurnace)) ||
+                         (s.backer == 2 && (t == M::Assembly || t == M::Fabricator));
+ return shift * (specialist ? 1.25 : 1.) * (s.split ? 1 + CrewSpeed : 1) * (Fitted(s, 5, 2) ? 15. / 14 : 1) * (1 + Has_(s, Perk::Crew) + s.runs[size_t(t)]) * (t == M::Smelter || t == M::GlassFurnace || t == M::SinterPress || t == M::Retort ? 1 + .10 * Stage(s, 0) : 1); }
 double StoreCap(const State& s) { double c = 0; for (const auto& m : s.yard) c += Machines[int(m.type)].store; return c + Has_(s, Perk::Store); }
 double Stored(const State& s) { double t = 0; for (int i = 0; i < int(Item::Frame); i++) t += s.store[i]; return t; }  // parts sit on racks, bulk fills silos
 static bool Near(const State& s, int i, M t, int gap) { for (const auto& o : s.yard) if (o.type == t && o.health > .3 && Touch(s.yard[i], o, gap)) return true; return false; }
@@ -583,7 +586,7 @@ void Tick(State& s, double dt) {
 		if (m.type == M::AutoCutter) { static const double mix[5] = {.3, .16, .2, .14, .2}; for (int k = 0; k < 5; k++) s.store[k] += mix[k] * .16 * dt * m.rate; s.wake += .05 * dt; }
 		if (m.recipe < 0) continue; const auto& r = Recipes[m.recipe]; m.done += dt * m.rate * Pace(s, m.type) / r.hours; s.wake += .02 * dt * m.rate;
 		while (m.done >= 1 && m.has) { m.done -= 1; s.store[int(r.out)] += r.n; s.made[int(r.out)] += r.n;
-            if (s.bargains[0] == 1) s.metered += r.n * Items[int(r.out)].price;
+            backers::Meter(s,r.n * Items[int(r.out)].price);
             // Refund only completed blocks. Cancelled batches already return all inputs.
             if (m.slagLink) for (auto input : r.in)
                 if (input.item == Item::Rock) s.store[int(Item::Rock)] += input.n * SlagReturn;
@@ -1056,7 +1059,7 @@ static void Late(State& s, double dt) {
   return true;
  };
 	if (!s.lineHas) s.lineHas = take(); if (!s.lineHas) return; s.lineDone += go * LineRate / r.hours;
-	while (s.lineDone >= 1 && s.lineHas) { s.lineDone -= 1; s.store[int(r.out)] += r.n; s.made[int(r.out)] += r.n; s.lineHas = take(); } if (!s.lineHas) s.lineDone = 0;
+	while (s.lineDone >= 1 && s.lineHas) { s.lineDone -= 1; s.store[int(r.out)] += r.n; s.made[int(r.out)] += r.n; backers::Meter(s,r.n * Items[int(r.out)].price); s.lineHas = take(); } if (!s.lineHas) s.lineDone = 0;
 }
 double Tender(State& s, int i) {
 	if (!Has(s, U::Depots) || i < 0 || i >= int(s.outposts.size())) return 0; auto& o = s.outposts[i]; const double all = Load(s), f = all > 0 ? std::min(1., std::max(0., DepotCap - o.stored) / all) : 0;

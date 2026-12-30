@@ -64,7 +64,7 @@ static void Eye(const V3& at, const V3& see, double fov, double hand = .3, const
 	if (!own) Clear(false); if (Glim.IsValid()) Glim->SetIntensity(0); auto* p = P.Get(); const double t = G->Clock; auto w = [&](double q) { return double(FMath::PerlinNoise1D(float(t * .5 + q))) * hand; }; p->FreeCam = true; p->Cam->SetWorldLocationAndRotation(at, FRotationMatrix::MakeFromXZ(see - at, up).ToQuat() * FRotator(w(3), w(17), w(41) * .6).Quaternion()); p->Cam->SetFieldOfView(fov); p->CamPos = at; G->SkyAt(at, Story::Far() ? 1.47 : .55); if (Staged_ && (Parts & 2)) { const double from = FPlatformTime::Seconds(); Rig(); RigMs = (FPlatformTime::Seconds() - from) * 1000; }  /* the line last: how thick it is drawn depends on where it is seen from */
 }
 struct FEnd { int Step = 0; double At = 0;  /* seconds in this step */ bool Held = false, Armed = false, Took = false, Told = false; double Off = 0, HeldFor = 0;  /* the grip. Armed: the key has been down since the line was taken, so letting it up means something */ int Who = 0;  /* who parted it: 1 the player, 2 she */ double PartAt = 0, Left = 300, Shot = 0, Fly = -1;  /* Shot: how far the anchor has flown, 0 to 1 */ double Turn = 0, Rate = 0, Laid = 0; V3 Axis = V3(0, 0, 1), Vel = V3(0), Rel = V3(0), Deep = V3(0); TArray<V3> Lay, Up; TArray<double> Ang;  /* the way the line comes to lie on the rock, a place every Gap cm from the anchor, in the rock's own space, and how far the rock has turned when it gets there */ double Pull = 0, Push = 0, Heat = 0, Idle = 0, Knock = 0, Jet = 0, Quiet = 0; int Said = 0, Hits = 0; bool Scored = false, Burst = false, Gone = false; double Hit = -1, Dip = 0; int Dips = 0, Dip_ = 0; V3 Side = V3(0);  /* Hit: since the rock stopped her. Dip: a short look at her, once for each thing the player tries */ FTransform X0; Figure::FPose Was; bool From = false; V3 Trail = V3(0), Off0 = V3(0); V3 Wide, See, Lens, Near; int Cam = 0; double CamAt = 0, Burst_ = 0, Heel[2] = {6, 27}; V3 Eye0 = V3(0), Eye1 = V3(0), Eye2 = V3(0), BedZ = V3(0);  /* Cam: which of the three pictures of the blow-out is up. BedZ, Heel: how she comes to lie, towards her head in the rock's own space, and how high her ankles rest */ };
-static FEnd E; static TWeakObjectPtr<UStaticMeshComponent> Spout; static TWeakObjectPtr<UMaterialInstanceDynamic> SpoutM;  // her air going out at the hip
+static FEnd E;
 static void Shoot(float Dt);
 static void Air(float Dt) { Film::Hold(false); Shoot(Dt); }  // the ship is the player's again
 static void Bars(float Dt, double black = 0) {  // a frame of film: whoever speaks is captioned low on the left
@@ -116,7 +116,7 @@ static void Pose(const FPose& p, const FTransform& at) {
 }
 static UStaticMeshComponent* Prop(const TCHAR* mesh) { auto* m = LoadObject<UStaticMesh>(nullptr, *(FString(TEXT("/Game/Gunnel/SM_Line")) + mesh)); if (!m) return nullptr; auto* c = G->Put(m, FTransform::Identity, false); c->SetVisibility(false); return c; }
 static void Forget() { Staged_ = false; for (auto& c : Fume) c.Reset(); Ice.Reset(); Rim.Reset(); Bounce.Reset(); Visor.Reset(); Her.Reset(); Known = false; for (auto& c : Line) c.Reset(); for (auto* c : {&Bolt, &Snap, &Knife, &Fray[0], &Fray[1], &End[0], &End[1]}) c->Reset(); }
-static void Strike() { if (Spout.IsValid()) Spout->DestroyComponent(); Spout.Reset(); if (Inside_.IsValid()) Inside_->DestroyComponent(); Inside_.Reset(); if (Bounce.IsValid()) Bounce->DestroyComponent(); for (auto& c : Fume) if (c.IsValid()) c->DestroyComponent(); if (Ice.IsValid()) Ice->DestroyComponent(); if (Rim.IsValid()) Rim->DestroyComponent(); if (Her.IsValid()) Her->DestroyComponent(); for (auto& c : Line) if (c.IsValid()) c->DestroyComponent(); for (auto* c : {&Bolt, &Snap, &Knife, &Fray[0], &Fray[1], &End[0], &End[1]}) if (c->IsValid()) (*c)->DestroyComponent(); Forget(); Unstage(); }
+static void Strike() { if (Inside_.IsValid()) Inside_->DestroyComponent(); Inside_.Reset(); if (Bounce.IsValid()) Bounce->DestroyComponent(); for (auto& c : Fume) if (c.IsValid()) c->DestroyComponent(); if (Ice.IsValid()) Ice->DestroyComponent(); if (Rim.IsValid()) Rim->DestroyComponent(); if (Her.IsValid()) Her->DestroyComponent(); for (auto& c : Line) if (c.IsValid()) c->DestroyComponent(); for (auto* c : {&Bolt, &Snap, &Knife, &Fray[0], &Fray[1], &End[0], &End[1]}) if (c->IsValid()) (*c)->DestroyComponent(); Forget(); Unstage(); }
 static void Set(TWeakObjectPtr<UStaticMeshComponent>& c, const V3& at, const FQuat& q, double size = 1) { if (c.IsValid()) { c->SetVisibility(true); c->SetWorldTransform(FTransform(q, at, V3(size))); } }
 static V3 Cleat() { return P->Jaws(); }  // the boat's end of the line: between the pads of the gripper, which the player holds shut
 // ---- how she dies. The rock is an old working with ice in it. When its roof goes it turns, and winds the boat in by the line in the player's grip; she is under that line. Everything the scene remembers is here, and Arrange() empties it, so a replay begins clean
@@ -129,13 +129,21 @@ static void Fume_(int i, const V3& at, const V3& out, double len, double wide, d
 	auto& c = Fume[i]; if (power < .02) { if (c.IsValid()) c->SetVisibility(false); return; } if (!c.IsValid()) { auto* mt = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Gunnel/M_Jet"), nullptr, LOAD_NoWarn | LOAD_Quiet); if (!mt) return; c = G->Put(G->Mesh(TEXT("/Engine/BasicShapes/Cone")), FTransform::Identity, false); FumeM[i] = c->CreateDynamicMaterialInstance(0, mt); c->SetCastShadow(false); }
 	V3 x, y; out.FindBestAxisVectors(x, y); c->SetVisibility(true); c->SetWorldTransform(FTransform(FRotationMatrix::MakeFromZX(-out, x).ToQuat(), at + out * len * .5, V3(wide / 100, wide / 100, len / 100))); if (auto* m = FumeM[i].Get()) { m->SetScalarParameterValue(TEXT("Power"), float(power)); m->SetScalarParameterValue(TEXT("Plain"), 1.f); m->SetScalarParameterValue(TEXT("Run"), float(FMath::Fmod(G->Clock * .35 + i * 7, 100.))); }
 }
-struct FFlake { V3 P = V3(0), V = V3(0), W = V3(0); FQuat Q = FQuat::Identity; double Size = 0, Life = 0; }; static TArray<FFlake> Flake; static int FlakeN = 0;
-static void Frost(const V3& at, const V3& out, int n, double wide, double v0, double v1) {  // the ice that goes out with the gas: flat chips, turning, each one bright for the moment it faces the Sun
+struct FFlake { V3 P = V3(0), V = V3(0), W = V3(0); FQuat Q = FQuat::Identity; double Size = 0, Life = 0; bool Jet = false; }; static TArray<FFlake> Flake; static int FlakeN = 0;
+static void Frost(const V3& at, const V3& out, int n, double wide, double v0, double v1, bool jet = false) {  // the ice that goes out with the gas: flat chips, turning, each one bright for the moment it faces the Sun
 	if (!Ice.IsValid()) { auto* mt = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Gunnel/M_Ice"), nullptr, LOAD_NoWarn | LOAD_Quiet); if (!mt) return; auto* c = Many(G->Mesh(TEXT("/Engine/BasicShapes/Plane")), mt, nullptr); c->SetCastShadow(false); Flake.Init(FFlake(), 360); TArray<FTransform> Z; Z.Init(FTransform(FQuat::Identity, V3::ZeroVector, V3(.001)), Flake.Num()); c->AddInstances(Z, false, true); Ice = c; }
-	for (int i = 0; i < n; i++) { const V3 w = FMath::VRand(); Flake[FlakeN++ % Flake.Num()] = {at + w * 40, E.Vel + (out + w * wide).GetSafeNormal() * Rnd(v0, v1), FMath::VRand() * Rnd(2, 14), FQuat(w, FMath::FRand() * 6), Rnd(.6, 2.4), Rnd(3, 8)}; }
+	for (int i = 0; i < n; i++) { const V3 w = FMath::VRand(); Flake[FlakeN++ % Flake.Num()] = {at + w * (jet ? 1. : 40.), E.Vel + (out + w * wide).GetSafeNormal() * Rnd(v0, v1), FMath::VRand() * Rnd(2, 14), FQuat(w, FMath::FRand() * 6), jet ? Rnd(.7, 1.6) : Rnd(.6, 2.4), jet ? Rnd(.16, .36) : Rnd(3, 8), jet}; }
 }
 static void Glitter(float Dt) {
-	auto* c = Ice.Get(); if (!c) return; static TArray<FTransform> tf; tf.SetNum(Flake.Num()); const V3 eye = P->Cam->GetComponentLocation(); for (int i = 0; i < tf.Num(); i++) { auto& f = Flake[i]; if ((f.Life -= Dt) <= 0) { tf[i] = FTransform(FQuat::Identity, V3::ZeroVector, V3::ZeroVector); continue; } f.P += f.V * Dt; f.Q = FQuat(f.W.GetSafeNormal(), f.W.Size() * Dt) * f.Q; tf[i] = FTransform(f.Q, f.P, V3(1, .25 + .6 * FMath::Frac(f.Size * 7.3), 1) * (FMath::Max(f.Size, V3::Dist(eye, f.P) * .0006) / 50 * FMath::Min(1., f.Life) * FMath::SmoothStep(1200., 2600., V3::Dist(eye, f.P)))); } c->BatchUpdateInstancesTransforms(0, tf, true, true, true);
+	auto* c = Ice.Get(); if (!c) return; static TArray<FTransform> tf; tf.SetNum(Flake.Num()); const V3 eye = P->Cam->GetComponentLocation(); for (int i = 0; i < tf.Num(); i++) { auto& f = Flake[i]; if ((f.Life -= Dt) <= 0) { tf[i] = FTransform(FQuat::Identity, V3::ZeroVector, V3::ZeroVector); continue; } f.P += f.V * Dt;
+		if (f.Jet) {
+			// Short glints follow each grain's path. The distant plume fades out in close-ups.
+			const V3 dir = (f.V - E.Vel).GetSafeNormal();
+			const double scale = f.Size * FMath::Min(1., f.Life * 12.) / 100;
+			tf[i] = FTransform(FRotationMatrix::MakeFromXZ(dir, eye - f.P).ToQuat(), f.P, V3(4., .75, 1.) * scale);
+			continue;
+		}
+		f.Q = FQuat(f.W.GetSafeNormal(), f.W.Size() * Dt) * f.Q; tf[i] = FTransform(f.Q, f.P, V3(1, .25 + .6 * FMath::Frac(f.Size * 7.3), 1) * (FMath::Max(f.Size, V3::Dist(eye, f.P) * .0006) / 50 * FMath::Min(1., f.Life) * FMath::SmoothStep(1200., 2600., V3::Dist(eye, f.P)))); } c->BatchUpdateInstancesTransforms(0, tf, true, true, true);
 }
 static void Kerb(FRock& r) {  // the edge of the hole is broken ground: blocks of every size lie on it, hang over it and stand in it
 	if (Rim.IsValid() || r.Rim.Num() < 6) return; auto* m = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Meshes/SM_Pebble_11")); if (!m) return; auto* c = Many(m, LoadObject<UMaterialInterface>(nullptr, *(FString(TEXT("/Game/Play/MI_grit_")) + r.Shape), nullptr, LOAD_NoWarn | LOAD_Quiet), r.Mesh); Rim = c; const double R = FMath::Max(1., double(m->GetBounds().SphereRadius)) * r.Unit; FRandomStream w(7); const auto& k = r.Cut; TArray<FTransform> tf;
@@ -186,7 +194,7 @@ static V3 LayAt(double s, bool up = false) {  // the place of the line on the ro
 static double Free() { return FMath::Max(300., Full - E.Laid); }  // how much of it is still off the rock
 static V3 Wound0(double cm, double f) {  // from the grip to where it touches the rock, and then along the ground to the anchor, over her. Tight, it is still a rope: it bellies a little as the boat is drawn along, and what the rock does to it runs up and down it
 	if (cm >= f) return LayAt(Full - cm); const V3 q = LayAt(Full - f), a = Cleat(); const double x = cm / f, t = G->Clock, ring = t - Struck, w = 4 * x * (1 - x); const V3 d = (q - a).GetSafeNormal(), y = (d ^ V3::UpVector).GetSafeNormal(), z = d ^ y; V3 p = FMath::Lerp(a, q, x);
-	p += (y * FMath::Sin(x * 6 + t * .4) + z * FMath::Sin(x * 4.4 - t * .3 + 1)) * (Sag * 90 * w) + z * (f * .0045 * w * (1 - .7 * E.Pull)) + (y * FMath::Sin(cm / 95 - t * 9) + z * (.45 * FMath::Sin(cm / 37 + t * 13 + 2))) * ((2.2 + 2.5 * E.Pull + 3 * E.Jet) * FMath::Min(1., w * 3)); if (ring >= 0 && ring < 6) p += y * (9 * FMath::Exp(-ring * 1.1) * FMath::Sin(ring * 31) * FMath::Sin(x * PI * 3)); return p;
+	p += (y * FMath::Sin(x * 6 + t * .4) + z * FMath::Sin(x * 4.4 - t * .3 + 1)) * (Sag * 14 * w) + z * (f * .0045 * w * (1 - .7 * E.Pull)) + (y * FMath::Sin(cm / 95 - t * 9) + z * (.45 * FMath::Sin(cm / 37 + t * 13 + 2))) * ((2.2 + 2.5 * E.Pull + 3 * E.Jet) * FMath::Min(1., w * 3)); if (ring >= 0 && ring < 6) p += y * (9 * FMath::Exp(-ring * 1.1) * FMath::Sin(ring * 31) * FMath::Sin(x * PI * 3)); return p;
 }
 static V3 Wound(double cm) {  // round where it leaves the ground: a rope does not turn a corner
 	const double f = Free(), R = 30, u = (cm - f + R) / (2 * R); if (u <= 0 || u >= 1) return Wound0(cm, f); const V3 q = Wound0(f, f); return FMath::Lerp(FMath::Lerp(Wound0(f - R, f), q, u), FMath::Lerp(q, Wound0(f + R, f), u), u);
@@ -303,7 +311,7 @@ static void LayOut() {  // where the line comes to lie as the rock turns under i
 	for (int i = 0; i < n; i++) p[i] = dir[i] * low[i];
 	for (int i = hip - 7; i + 2 < n; i += i < hip ? 14 : 16 + i % 7) {
 		held[i] = true;
-		low[i] += i <= past ? 18 : 29;
+		low[i] += i <= past ? 6 : 12;
 		p[i] = dir[i] * low[i];
 	}
 	held[0] = held[n - 1] = true;  /* it bears on a few places only: the eye of the bolt, a stone past her, and then one every few metres. Between them it is pulled straight, over whatever stands in the way */
@@ -336,10 +344,13 @@ static void Pinned(double Dt) {  // she is on the line; the rock turns, and the 
 static void Vents(float Dt) {  // stones out of the hole, off to one side of the anchor, and her air at the hip: a thin white fan of it
 	const V3 v = E.Vel; static double owe = 0, air = 0, ice = 0; owe += E.Gone ? 0 : Dt * (E.Who ? 40 : 95) * (1 + 1.6 * E.Heat);
 	{ const double pw = E.Gone ? 0 : (E.Who ? .9 : 1.4) + 5 * FMath::Exp(-Gone * 1.1) + 1.8 * E.Heat + .6 * E.Push, far_ = FMath::Exp(-Gone * .7), gr = FMath::Min(1., .12 + Gone / .17); Fume_(0, Hole - Nrm * 40, (Nrm - Tan * .2).GetSafeNormal(), (800 + 1700 * far_ + 600 * E.Heat) * gr, (420 + 500 * far_ + 200 * E.Heat) * gr, pw * Rnd(.94, 1.06)); ice += E.Gone ? 0 : Dt * (12 + 30 * E.Heat + 40 * FMath::Exp(-Gone)); for (; ice > 1; ice--) Frost(Hole, Nrm, 1, .22, 500, 2200); }  /* the gas, white in the Sun, and the ice it carries */ for (; owe > 1; owe--) { const V3 w = FMath::VRand(); G->Pebble(Hole + V3::VectorPlaneProject(w, Nrm) * 110, v + (Nrm + w * .22) * Rnd(500, 2400), .015 + .09 * FMath::Pow(FMath::FRand(), 4.f), 6); }
-	const bool on = E.Hit >= 0 && !E.Gone && !(E.Step >= 5 && E.At > 6); if (Spout.IsValid()) Spout->SetVisibility(on); if (!on) return; const V3 at = ManAt.TransformPosition(Fl(V3(9, 18, 100))), out = ManAt.TransformVectorNoScale(Fl(V3(.12, .92, -.34))).GetSafeNormal(), flat = ManAt.TransformVectorNoScale(Fl(V3(.2, .3, .9))).GetSafeNormal(); const double k = E.Jet, len = (105 + 75 * k) * Rnd(.97, 1.03);
-	if (!Spout.IsValid()) if (auto* mt = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Gunnel/M_Jet"), nullptr, LOAD_NoWarn | LOAD_Quiet)) { Spout = G->Put(G->Mesh(TEXT("/Engine/BasicShapes/Cone")), FTransform::Identity, false); SpoutM = Spout->CreateDynamicMaterialInstance(0, mt); Spout->SetCastShadow(false); }
-	if (Spout.IsValid()) { Spout->SetWorldTransform(FTransform(FRotationMatrix::MakeFromZX(-out, flat).ToQuat(), at + out * len * .5, V3(.86 + .3 * k, .40 + .15 * k, len / 100))); if (SpoutM.IsValid()) { SpoutM->SetScalarParameterValue(TEXT("Power"), float((1.7 + 1.6 * k) * Rnd(.9, 1.1))); SpoutM->SetScalarParameterValue(TEXT("Run"), float(FMath::Fmod(G->Clock, 100.))); } }
-	air += Dt * (30 + 60 * k); for (; air > 1; air--) G->Pebble(at + out * Rnd(4, 20), v + (out + flat * Rnd(-.25, .25) + FMath::VRand() * .05).GetSafeNormal() * Rnd(500, 1100), .003 + .004 * FMath::FRand(), 1.2);  /* a little of it is ice before it is a metre away */
+	if (E.Hit < 0 || E.Gone || (E.Step >= 5 && E.At > 6)) return;
+	const V3 at = ManAt.TransformPosition(Fl(V3(6, 24, 115)));
+	const V3 out = ManAt.TransformVectorNoScale(Fl(V3(.12, .92, -.34))).GetSafeNormal();
+
+
+	air += Dt * (95 + 90 * E.Jet);
+	for (; air >= 1; --air) Frost(at, out, 1, .08, 500, 1100, true);
 }
 static void Haul(float Dt) {  // the gas comes out off centre: the rock backs away and turns, and the line goes round it. The boat is drawn in by Drawn()
 	if (Gone < 0) return; Gone += Dt; auto* m = G->Rocks[0].Mesh; const V3 c = m->GetComponentLocation(); E.Vel = Drag * (E.Who ? 220 + 330 * Soft(Parted() / 8) : 220 * Soft(Gone / 4)); E.Rate = .285 * Soft(Gone / 3.6) * (E.Who ? 1 : FMath::Clamp((Free() - 900) / 1300, .12, 1.) * (E.Step < 3 ? FMath::Clamp((2700 - E.Laid) / 800, .12, 1.) : 1.)); const FQuat spin(E.Axis, Dt * E.Rate); auto go = [&](const V3& p) { return c + E.Vel * Dt + spin.RotateVector(p - c); };
@@ -679,7 +690,7 @@ FString Story::Job() {
 	TEXT("Number eleven sits in the shadow of a dead moonlet. Your lamps come up by themselves. Split a piece off it and bring it home."), TEXT("Set up an outpost on a surveyed rock."), TEXT("Number fourteen lies past the last place that can hear a call for help. Deliver what the relay station needs, on the charter page."), TEXT("Sound number fourteen four times. Listen for ice behind the cap."), TEXT("Split a piece off beside the cap and bring it home to Rosa."), TEXT("Deliver the first mirror segment under Charter. Then meet Rosa to sign the water claim.")}; return JobN < NJobs ? N[JobN] : TEXT(""); }
 // Move 3,000 to the saw fitting before the iron trip and 10,000 to
 // eleven's sample before rig deployment. Both contract totals stay fixed.
-double Story::JobPay() { static const double N[] = {0, 0, 2000, 3000, 9000, 24000, 57000, 4000, 0, 6000, 0, 48000, 32000, 15000, 0, 50000, 15000, 0, 0, 90000, 0}; static_assert(UE_ARRAY_COUNT(N) == NJobs); return JobN < NJobs ? N[JobN] : 0; }
+double Story::JobPay() { static const double N[] = {0, 6000, 0, 48000, 32000, 15000, 0, 50000, 15000, 0, 0, 90000, 0}; static_assert(UE_ARRAY_COUNT(N) + UE_ARRAY_COUNT(StarterPay) == NJobs); if (JobN < 0 || JobN >= NJobs) return 0; return JobN < 8 ? StarterPay[JobN] : N[JobN-8]; }
 bool Story::Homeward() { return G.IsValid() && B < 0 && (JobN == 11 || casework::Returning(G->S,JobN)); }
 bool Story::FourKnocks() { return B < 0 && (JobN == 9 || JobN == 18 || JobN == 16); }
 FString Story::Hint() { if (!G.IsValid() || B >= 0) return FString(); switch (JobN) { case 8: case 14: case 17: case 20: case Over: return Str(Lead(G->S)); case 12: return Str(Lead(G->S, true)); default: return FString(); } }

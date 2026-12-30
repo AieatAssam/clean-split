@@ -5,15 +5,15 @@
 namespace ob::backers {
 struct Offer { const char* name; const char* terms; };
 inline constexpr Offer offers[] = {
- {"Water and Power   /   Lien holiday", "No 20% lien payment on the next 40,000 cr you earn. The debt stays due. Water and Power meters yard output. Company +1, independent -1."},
- {"Cooperative   /   Spare rig", "Take three frames and a motor. Supply one circuit for a distress relay when the beacons go on or lose 10% on board orders for 24 hours. Cooperative +1, company -1."},
- {"Kent   /   Off the register", "Six tonnes of platinum ore in the Drift. I’ll mark the rock. Until the beacons work, a tow costs 20% of your cash unless you share with the crew. Independent +1, Cooperative -1."},
- {"Dock   /   Hull cover", "Three free hull repairs. The insurer takes 5% of refined sales until the third repair. Your insurer gains one point."}
+ {"Water and Power — Lien holiday", "No 20% lien payment on the next 40,000 cr you earn. 5% of metered production pays down up to 8,000 cr of debt. Company +1, independent -1."},
+ {"Cooperative — Spare rig", "Take three frames and a motor. Supply one circuit for a distress relay when the beacons go on or lose 10% on board orders for 24 hours. Cooperative +1, company -1."},
+ {"Kent — Off the register", "Six tonnes of platinum ore in the Drift. I’ll mark the rock. Until the beacons work, a tow costs 20% of your cash unless you share with the crew. Independent +1, Cooperative -1."},
+ {"Dock — Hull cover", "Three free hull repairs. The insurer takes 5% of refined sales until you cancel or use all three repairs. Your insurer gains one point."}
 };
 inline constexpr Offer routes[] = {
- {"Ceres Water and Power", "Board orders pay 15% more. Dock repairs cost 25% less. No Cooperative tow cover."},
- {"Ceres Cooperative", "Free tows. Drone plans cost 25% less in credits. Yard crews mend 0.2% per hour. Raw ore sells for 10% less."},
- {"Independent", "Rare or better ore sells for 15% more. No backer takes a cut. Pay the usual tow and repair rates."}
+ {"Ceres Water and Power", "Board pay +15%. Furnace and smelter speed +25%. Repairs cost 25% less."},
+ {"Ceres Cooperative", "Free tows. Assembly and fabrication +25%. Drone plans −25%. Crews mend 0.2% an hour. Ore prices −10%."},
+ {"Independent", "Two extra tonnes of cargo space. Rare and better ore pays 15% more. Standard tow and repair fees."}
 };
 inline bool Available(const State& s, int i) {
  // Shared builds can finish the beacon line well before hour 180.
@@ -53,6 +53,17 @@ inline double Pay(const State& s, const Contract& c) { return c.reward * (s.hour
 inline double Credits(const State& s, U u) {
  const bool drone = u == U::CatchDrones || u == U::HaulDrones || u == U::RepairDrones;
  return Unlocks[int(u)].credits * (s.backer == 2 && drone ? .75 : 1.);
+}
+inline bool EndCover(State& s) {
+ if (!s.freeRepairs) return false;
+ s.freeRepairs = 0;
+ return true;
+}
+inline void Meter(State& s, double value) {
+ if (s.bargains[0] != 1) return;
+ const double eligible = std::clamp(160000. - s.metered,0.,value);
+ s.metered += value;
+ s.lien = std::max(0.,s.lien - .05 * eligible);
 }
 inline double Spot(const State& s, Item i) {
  if (int(i) < NRaw) {
