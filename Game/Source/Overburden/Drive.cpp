@@ -90,24 +90,33 @@ static void WallFrames(bool report) {
 	static TArray<float> samples[UE_ARRAY_COUNT(labels)];
  // Do not write the report to disk on the frame following a hitch.
  static TArray<FString> hitches;
+ static double origin = 0;
+ static int64 grains = 0, flightFrames = 0, empty = 0;
 	static double last = 0;
 	static int count = 0;
 	if (!report) {
 		const double now = FPlatformTime::Seconds();
+		if (!origin) origin = now;
 		const int scene = count++ < 60 ? 0 : SScreen::Veil > 0 ? 2 : Film::On() ? 1 : P->Mode == EMode::Docked ? 3 : 4;
 		if (last > 0) {
    const float ms = float((now - last) * 1000);
    samples[scene].Add(ms);
+   if (scene == 4) {
+    ++flightFrames;
+    grains += G->GrainUploads;
+    empty += G->GrainUploads == 0;
+   }
    if (scene && ms > 50) hitches.Add(FString::Printf(
-    TEXT("hitch %s job %d beat %d frame %d %.1f ms (game %.1f render %.1f GPU %.1f)"),
+    TEXT("hitch %s job %d beat %d frame %d %.1f ms (game %.1f render %.1f GPU %.1f) wall %.3f site %d cutting %d cuts %d grains %d"),
     labels[scene],Story::At(),Story::Beat(),count,ms,
     FPlatformTime::ToMilliseconds(GGameThreadTime),FPlatformTime::ToMilliseconds(GRenderThreadTime),
-    FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles())));
+    FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()),now-origin,P->Near,int(P->bCrack),G->Broken,G->GrainUploads));
   }
 		last = now;
 		return;
 	}
-	for (const auto& hitch : hitches) Note(hitch);
+ if (flightFrames) Note(FString::Printf(TEXT("flight grains %.1f slots/frame, %.1f%% idle"), double(grains)/flightFrames, 100.*empty/flightFrames));
+ for (const auto& hitch : hitches) Note(hitch);
  hitches.Reset();
  for (int i = 0; i < int(UE_ARRAY_COUNT(labels)); ++i) {
 		auto& frames = samples[i];

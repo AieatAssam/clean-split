@@ -201,23 +201,42 @@ static TArray<Bit> Piece(const FWork& W, int k, int i) {  // no piece needs anot
 }
 Result Stone::Split(const Ptr& rock, const Cut& c, TSharedPtr<Late, ESPMode::ThreadSafe> rest) {
 	Lap(-1); for (auto& j : JobUs) j = 0;
-	const double t0 = FPlatformTime::Seconds(); Result o; auto done = [&rest] { if (rest) rest->Ready = true; }; const auto W = MakeShared<FWork, ESPMode::ThreadSafe>(rock, c); auto& near = W->Near; const Ptr tool = Solid(c.Mid, c.Face, c.R, 40); const FBite bite = Bite(rock, *tool, near, true); o.Rock = bite.Rock; const Ptr free = bite.Free; if (!free) { done(); return o; } W->Free = free; Lap(0); if (!OldCut) { FAxisAlignedBox3d box = tool->GetBounds(true); box.Expand(c.R * .42); const auto* kind = rock->Attributes()->GetMaterialID(); TArray<int> old; for (int t : rock->TriangleIndicesItr()) if (kind->GetValue(t) == 0 && box.Intersects(rock->GetTriBounds(t))) old.Add(t); if (old.Num()) { W->Crust = MakeUnique<FDynamicSubmesh3>(&*rock, old, 0, false); W->Skin = MakeUnique<FDynamicMeshAABBTree3>(&W->Crust->GetSubmesh()); } }
+	const double t0 = FPlatformTime::Seconds(); Result o; const auto W = MakeShared<FWork, ESPMode::ThreadSafe>(rock, c); auto& near = W->Near; const Ptr tool = Solid(c.Mid, c.Face, c.R, 40); const FBite bite = Bite(rock, *tool, near, true); o.Rock = bite.Rock; const Ptr free = bite.Free; if (!free) return o; W->Free = free; Lap(0); if (!OldCut) { FAxisAlignedBox3d box = tool->GetBounds(true); box.Expand(c.R * .42); const auto* kind = rock->Attributes()->GetMaterialID(); TArray<int> old; for (int t : rock->TriangleIndicesItr()) if (kind->GetValue(t) == 0 && box.Intersects(rock->GetTriBounds(t))) old.Add(t); if (old.Num()) { W->Crust = MakeUnique<FDynamicSubmesh3>(&*rock, old, 0, false); W->Skin = MakeUnique<FDynamicMeshAABBTree3>(&W->Crust->GetSubmesh()); } }
 	Depth(*o.Rock, *rock, near, c.R * .4, W->Skin.Get()); Lap(1);
 	auto keep = [&](Ptr m, const V3& s, double least) { return Keep(m, s, c.R * c.R * c.R * least); };
 	if (!OldCut) { W->NearFree = MakeUnique<FDynamicMeshAABBTree3>(&*free); W->InFree = MakeUnique<TFastWindingTree<FDynamicMesh3>>(W->NearFree.Get()); }
-	auto shape = [](const FWork& w, int k) { TArray<TArray<Bit>> made; made.SetNum(w.C.Part[k].Num()); ParallelFor(made.Num(), [&](int i) { made[i] = Piece(w, k, i); }, EParallelForFlags::Unbalanced); TArray<Bit> all; for (auto& m : made) all.Append(MoveTemp(m)); return all; };
-	o.Bits[0] = shape(*W, 0); if (rest) Quiet([W, rest, shape] { rest->Bits = shape(*W, 1); rest->Ready = true; return true; }, LowLevelTasks::ETaskPriority::BackgroundNormal); else o.Bits[1] = shape(*W, 1);
+	// Leave workers for rendering while the outcome is unknown. Keep fragment order stable.
+	auto shape = [](const FWork& w, int k, const Late* pending = nullptr) {
+		TArray<TArray<Bit>> made;
+		made.SetNum(w.C.Part[k].Num());
+		const int lanes = pending ? FMath::Min(2, made.Num()) : made.Num();
+		ParallelFor(lanes, [&](int lane) {
+			for (int i = lane; i < made.Num(); i += lanes) {
+				if (pending && pending->Cancelled.load(std::memory_order_relaxed)) break;
+				made[i] = Piece(w, k, i);
+			}
+		}, EParallelForFlags::Unbalanced);
+		TArray<Bit> all;
+		for (auto& m : made) all.Append(MoveTemp(m));
+		return all;
+	};
+	o.Bits[0] = shape(*W, 0);
+	if (rest) {
+		rest->Bits = Quiet([W, rest, shape] {
+			return shape(*W, 1, rest->Speculative ? rest.Get() : nullptr);
+		}, LowLevelTasks::ETaskPriority::BackgroundNormal);
+	} else o.Bits[1] = shape(*W, 1);
 	Lap(2); FMeshConnectedComponents cc(&*o.Rock); cc.FindConnectedTriangles(); if (cc.Num() > 1) {  // rock the cut has left hanging on nothing drifts off with the rest
 		int big = 0; for (int j = 1; j < cc.Num(); j++) if (cc[j].Indices.Num() > cc[big].Indices.Num()) big = j; TSet<int> gone;
 		for (int j = 0; j < cc.Num(); j++) { if (j == big) continue; const TSet<int> mine(cc[j].Indices); auto m = MakeShared<Mesh, ESPMode::ThreadSafe>(*o.Rock); TArray<int> others; for (int t : m->TriangleIndicesItr()) if (!mine.Contains(t)) others.Add(t); for (int t : others) m->RemoveTriangle(t); m->CompactInPlace(); const V3 at = m->VertexCount() ? V3(m->GetVertex(0)) : V3::ZeroVector; auto two = MakeShared<Mesh, ESPMode::ThreadSafe>(*m); o.Bits[0].Append(keep(m, at, .0008)); o.Bits[1].Append(keep(two, at, .0008)); gone.Append(mine); }
 		for (int t : gone) o.Rock->RemoveTriangle(t); o.Rock->CompactInPlace(); }
 	for (int k = 0; k < 2; k++) o.Bits[k].Sort([](const Bit& a, const Bit& b) { return a.Volume > b.Volume; }); Lap(3); o.Ms = (FPlatformTime::Seconds() - t0) * 1000; return o;
 }
-Stone::Job Stone::Begin(const Ptr& rock, const Cut& c) { Job j; j.Rest = MakeShared<Late, ESPMode::ThreadSafe>(); j.First = Quiet([rock, c, rest = j.Rest] { auto cut = Split(rock, c, rest);
+Stone::Job Stone::Begin(const Ptr& rock, const Cut& c, bool speculative) { Job j; j.Rest = MakeShared<Late, ESPMode::ThreadSafe>(); j.Rest->Speculative = speculative; j.First = Quiet([rock, c, rest = j.Rest] { auto cut = Split(rock, c, rest);
   if (cut.Rock && cut.Rock->TriangleCount() > 1000)
    cut.Display = MakeShared<Mesh, ESPMode::ThreadSafe>(*cut.Rock);
   return cut; }); return j; }
-Result Stone::Job::Get(bool burst) { Result o = First.Get(); if (burst && Rest) { o.Bits[1].Append(Rest->Bits); o.Bits[1].Sort([](const Bit& a, const Bit& b) { return a.Volume > b.Volume; }); } return o; }
+Result Stone::Job::Get(bool burst) { Result o = First.Get(); if (burst && Rest && Rest->Bits.IsValid()) { o.Bits[1].Append(Rest->Bits.Get()); o.Bits[1].Sort([](const Bit& a, const Bit& b) { return a.Volume > b.Volume; }); } return o; }
 #if !UE_BUILD_SHIPPING
 #include "Async/ParallelFor.h"
 #include "HAL/IConsoleManager.h"

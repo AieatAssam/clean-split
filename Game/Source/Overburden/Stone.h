@@ -29,10 +29,10 @@ namespace Stone {
 	void Fit(Cut& C, Feel Ground);  // sets the side walls square to the ground they come out through, as a real break does: no feather edges
 	Source Read(UStaticMesh* From); Ptr Base(const Source& From);  // Base runs anywhere
 	Ptr Hollow(const Ptr& Rock, const TArray<Cut>& Old);  // cuts made before, with nothing kept
-	struct Late { TArray<Bit> Bits; std::atomic<bool> Ready{false}; };  // the pieces of a burst: seldom wanted, so they are worked out after the clean ones and nobody waits for them
+	struct Late { TFuture<TArray<Bit>> Bits; std::atomic<bool> Cancelled{false}; bool Speculative = false; };  // the pieces of a burst: seldom wanted, so they are worked out after the clean ones and nobody waits for them
 	Result Split(const Ptr& Rock, const Cut& C, TSharedPtr<Late, ESPMode::ThreadSafe> Rest = nullptr);
-	struct Job { TFuture<Result> First; TSharedPtr<Late, ESPMode::ThreadSafe> Rest; bool IsValid() const { return First.IsValid(); } bool IsReady(bool Burst) const { return First.IsReady() && (!Burst || !Rest || Rest->Ready); } void Reset() { First.Reset(); Rest.Reset(); } Result Get(bool Burst); };
-	Job Begin(const Ptr& Rock, const Cut& C);  // a cut worked out behind the picture
+	struct Job { TFuture<Result> First; TSharedPtr<Late, ESPMode::ThreadSafe> Rest; bool IsValid() const { return First.IsValid(); } bool IsReady(bool Burst) const { return First.IsReady() && (!Burst || !Rest || !Rest->Bits.IsValid() || Rest->Bits.IsReady()); } void Reset() { if (Rest) Rest->Cancelled = true; First.Reset(); Rest.Reset(); } Result Get(bool Burst); };
+	Job Begin(const Ptr& Rock, const Cut& C, bool Speculative = false);  // a cut worked out behind the picture
 	struct Crumbs { TArray<Bit> Bits; int Lumps = 0; }; Crumbs Crumble(const Ptr& Piece, double R, const FVector& Grip, int Lumps, double Small, uint32 Seed);  // a caught piece breaks in the claw: small lumps next to the grip first, then the large rest. All cut out of the piece itself
 	// Rock is worked out behind the picture. The loops inside a cut take the rank of the task that runs them: started from a plain thread they took the foreground workers, and the renderer stood waiting for those, up to a quarter of a second.
 	struct Brisk { LowLevelTasks::FOversubscriptionScope More; FRunnableThread* T; EThreadPriority Was; Brisk(); ~Brisk(); static void Up(); };  // such a task sits on a slow core, and a cut took five times as long: for as long as it works at one, its thread goes at the common pace, and another worker may stand in for it

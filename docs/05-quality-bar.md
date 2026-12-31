@@ -126,6 +126,23 @@ Flight frames over 50 ms stayed near 24 per 100,000 across both builds. The wors
 
 A separate run with Instruments finished in 37 trips with 128 clean releases and one burst. The second and third visits to site 42 ended before the seventh strain sample. A five-second Metal System Trace on the following Mirror leg at site 56 recorded 3,886,399,488 bytes allocated throughout, a longest GPU interval of 6.7 ms and a longest command-buffer submission of 110.7 ms. This trace does not establish the cause of the site 42 stall. On the next capture, trigger when the pilot arrives at the site and align frame timestamps with Instruments.
 
+### Mac build 26123102
+
+Both real-time Shipping runs used the same seed and offscreen settings above. Both signed the claim with four unshared orders and no assistance. Neither passed the frame budget.
+
+| Run | Trips | Clean | Flight frames | Over 50 ms | p99 | Worst |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Packaged | 38 | 138/139 | 210,850 | 2,683 | 55.3 ms | 4,000.1 ms |
+| Installed | 34 | 123/126 | 205,175 | 2,253 | 53.2 ms | 4,504.8 ms |
+
+On the installed run, the longest pause occurred at site 0 on job 12. The Mirror order had 317 flight frames over 50 ms, peaking at 1,540 ms at site 20 with the cutter off. Dock and film had 210 and 254 frames over 50 ms respectively. The Mac's one-minute load average exceeded 300 during testing. Repeat both builds under matched load before attributing the difference to the game.
+
+The installed run updated 446.2 dust and pebble slots per flight frame on average, down from 1,480. On 11.4% of frames it updated none. Burst preparation now uses two outer workers during play and stops scheduling pieces when the cut is discarded. Frame reports include elapsed wall time, site, cutter state, completed cuts and slot count.
+
+Before these changes a six-second Metal System Trace on trip 33 at site 42 during the Mirror order recorded 3,879,534,592 bytes allocated throughout. The longest GPU interval was 2.55 ms, the longest application submission 15.35 ms and the longest gap between submissions 105.18 ms. A separate CPU sample during job 17 caught mesh winding tests across workers and drawable waits on the RHI thread. The trace did not capture the multi-second pauses.
+
+Keep Metal's default presentation path. The intermediate back buffer experiment on 26123101 reached 56.2 GiB of resident IOSurfaces during offscreen playback and was stopped. Two-minute samples of the replacement process stayed below 7 GiB through the packaged campaign.
+
 ### Earlier measurements
 
 Build 26123011 recorded p99 frame times of 16.4 ms in flight, 16.3 ms at dock and 16.2 ms in film. The worst dock frame took 463.6 ms during the Mirror job, including a 228.5 ms render thread sample. Capture a Metal trace around the last delivery legs and the earlier sail job before attributing the stalls to a particular rendering operation. Restoring the earlier rock worker settings did not consistently reduce the hitch count.

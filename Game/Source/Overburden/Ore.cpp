@@ -64,7 +64,7 @@ void AOreGameMode::BeginPlay() {
 	StarsC = sky(5e7, TEXT("/Game/Play/M_stars"), FVector::ZeroVector); SunC = sky(4e7 * .0032, TEXT("/Game/Play/M_sun"), ToSun.GetSafeNormal() * 4e7); CeresC = sky(3.8e6, TEXT("/Game/Play/M_planet"), FVector(.15, -.96, -.24).GetSafeNormal() * 9e6); CeresC->SetStaticMesh(Mesh(TEXT("/Game/Play/SM_Ceres"))); CeresC->SetWorldRotation(FRotator::ZeroRotator);  // the shape and the landmarks Dawn measured: the city lies in Urvara, Occator is on the lit side
 	GlareC = sky(4e6 * .30, TEXT("/Game/Play/M_glare"), ToSun.GetSafeNormal() * 4e6); GlareM = GlareC->CreateAndSetMaterialInstanceDynamic(0);
 	for (FVector p : {FVector(-400, 5000, 1500), FVector(-9400, 1100, 1500)}) { auto* l = NewObject<USpotLightComponent>(Stage); l->SetupAttachment(root); l->SetWorldLocation(p); l->SetWorldRotation(FRotator(-90, 0, 0)); l->SetOuterConeAngle(50); l->SetInnerConeAngle(42); l->SetIntensityUnits(ELightUnits::Candelas); l->SetIntensity(30); l->SetAttenuationRadius(3200); l->SetLightColor(FLinearColor(1, .97f, .92f)); l->SetCastShadows(false); l->SetSourceRadius(40); l->RegisterComponent(); Stage->AddInstanceComponent(l); }  /* work lights over the hab's door and over the pad, shielded and pointed down: a pool with an edge. There were four warm lamps here, two of them hanging over the open deck with nothing to hang from, and from the air the yard read as a car park at night */
-	DustC = isc(TEXT("/Engine/BasicShapes/Plane"), TEXT("/Game/Play/M_dust"), 2); DustC->SetCastShadow(false); TArray<FTransform> Z; Z.Init(FTransform(FRotator::ZeroRotator, FVector::ZeroVector, FVector(.001)), 220); DustP.SetNum(220); DustC->AddInstances(Z, false, true); Z.Init(FTransform(FRotator::ZeroRotator, FVector::ZeroVector, FVector(.001)), 420); const TCHAR* Pb[] = {TEXT("/Game/Meshes/SM_Pebble_03"), TEXT("/Game/Meshes/SM_Pebble_11"), TEXT("/Game/Meshes/SM_Pebble_18")}; for (int i = 0; i < 3; i++) { PebbleC.Add(isc(Pb[i], nullptr, 0)); PebbleC[i]->SetHasPerInstancePrevTransforms(true); PebbleP[i].SetNum(420); PebbleC[i]->AddInstances(Z, false, true); }
+	DustC = isc(TEXT("/Engine/BasicShapes/Plane"), TEXT("/Game/Play/M_dust"), 2); DustC->SetCastShadow(false); TArray<FTransform> Z; Z.Init(FTransform(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector), 220); DustP.SetNum(220); DustC->AddInstances(Z, false, true); Z.Init(FTransform(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector), 420); const TCHAR* Pb[] = {TEXT("/Game/Meshes/SM_Pebble_03"), TEXT("/Game/Meshes/SM_Pebble_11"), TEXT("/Game/Meshes/SM_Pebble_18")}; for (int i = 0; i < 3; i++) { PebbleC.Add(isc(Pb[i], nullptr, 0)); PebbleC[i]->SetHasPerInstancePrevTransforms(true); PebbleP[i].SetNum(420); PebbleC[i]->AddInstances(Z, false, true); }
 	World::Start(this, CeresC); SyncYard(); SyncRocks(); SyncRigs(); for (int i = 0; i < int(S.wrecks.size()); i++) WreckC.Add(nullptr); WorksLoop = Loop(TEXT("Works"));
 	auto* pc = GetWorld()->GetFirstPlayerController(); auto* pawn = GetWorld()->SpawnActor<AOrePawn>(Pad() + FVector(0, 0, 420), FRotator::ZeroRotator); if (pc) pc->Possess(pawn); SScreen::Open = false; SScreen::Tab = 0; Ui = SNew(SScreen); if (GetWorld()->GetGameViewport()) GetWorld()->GetGameViewport()->AddViewportWidgetContent(Ui.ToSharedRef(), 5);
 	if (!OldRocks()) Ready(Stage, pawn->Cam, Cache, [this](const TCHAR* q) { return Mesh(q); }); Story::Bind(this, pawn); auto flag = [](const TCHAR* f) { return FParse::Param(FCommandLine::Get(), f); }; const bool test = flag(TEXT("OreTest")) || flag(TEXT("OreWorld")) || flag(TEXT("OreLab")) || flag(TEXT("OrePlay")); if (!Fresh && !test && !flag(TEXT("OreFilm"))) Title = true; StartTest(this, pawn); StartDrive(this, pawn); if (flag(TEXT("OreFilm"))) Opening(pawn); else if (Fresh && !test) { Opening(pawn); }
@@ -162,8 +162,8 @@ static void Ready(AActor* stage, USceneComponent* eye, TMap<FString, TObjectPtr<
 	FTimerHandle h; stage->GetWorldTimerManager().SetTimer(h, FTimerDelegate::CreateWeakLambda(stage, [all]() { for (const auto& c : all) if (c.IsValid()) c->DestroyComponent(); }), 5.f, false);
 }
 void AOreGameMode::Mark(int i, FVector l, FVector n) {  // a new cut begins: decide what will come away, draw its edge, and start working out the piece
-	auto& r = Rocks[i]; if (!r.Solid) return; r.Cut = Stone::Cut(l, n * .75 + l.GetSafeNormal() * .5, (FMath::FRandRange(225.f, 275.f)) / r.Unit, FMath::Rand()); auto ground = [this, &r](const FVector& from, const FVector& dir, FVector& hit) { const auto X = r.Mesh->GetComponentTransform(); FHitResult h; FCollisionQueryParams q(NAME_None, true); if (!r.Mesh->LineTraceComponent(h, X.TransformPosition(from), X.TransformPosition(from + dir * r.Cut.R * 4), q)) return false; hit = X.InverseTransformPosition(h.ImpactPoint); return true; }; Stone::Fit(r.Cut, ground); r.Marked = true; const bool block = S.ship == 2 && S.sites[i].rock == Rock::Monolith; r.Twin = S.ship == 1 || block; r.Wide = r.Slabbed = false; r.NextSlab.Reset(); if (r.Twin) { r.Slab = Stone::Cut(l, n * .75 + l.GetSafeNormal() * .5, r.Cut.R * (block ? 1.9 : 1.45), r.Cut.Seed); Stone::Fit(r.Slab, ground); r.NextSlab = Stone::Begin(r.Solid, r.Slab); }
-	r.Open = 0; r.Glaze = 0; r.Set(TEXT("Glaze"), 0.f); r.Edge(r.Cut); Trace(i, r.Cut); if (!Story::MayCut()) return; r.Next = Stone::Begin(r.Solid, r.Cut);
+	auto& r = Rocks[i]; if (!r.Solid) return; r.Cut = Stone::Cut(l, n * .75 + l.GetSafeNormal() * .5, (FMath::FRandRange(225.f, 275.f)) / r.Unit, FMath::Rand()); auto ground = [this, &r](const FVector& from, const FVector& dir, FVector& hit) { const auto X = r.Mesh->GetComponentTransform(); FHitResult h; FCollisionQueryParams q(NAME_None, true); if (!r.Mesh->LineTraceComponent(h, X.TransformPosition(from), X.TransformPosition(from + dir * r.Cut.R * 4), q)) return false; hit = X.InverseTransformPosition(h.ImpactPoint); return true; }; Stone::Fit(r.Cut, ground); r.Marked = true; const bool block = S.ship == 2 && S.sites[i].rock == Rock::Monolith; r.Twin = S.ship == 1 || block; r.Wide = r.Slabbed = false; r.NextSlab.Reset(); if (r.Twin) { r.Slab = Stone::Cut(l, n * .75 + l.GetSafeNormal() * .5, r.Cut.R * (block ? 1.9 : 1.45), r.Cut.Seed); Stone::Fit(r.Slab, ground); r.NextSlab = Stone::Begin(r.Solid, r.Slab, !Story::On()); }
+	r.Open = 0; r.Glaze = 0; r.Set(TEXT("Glaze"), 0.f); r.Edge(r.Cut); Trace(i, r.Cut); if (!Story::MayCut()) return; r.Next.Reset(); r.Next = Stone::Begin(r.Solid, r.Cut, !Story::On());
 }
 static void Grit(TArray<TObjectPtr<UInstancedStaticMeshComponent>>& cs, const TCHAR* shape) { if (auto* m = LoadObject<UMaterialInterface>(nullptr, *(FString(TEXT("/Game/Play/MI_grit_")) + shape), nullptr, LOAD_NoWarn | LOAD_Quiet)) for (auto& c : cs) if (c->GetMaterial(0) != m) c->SetMaterial(0, m); }  // grit is the inside of the rock, so it is paler than the skin
 void AOreGameMode::Trace(int i, const Stone::Cut& c) {  // where the crack runs over the ground, so that grit comes off the crack itself
@@ -185,7 +185,7 @@ static void Line(UMaterialInstanceDynamic* m, const Stone::Cut& c) {
 }
 void FRock::Edge(const Stone::Cut& c) { Line(Mat, c); Line(Fresh, c); }  // the line the crack will follow
 void AOreGameMode::Widen(int i, bool on) { auto& r = Rocks[i]; if (!r.Twin || !r.Marked || r.Wide == on) return; r.Wide = on; r.Edge(on ? r.Slab : r.Cut); Trace(i, on ? r.Slab : r.Cut); }  // both arms ready: the crack runs out to the slab's edge
-void AOreGameMode::TakeSlab(int i) { auto& r = Rocks[i]; if (!r.NextSlab.IsValid()) return; r.Next = MoveTemp(r.NextSlab); r.NextSlab.Reset(); r.Cut = r.Slab; r.Slabbed = true; }
+void AOreGameMode::TakeSlab(int i) { auto& r = Rocks[i]; if (!r.NextSlab.IsValid()) return; r.Next.Reset(); r.Next = MoveTemp(r.NextSlab); r.NextSlab.Reset(); r.Cut = r.Slab; r.Slabbed = true; }
 void AOreGameMode::Unmark(int i) { auto& r = Rocks[i]; r.Marked = r.Wide = false; r.Open = 0; r.Set(TEXT("Strain"), 0.f); }
 void AOreGameMode::Dust(FVector p, FVector v, double size, double life, float a, float lit) { auto& g = DustP[DustNext++ % DustP.Num()]; g = FGrain{p, v, FQuat::Identity, FVector(FMath::FRand() * 6.28, 0, 0), size, life, life, size * 2.4, a, lit}; }
 void AOreGameMode::Pebble(FVector p, FVector v, double size, double life) { int k = PebbleNext++; if (const auto* pc = GetWorld()->GetFirstPlayerController(); pc && pc->PlayerCameraManager && PebbleC.Num()) size = FMath::Max(size, FVector::Dist(pc->PlayerCameraManager->GetCameraLocation(), p) * .0009 * Rnd(.55, 1.7) / PebbleC[k % 3]->GetStaticMesh()->GetBounds().SphereRadius);  /* never so small that the eye loses it */ auto& g = PebbleP[k % 3][(k / 3) % 420]; g = FGrain{p, v, FQuat(FMath::VRand(), FMath::FRand() * 6), FMath::VRand() * Rnd(.3, 5), size, life, life}; }
@@ -204,7 +204,7 @@ bool AOreGameMode::Beside(int i, FVector& l, FVector& n) const {  // a fresh fac
 	return false;
 }
 void AOreGameMode::Chunk(int i, Release how) {
-	auto& r = Rocks[i]; auto& t = S.sites[i]; if (!r.Next.IsValid()) return; const auto bonus = r.Bonus; r.Bonus = ob::CutBonus::None; const Stone::Result cut = r.Next.Get(how == Release::Burst); r.Next.Reset(); Broken++; if (cut.Bits[how == Release::Burst].IsEmpty()) { Unmark(i); r.Marked = r.Slabbed = false; Poor = false; return; }  /* nothing left there: no piece, and no tonnes lost */ const auto X = r.Mesh->GetComponentTransform(); const FVector n = X.TransformVectorNoScale(r.Cut.Out), p = X.TransformPosition(r.Cut.At); if (how == Release::Clean) { if (r.Open <= 0) r.Open = .9; if (r.Slabbed) r.Edge(r.Cut); } const double hang = how == Release::Clean ? .34 + .30 * Fine : 0; TArray<FVector> seam; for (const FVector& s : r.Rim) seam.Add(X.TransformPosition(s)); const FLinearColor hot(r.Cut.At.X, r.Cut.At.Y, r.Cut.At.Z, 330 / r.Unit);
+	auto& r = Rocks[i]; auto& t = S.sites[i]; if (!r.Next.IsValid()) return; const auto bonus = r.Bonus; r.Bonus = ob::CutBonus::None; const Stone::Result cut = r.Next.Get(how == Release::Burst); r.Next.Reset(); r.NextSlab.Reset(); Broken++; if (cut.Bits[how == Release::Burst].IsEmpty()) { Unmark(i); r.Marked = r.Slabbed = false; Poor = false; return; }  /* nothing left there: no piece, and no tonnes lost */ const auto X = r.Mesh->GetComponentTransform(); const FVector n = X.TransformVectorNoScale(r.Cut.Out), p = X.TransformPosition(r.Cut.At); if (how == Release::Clean) { if (r.Open <= 0) r.Open = .9; if (r.Slabbed) r.Edge(r.Cut); } const double hang = how == Release::Clean ? .34 + .30 * Fine : 0; TArray<FVector> seam; for (const FVector& s : r.Rim) seam.Add(X.TransformPosition(s)); const FLinearColor hot(r.Cut.At.X, r.Cut.At.Y, r.Cut.At.Z, 330 / r.Unit);
 	bool burst = how == Release::Burst, bright = false; double q = CutTonnes(1.6 + 1.6 * Rand(S), r.Size * (Poor ? .5 : 1), t.tonnes, bonus); Poor = false; r.Slabbed = false; r.Size = 1; if (q <= .05) return; t.tonnes -= q; if (t.mark) Story::SeamOpened(t.mark); Piece ore = Assay(S, t, q, how, &bright, bonus); if (bright) { Say(TEXT("Bright split. The richest face you will see all week")); Sound(TEXT("Good"), .9f); } const int vi = int(t.vein); const bool has = vi > 0 && ore[vi] > .001; if (r.Fresh) { float vm = 0; FLinearColor v = VeinOf(t.vein, vm); v.A = t.left > 0 ? 1 : 0; r.Fresh->SetVectorParameterValue(TEXT("Vein"), v); r.Fresh->SetScalarParameterValue(TEXT("Rich"), Rich(t.left)); }  /* the last of the vein leaves with its piece, not a piece later */ const auto& bits = cut.Bits[burst]; float lit = FVector::DotProduct(n, ToSun) > .05 ? 1 : .25f;
 	if (cut.Rock && cut.Rock->TriangleCount() > 1000) { r.Solid = cut.Rock; Sweep(i, r.Cut, n); for (int j = 0; j < r.Loose.Num() && r.Crumb.Num(); j++) { TArray<FTransform> lay; const double size = r.Loose[j]->GetStaticMesh()->GetBounds().SphereRadius; for (int k = j; k < r.Crumb.Num(); k += r.Loose.Num()) { FTransform one = r.Crumb[k]; one.SetScale3D(one.GetScale3D() / size); lay.Add(one); } if (lay.Num() && !Plain()) r.Loose[j]->AddInstances(lay, false, false); } r.Crumb.Reset(); auto* c = CastChecked<UDynamicMeshComponent>(r.Mesh); c->SetMesh(MoveTemp(*cut.Display)); c->UpdateCollision(false); r.Made++; }  // the hole
 	UE_LOG(LogTemp, Display, TEXT("ORE cut worked out in %.0f ms, %d triangles left, %d pieces"), cut.Ms, r.Solid->TriangleCount(), bits.Num()); int parts = FMath::Min(burst ? 3 : 1, bits.Num()); double sum = 0; for (int k = 0; k < parts; k++) sum += bits[k].Volume;
@@ -241,9 +241,61 @@ void AOreGameMode::Lift(FPiece& q, float Dt) {  // a clean split: the beam stops
 	const FVector want = ax * FMath::Min(.62, off * .7) * ease * FMath::SmoothStep(.5, 1.6, t) + face * .05 * ease + q.Cant * FMath::Min(1., t * 2) * FMath::Exp(-t * .4); q.C->SetPhysicsAngularVelocityInRadians(FMath::VInterpTo(q.C->GetPhysicsAngularVelocityInRadians(), want, Dt, 1.6f)); if (t > 16) q.Out = FVector::ZeroVector;
 }
 void AOreGameMode::Grains(float Dt) {
-	auto* pc = GetWorld()->GetFirstPlayerController(); FVector cam = pc && pc->PlayerCameraManager ? pc->PlayerCameraManager->GetCameraLocation() : FVector::ZeroVector; TArray<FTransform> T; T.SetNum(DustP.Num()); TArray<float> D; D.SetNum(DustP.Num() * 2);
-	for (int i = 0; i < DustP.Num(); i++) { auto& g = DustP[i]; g.Life -= Dt; if (g.Life <= 0) { T[i] = FTransform(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector); D[i * 2] = D[i * 2 + 1] = 0; continue; } g.P += g.V * Dt; double a = 1 - g.Life / g.Max, s = (g.Size + g.Grow * a) / 50; T[i] = FTransform(FRotationMatrix::MakeFromZ(cam - g.P).ToQuat() * FQuat(FVector::ZAxisVector, g.W.X), g.P, FVector(s, s, 1)); D[i * 2] = g.Alpha * FMath::Min(1., a * 14) * FMath::Square(1 - a) * FMath::Clamp((FVector::Dist(cam, g.P) - 300) / 900, 0., 1.); D[i * 2 + 1] = g.Lit; } DustC->SetCustomData(0, DustP.Num() - 1, D, false); DustC->BatchUpdateInstancesTransforms(0, T, true, true, true);
-	TArray<FTransform> Before;  /* where each was in the last picture: without it a flying chip has no motion, and the picture smears it into stripes */ for (int k = 0; k < 3; k++) { auto& P = PebbleP[k]; T.SetNum(P.Num()); Before.SetNum(P.Num()); for (int i = 0; i < P.Num(); i++) { auto& g = P[i]; g.Life -= Dt; if (g.Life <= 0) { Before[i] = T[i] = FTransform(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector); g.Seen = false; continue; } g.P += g.V * Dt; double w = g.W.Size(); if (w > .01) g.Q = FQuat(g.W / w, w * Dt) * g.Q; T[i] = FTransform(g.Q, g.P, FVector(g.Size * FMath::Min(1., g.Life))); Before[i] = g.Seen ? g.Was : T[i]; g.Was = T[i]; g.Seen = true; } PebbleC[k]->BatchUpdateInstancesTransforms(0, T, Before, true, true, true); }
+	auto* pc = GetWorld()->GetFirstPlayerController();
+	const FVector cam = pc && pc->PlayerCameraManager ? pc->PlayerCameraManager->GetCameraLocation() : FVector::ZeroVector;
+	const FTransform hidden(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
+	GrainUploads = 0;
+	// The emitters reuse ring slots. Upload contiguous live spans, including a
+	// last zero-scale transform on expiry. Empty spans leave the proxy alone.
+	auto update = [&](UInstancedStaticMeshComponent* component, TArray<FGrain>& pool, bool dust) {
+		for (int first = 0; first < pool.Num();) {
+			if (pool[first].Life <= 0) { ++first; continue; }
+			GrainNow.Reset();
+			GrainBefore.Reset();
+			DustData.Reset();
+			int end = first;
+			while (end < pool.Num() && pool[end].Life > 0) {
+				auto& g = pool[end++];
+				g.Life -= Dt;
+				if (g.Life <= 0) {
+					GrainNow.Add(hidden);
+					if (dust) DustData.AddZeroed(2);
+					else GrainBefore.Add(hidden);
+					g.Seen = false;
+					continue;
+				}
+				g.P += g.V * Dt;
+				if (dust) {
+					const double age = 1 - g.Life / g.Max, size = (g.Size + g.Grow * age) / 50;
+					const FQuat face = FRotationMatrix::MakeFromZ(cam - g.P).ToQuat() * FQuat(FVector::ZAxisVector, g.W.X);
+					GrainNow.Emplace(face, g.P, FVector(size, size, 1));
+					DustData.Add(g.Alpha * FMath::Min(1., age * 14) * FMath::Square(1 - age)
+						* FMath::Clamp((FVector::Dist(cam, g.P) - 300) / 900, 0., 1.));
+					DustData.Add(g.Lit);
+				} else {
+					const double spin = g.W.Size();
+					if (spin > .01) g.Q = FQuat(g.W / spin, spin * Dt) * g.Q;
+					const FTransform now(g.Q, g.P, FVector(g.Size * FMath::Min(1., g.Life)));
+					GrainNow.Add(now);
+					GrainBefore.Add(g.Seen ? g.Was : now);
+					g.Was = now;
+					g.Seen = true;
+				}
+			}
+			// The instance manager tracks each changed index. MarkRenderStateDirty
+			// would tear down and recreate the entire component's render proxy.
+			if (dust) {
+				component->SetCustomData(first, end - 1, DustData, false);
+				component->BatchUpdateInstancesTransforms(first, GrainNow, true, false, true);
+			} else {
+				component->BatchUpdateInstancesTransforms(first, GrainNow, GrainBefore, true, false, true);
+			}
+			GrainUploads += end - first;
+			first = end;
+		}
+	};
+	update(DustC, DustP, true);
+	for (int k = 0; k < 3; ++k) update(PebbleC[k], PebbleP[k], false);
 }
 static int32 NearLights = 3; static FAutoConsoleVariableRef NearLightsVar(TEXT("ob.NearLights"), NearLights, TEXT("Shadows fitted to the rock while one fills the view: 1 the Sun, 2 the light off the planet"));
 static int32 ShadeTurns = 0;
