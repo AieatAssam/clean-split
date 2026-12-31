@@ -42,19 +42,27 @@ def check_text(paths):
         if len(hits) >= CLUSTER: bad.append(f"{f} cluster of stock phrases: {', '.join(hits)}")
     return bad
 def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
-def check_content(content, release):
-    if not content.is_dir(): return []
-    man = {r["path"]: r for r in csv.DictReader((ROOT/"art/manifest.csv").open())}
+def check_content(content, release, manifest=ROOT/"art/manifest.csv"):
+    if not content.is_dir(): return ["Missing release content"] if release else []
+    with manifest.open(newline="") as source:
+        rows = list(csv.DictReader(source))
+    man = {r["path"]: r for r in rows}
+    if len(man) != len(rows): return ["Duplicate asset paths in art/manifest.csv"]
+    if release and not man: return ["Empty release manifest"]
     concept = {sha(p) for d in ("concepts", "rejected") for p in (ROOT/"art"/d).glob("*") if p.is_file()}
     bad = []
     for f in sorted(p for p in content.rglob("*") if p.is_file() and not p.name.startswith(".")):
-        k = f.relative_to(content).as_posix(); r = man.get(k)
+        k = f.relative_to(content).as_posix(); r = man.pop(k, None)
         if "StarterContent" in k: bad.append(f"{k} Starter Content")
-        if sha(f) in concept: bad.append(f"{k} is a raw concept image")
+        digest = sha(f)
+        if digest in concept: bad.append(f"{k} is a raw concept image")
         if not r: bad.append(f"{k} missing from art/manifest.csv"); continue
         if not all(r[c] for c in ("source", "tool", "licence", "status")): bad.append(f"{k} incomplete manifest row")
         if re.search(r"art/(concepts|rejected)/", r["source"]) and r["status"] == "final": bad.append(f"{k} is final but its source is an unrebuilt concept image")
+        if release and digest != r.get("sha256"): bad.append(f"{k} changed since asset review")
         if release and r["status"] != "final": bad.append(f"{k} is '{r['status']}', not final")
+    if release:
+        bad.extend(f"{k} missing from Content" for k in sorted(man))
     return bad
 def check_texture(f, n=256):
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(f), "-vf", f"scale={n}:{n}:flags=area,format=gray", "-f", "rawvideo", "-"], capture_output=True, check=True).stdout

@@ -13,6 +13,7 @@ app="$tmp/Clean Split.app"
 profile=$2
 if [[ "$profile" != --preview ]]; then
     test -f "$profile" || { echo 'Missing Mac distribution profile' >&2; exit 1; }
+    python3 "$root/tools/slop_check.py" --release
     security cms -D -i "$profile" > "$tmp/profile.plist"
     security find-identity -v > "$tmp/identities"
     python3 "$root/tools/store_sign.py" "$tmp" > "$tmp/signers"

@@ -2,7 +2,11 @@
 
 ## Build
 
-Use a Mac with Xcode, Unreal 5.9 and the local licensed content described in NOTICE. Check that Game/Content/Mannequin and Game/Content/Film/SM_Flyer.uasset are present before cooking. Run from the repository root.
+Use a Mac with Xcode, Unreal 5.9 and the local licensed assets described in NOTICE. Run from the repository root.
+
+The Mac cook references the Flyer and Lane meshes. The three files under `Game/Content/Mannequin` provide modelling references and stay outside the cooked package. Keep local originals for reproducible builds.
+
+Run `python3 tools/manifest.py` after editing assets. A change to a file, its origin, tool or licence resets its row to `draft`. Review the source and rendered result, then set the reviewed row to `final` in `art/manifest.csv`. Run `python3 tools/slop_check.py --release` before distribution. The signed store build checks these records before packaging. Owner review and playtesting remain separate steps in the quality bar.
 
 ```sh
 tools/store_build.sh mac --preview
